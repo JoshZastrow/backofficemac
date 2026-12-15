@@ -1,9 +1,9 @@
 # Self-assessment rubric
 
 <!--
-Template for self_assessment.md, the private rubric `bom evaluate self` grades this repo against.
-Copy it (cp self_assessment.example.md self_assessment.md) and replace the text under each heading.
-self_assessment.md is gitignored; keep it that way.
+Template for self.md, the private rubric `bom evaluate self` grades this repo against.
+Copy it (cp rubrics/self.example.md rubrics/self.md) and replace the text under each heading.
+self.md is gitignored; keep it that way.
 
 The format follows the Thinking Machines tinker-cookbook rubric recipe
 (tinker_cookbook/recipes/rubric/data.py):
