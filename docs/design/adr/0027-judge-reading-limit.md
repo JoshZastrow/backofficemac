@@ -1,6 +1,6 @@
 ---
-id: adrs-adr0026
-title: 'ADR0026: The self-grader reads the whole repo, not the first 300,000 characters'
+id: adrs-adr0027
+title: 'ADR0027: The self-grader reads the whole repo, not the first 300,000 characters'
 description: Architecture Decision Record (ADR) for how much of the repo the self-grading judge reads, and how
 status: Pending
 ---
