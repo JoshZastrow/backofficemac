@@ -39,7 +39,7 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 | Part | Provider | Interface we use | Where |
 |---|---|---|---|
 | Sandbox (VM lifecycle) | Cua Lume, Homebrew formula `lume`, run as a login service (`brew services start lume`) | HTTP `localhost:7777/lume`: `GET /vms`, `POST /vms/clone`, `POST /vms/{name}/run`, `POST /vms/{name}/stop`, `DELETE /vms/{name}`; `lume pull` for the base image | `sandbox.py`, `cli.py install` |
-| Base image | trycua `ghcr.io/trycua/macos:26` (user `lume`, password `lume`) | `lume pull macos:26 bom-base`, about 24 GB | `cli.py install` |
+| Base image | trycua `ghcr.io/trycua/macos:26`. It ships user `lume`, password `lume`; the golden build replaces that account with `backofficemac` / `backofficemac` (auto-login and the CUA service move with it), so customers never see a vendor name | `lume pull macos:26 bom-base`, about 24 GB | `cli.py install` |
 | CUA service (guest input and shell) | trycua computer-server, baked into the base image | WebSocket `ws://<vm-ip>:8000/ws`, JSON `{command, params}` | `sandbox.py` |
 | Spreadsheet app | Apple Numbers from the App Store, installed by hand into the golden VM | AppleScript via `osascript` in the guest | `numbers.py` |
 | Environment protocol | OpenEnv 1.x (`MCPEnvironment`, `create_app`) | WebSocket `reset` / `step`, served on `127.0.0.1:8000` | `env.py`, `server.py` |
