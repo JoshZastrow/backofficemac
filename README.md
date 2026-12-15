@@ -41,7 +41,7 @@ uv run pytest
 
 ```
 docs/                 customer manual (Mintlify) and design/ (TRD, spec)
-rubrics/              template for the repo's own rubric grader
+rubrics/              the repo's self-grading template (not part of the environment)
 src/backofficemac/    environment, tasks, graders
 tests/
 ```
