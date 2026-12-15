@@ -1,0 +1,33 @@
+"""Sandbox: Lume macOS VMs through cua-sandbox. The only module that imports cua_sandbox (contract C4).
+
+    sb = await provision(golden, name)    # fork the stopped golden VM, boot it, connect
+    await sweep(keep) -> [deleted names]  # delete bom-* VMs where keep(name) is False
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Callable
+
+
+async def provision(golden: str, name: str) -> "MacSandbox":
+    raise NotImplementedError("WP-3")
+
+
+async def sweep(keep: Callable[[str], bool]) -> list[str]:
+    raise NotImplementedError("WP-3")
+
+
+class MacSandbox:
+    name: str
+
+    async def screenshot(self) -> bytes: ...
+    async def click(self, x: int, y: int, button: str = "left", count: int = 1) -> None: ...
+    async def drag(self, x1: int, y1: int, x2: int, y2: int) -> None: ...
+    async def scroll(self, x: int, y: int, dx: int, dy: int) -> None: ...
+    async def type(self, text: str) -> None: ...
+    async def key(self, keys: list[str]) -> None: ...
+    async def run(self, cmd: str, timeout: int = 60) -> tuple[int, str]: ...
+    async def put(self, local: Path, remote: str) -> None: ...
+    async def get(self, remote: str, local: Path) -> None: ...
+    async def stop(self) -> None: ...
