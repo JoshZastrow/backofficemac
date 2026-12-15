@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
@@ -33,32 +34,38 @@ def episodes(root: Path) -> list[Path]:
 
 
 def regrade(d: Path) -> dict:
-    """What reward.json must say, rebuilt from the folder's other files: instance/, the Submission
-    recorded on `ended`, and out.csv."""
-    end = Episode(d).events()[-1]
+    """What reward.json must say, rebuilt from the folder's other files: the Submission recorded on
+    `ended` and out.csv. The instance is not committed: it is made again from the task and seed on
+    `episode_started`, and its digest must equal the one recorded there."""
+    events = Episode(d).events()
+    end = events[-1]
     assert end["kind"] == "ended", f"{d.name} has not ended"
-    meta = d / "instance/meta.json"
-    digest = json.loads(meta.read_text())["digest"] if meta.is_file() else ""
     if end["data"]["reason"] == "masked":
+        meta = d / "instance/meta.json"
         return {
             "masked": json.loads((d / "reward.json").read_text()).get("masked"),
-            "digest": digest,
+            "digest": json.loads(meta.read_text())["digest"] if meta.is_file() else "",
         }
-    inst = d / "instance"
-    task = tasks.TASKS[json.loads(meta.read_text())["task"]]
-    guest = inst / "guest"
-    base = Baseline(
-        {
-            f.relative_to(guest).as_posix(): sha256(f.read_bytes()).hexdigest()
-            for pattern in task.PROTECTED
-            for f in sorted(guest.glob(pattern))
-        }
-    )
-    s, rows = end["data"]["submission"], None
-    if s["alive"] and not s["error"]:
-        with (d / "out.csv").open(newline="", encoding="utf-8-sig") as f:
-            rows = list(csv.DictReader(f))
-    grade = judge(task, inst, base, Submission(rows=rows, **s))
+    start = events[0]["data"]
+    with tempfile.TemporaryDirectory() as tmp:
+        inst = Path(tmp) / "instance"
+        tasks.make(start["task"], start["seed"], inst)
+        digest = json.loads((inst / "meta.json").read_text())["digest"]
+        assert digest == start["digest"], f"{d.name}: seed {start['seed']} makes another instance"
+        task = tasks.TASKS[start["task"]]
+        guest = inst / "guest"
+        base = Baseline(
+            {
+                f.relative_to(guest).as_posix(): sha256(f.read_bytes()).hexdigest()
+                for pattern in task.PROTECTED
+                for f in sorted(guest.glob(pattern))
+            }
+        )
+        s, rows = end["data"]["submission"], None
+        if s["alive"] and not s["error"]:
+            with (d / "out.csv").open(newline="", encoding="utf-8-sig") as f:
+                rows = list(csv.DictReader(f))
+        grade = judge(task, inst, base, Submission(rows=rows, **s))
     return json.loads(json.dumps({**asdict(grade), "digest": digest}))
 
 
