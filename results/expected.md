@@ -48,3 +48,16 @@ Written before any run below, on golden build 2 (Contacts answered, ADR0029). On
   and fund_update, seeds 0–2, one run each. No expectation on reward. Exactly one `ended` per
   Episode and test_uat's other structural checks. Reported per run: reward, steps, cost and the
   client's wall time; for the sweep, `masked_share`. A collect over 15 s gets its cause named.
+
+## Addendum: whole-repo judge vs recursive judge (2026-12-15, commit 1ee212c)
+
+Written before either grading below. Both grade the same commit against the same private rubric
+(9 criteria). FULL is `bom evaluate self` (ADR0027 B: Opus 5.5 at high effort, the whole repo in
+every prompt, the shared part cached). RLM is `bom evaluate self --recursive` (ADR0030: Sonnet 5.5,
+the judge reads a 2k-token overview and searches the repo with `sql` and `llm_query`).
+
+- **Tokens:** RLM's total prompt tokens (input + cache writes + cache reads) are under half of
+  FULL's, and no RLM request is over 32k tokens. FULL's largest request is the whole repo, about
+  170k tokens.
+- **Scores:** the weighted rewards differ by at most 0.05. Per criterion, most scores are equal and
+  none differs by more than 0.25. One run each, so this is a first look, not a measure of noise.
