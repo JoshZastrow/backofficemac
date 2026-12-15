@@ -80,3 +80,12 @@ To set it up by hand instead: Claude Desktop does not see your Terminal's PATH, 
 ## Keep the answer key out of reach
 
 Each episode's answer key is on this Mac, in `~/BackOfficeMac/runs/<episode>/instance/answer.json`. An agent with a shell or file tools can read it. For a meaningful score, give the agent only these tools: the headless Claude Code command above, or Claude Desktop with no file or shell tools added.
+
+### Turn off other tools in Claude Desktop
+
+Claude Desktop gives Claude every extension you have installed. Before a scored run, turn off each one that can run commands or read files on your Mac, such as a terminal or file-manager extension:
+
+1. Open Claude Desktop's **Settings**, choose **Desktop app**, then click **Manage** next to **Extensions**. In older versions, open **Settings** > **Extensions**.
+2. Click each extension other than Back Office Mac and switch it off. Switching it off keeps it installed; switch it on again after the run.
+3. If you added a tool by hand in `claude_desktop_config.json`, remove its entry and restart Claude Desktop.
+4. Check: in a new chat, click **+** in the chat box and choose **Connectors**. Back Office Mac should be the only local tool listed.
