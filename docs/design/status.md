@@ -4,7 +4,7 @@ As of commit `e3fdfb0`, 2026-12-15. "Verified" means a test or a run we can poin
 
 | Component | State | Evidence | How the rest gets done |
 |---|---|---|---|
-| Tasks and graders (invoice, fund_update) | Works, verified without a VM. Known gaps: added rows, duplicate keys. | `test_graders`, `test_judge`, `test_contract`; ADR0007 | Add both checks with tests (grading team). |
+| Tasks and graders (invoice, fund_update) | Works, verified without a VM, including added rows and duplicate keys (ADR0019). Not yet run on real Numbers exports. | `test_graders`, `test_judge`, `test_contract`; ADR0007, ADR0019 | Grade the real-VM episodes (WP-4). |
 | Episode log, MacEnv, OpenEnv server | Works, verified with the folder sandbox. | `test_episode`, `test_env` | Covered by real-VM episodes below. |
 | `sandbox.py` on cua-spacesd | Built. 6 of 8 VM tests pass on a `bom-base` clone. The 2 typing tests wait on a golden VM. | `test_sandbox`, `test_vm`; ADR0005, ADR0016 | `uv run pytest -m vm` on the new golden VM. |
 | Per-VM token | Works, verified. | `test_sandbox`, `test_vm`; ADR0013 | — |
@@ -20,8 +20,8 @@ As of commit `e3fdfb0`, 2026-12-15. "Verified" means a test or a run we can poin
 | Scaling measurements (WP-3d) | Not measured. | — | Time clone→first frame, episode and teardown from `events.jsonl` over 10+ episodes. |
 | Scaling design | Written, not tested. | scaling.md; ADR0021 | Fill in the inputs from WP-3d. |
 | Claude Desktop extension (optional) | Not built. | WP-7 check 2 | MCPB bundle around `bom mcp`. |
-| `backofficemac` VM account | Deferred by decision: keep `lume` for the take-home. | ADR0012 | Record the switch later. The spec's Providers row still describes the switch. |
-| `examples/claude_harness.py` | Dropped. Claude Code through `bom mcp` is the rollout. | ADR0011 | The spec still lists it (layout, WP-5, Verification 4). It needs a spec edit. |
+| `backofficemac` VM account | Deferred by decision: keep `lume` for the take-home. | ADR0012 | Create the account in the golden build, move auto-login and the CUA service to it, delete `lume`, reboot once. |
+| `examples/claude_harness.py` | Dropped. Claude Code through `bom mcp` is the rollout. | ADR0011 | Nothing: spec v6 removed it. A customer harness uses the OpenEnv client shown in the manual. |
 
 ## Numbers
 
