@@ -22,4 +22,5 @@ We will send every pointer action (click, double click, right click, drag, scrol
 - The agent's action space stays plain screen coordinates, the same as before the port.
 - Scroll now takes its position in the same request instead of moving the pointer first, and `dx` scrolls sideways too.
 - We're writing proto3 JSON by hand (camelCase fields, enum names as strings), and the SDK doesn't check it. The mock tests pin the exact request for each action, so a typo shows up there, not in a VM.
-- Still open: the requests are accepted (the reply says `focusChanged: true`), but we haven't yet seen a click on a background window bring it to the front. One probe still listed Finder as the front app afterwards. The screen-access prompt (ADR0015) was in the way of every check so far. Once the golden VM exists, the VM tests settle this, and the status moves to Complete.
+- Seen on the golden VM: clicks, drags, scrolls and the server test's agent clicks all land, and all eight VM tests pass.
+- Still open: foreground delivery doesn't get past every refusal. With a system prompt in front (`UserNotificationCenter`), a click on a window behind it was still refused as "not the app in front". That's arguably right, since the prompt has to be answered first. And we still haven't watched a click on a window behind another app bring it forward.

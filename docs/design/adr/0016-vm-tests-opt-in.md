@@ -2,7 +2,7 @@
 id: adrs-adr0016
 title: 'ADR0016: Mock tests always, real-VM tests on request'
 description: Architecture Decision Record (ADR) for how we test sandbox.py and the path from tool call to grade
-status: WIP
+status: Complete
 ---
 
 ## Context
@@ -27,4 +27,6 @@ The stand-in task swaps Numbers for TextEdit through the same injection points t
 - The VM tests are slow (about three minutes, three clones) and need a Mac with Lume, so they don't run in CI. Run them after any change to `sandbox.py` and after any image change (ADR0005).
 - Timing in a cold VM is uneven: TextEdit's first launch and first save can each take seconds. The tests poll for state ("is TextEdit in front?", "is the file non-empty?") instead of sleeping a fixed time.
 - They don't cover Numbers. With a golden VM, `bom episode invoice 0 --policy oracle` (and `noop`) does, through the same `judge()`.
-- Still open: six of the eight VM tests pass. The two typing tests are waiting on a golden VM with screen access approved (ADR0015).
+- On the first `bom-golden` (2026-12-15), all eight pass, twice in a row, about three minutes each run.
+- The tests found one more trap, which is the test's own problem, not the agent's. TextEdit becomes the front app a moment before its window is drawn. A click in that moment lands on the wallpaper, macOS 26 then hides every window ("Click Wallpaper to Show Desktop Items"), and the keys typed next are lost. An agent looks at a screenshot before it clicks, so it never meets this. The direct tests now wait for the screen to change, then a few seconds more.
+- With a golden VM: `bom episode invoice 0 --policy oracle` scores 1.0 and `--policy noop` scores 0.0, each in under 80 seconds (runs `invoice-0-0f86908e` and `invoice-0-7c455d72`).

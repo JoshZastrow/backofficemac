@@ -26,8 +26,8 @@ from backofficemac.grading import Grade
 
 pytestmark = pytest.mark.vm
 TEXT = "123 abc"  # no capital and no sentence start, so TextEdit's autocorrect leaves it alone
-# A cold TextEdit launch on a fresh clone takes longer than a fixed sleep: keys typed before its
-# window is ready are lost. Wait until it is the frontmost app (lsappinfo needs no permission).
+# A cold TextEdit launch on a fresh clone takes longer than a fixed sleep. Wait until it is the
+# frontmost app (lsappinfo needs no permission); its window can still be a moment behind (see opened).
 FRONT = ('for i in $(seq 1 60); do lsappinfo info -only name "$(lsappinfo front)" | grep -q TextEdit'
          " && break; sleep 0.5; done; sleep 1")
 
@@ -42,6 +42,19 @@ def image() -> str:
         if vm in names:
             return vm
     pytest.skip("no bom-golden or bom-base VM: run bom install")
+
+
+def opened(sb, do, cmd: str) -> None:
+    """Run cmd (which opens a window) and wait until the screen shows it. A click that lands on the
+    wallpaper before the window is drawn hides every window (macOS 26), and the keys after it are lost.
+    An agent is safe from this because it looks at a screenshot first; this test has to wait for one."""
+    before = do(sb.screenshot())
+    do(sb.run(f"{cmd} && {FRONT}"))
+    for _ in range(40):
+        if do(sb.screenshot()) != before:
+            break
+        time.sleep(0.5)
+    time.sleep(3)  # the menu bar changes before the window is drawn: give the window time to appear
 
 
 def png_size(png: bytes) -> tuple[int, int]:
@@ -97,9 +110,8 @@ def test_screenshot_is_a_1024x768_png(vm):
 
 def test_typing_and_a_shortcut_change_a_file_in_the_guest(vm):
     sb, do = vm
-    do(sb.run(f'printf "" > note.txt && open -e note.txt && {FRONT}'))
+    opened(sb, do, 'printf "" > note.txt && open -e note.txt')
     do(sb.click(400, 300))  # into the document window
-    do(sb.screenshot())  # look before typing, as an agent does: keys sent before the window has focus are lost
     do(sb.type(TEXT))
     do(sb.key(["cmd", "s"]))
     # The first save after a cold boot can take seconds: poll the file, don't sleep a fixed time.
@@ -110,7 +122,7 @@ def test_typing_and_a_shortcut_change_a_file_in_the_guest(vm):
 
 def test_scroll_and_page_keys_move_the_view(vm):
     sb, do = vm
-    do(sb.run(f'seq -f "line %g" 1 500 > long.txt && open -e long.txt && {FRONT}'))
+    opened(sb, do, 'seq -f "line %g" 1 500 > long.txt && open -e long.txt')
     do(sb.click(400, 300))
     top = do(sb.screenshot())
     do(sb.scroll(400, 300, 0, 10))

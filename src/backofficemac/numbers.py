@@ -14,8 +14,10 @@ import shlex
 # the script works on the document that opened.
 WAIT = """on run argv
     tell application "Numbers"
-        repeat 120 times
-            if (count documents) > 0 then exit repeat
+        repeat 40 times
+            try -- a Numbers that is still launching doesn't answer yet
+                if (count documents) > 0 then exit repeat
+            end try
             delay 0.5
         end repeat
         set d to document 1
@@ -34,9 +36,10 @@ end run"""
 
 async def _osascript(sb, script: str, src: str, dst: str) -> None:
     src, dst = (f'"$HOME"/{shlex.quote(p)}' for p in (src, dst))
-    code, out = await sb.run(
-        f"open -b com.apple.Numbers {src} && osascript -e {shlex.quote(script)} {dst}", timeout=120
-    )
+    # A Numbers launched right after boot can open the file yet never answer about documents
+    # (-1708/-1728) for its whole life: quit it and try again, up to 3 times.
+    run = f"open -b com.apple.Numbers {src} && osascript -e {shlex.quote(script)} {dst} && exit 0"
+    code, out = await sb.run(f"for i in 1 2 3; do {run}; killall Numbers; sleep 2; done; exit 1", timeout=180)
     if code != 0:
         raise RuntimeError(f"osascript failed ({code}): {out.strip()}")
 

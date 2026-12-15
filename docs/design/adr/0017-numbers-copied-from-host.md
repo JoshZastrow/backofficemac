@@ -2,7 +2,7 @@
 id: adrs-adr0017
 title: "ADR0017: Numbers is copied into the golden VM from the customer's Mac"
 description: Architecture Decision Record (ADR) for getting Numbers into a VM when the App Store won't sign in there
-status: WIP
+status: Complete
 ---
 
 ## Context
@@ -30,4 +30,5 @@ We will have the customer install Numbers on their Mac from the App Store, as st
 - Licensing: the App Store's terms cover Apple devices the customer owns or controls. We believe a VM on their own Mac counts, but nobody has checked that properly yet.
 - The copied Numbers is still sandboxed. It may only read files a user opened, and an AppleScript `open` doesn't count: the kernel log shows `deny(1) file-read-data`, and Numbers says the CSV "can't be imported". Opening the file through Launch Services (`open -b com.apple.Numbers FILE`) does count, so `numbers.py` opens files that way and then scripts `document 1`. Save As and CSV export to other folders, `~/Documents` included, work after that.
 - Numbers has two welcome screens on first launch. The second one's Continue accepts the Numbers Software License Agreement, so the person building the golden VM accepts it there. Until both are dismissed, a scripted `open` gets nothing back.
-- The first golden VM built this way (2026-12-15) passed the build's own CSV → Numbers → CSV check.
+- The first golden VM built this way (2026-12-15) passed the build's own CSV → Numbers → CSV check, the eight VM tests, and an invoice oracle episode (1.0) and noop episode (0.0).
+- A Numbers launched within about 20 seconds of boot can open the file, yet never answer questions about its documents or windows for the rest of its life (-1708, -1728), even though `version` answers. Episode setup hit this every time. So `numbers.py` quits Numbers and tries again, up to three times. The first retry fixes it.
