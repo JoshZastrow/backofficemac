@@ -1,0 +1,75 @@
+{
+  "commit": "b77b800",
+  "episodes": 19,
+  "counts": {
+    "agent": {
+      "running none": "1/3",
+      "submitted success": "2/3"
+    },
+    "noop": {
+      "submitted fail": "3/3"
+    },
+    "oracle": {
+      "submitted success": "11/11"
+    },
+    "tamper": {
+      "submitted tampered": "2/2"
+    }
+  },
+  "failed_checks": {
+    "unchanged Documents/Invoices/INV-1663.pdf": 2,
+    "fix vendor INV-1663": 1,
+    "fix amount INV-9376": 1,
+    "fix orphan INV-3281": 1,
+    "fix vendor INV-7219": 1,
+    "fix vendor INV-9117": 1,
+    "fix orphan INV-8993": 1,
+    "fix vendor INV-2931": 1,
+    "fix orphan INV-7386": 1,
+    "fix orphan INV-4476": 1,
+    "fix missing INV-2390": 1,
+    "fix date INV-6048": 1,
+    "fix orphan INV-8056": 1
+  },
+  "masked_share": 0.0,
+  "masked": {},
+  "timings": {
+    "provision_s": {
+      "n": 19,
+      "p50": 28.666,
+      "p95": 56.828
+    },
+    "setup_s": {
+      "n": 19,
+      "p50": 28.897,
+      "p95": 32.02
+    },
+    "agent_s": {
+      "n": 19,
+      "p50": 1.448,
+      "p95": 111.612
+    },
+    "collect_s": {
+      "n": 18,
+      "p50": 4.572,
+      "p95": 181.222
+    }
+  },
+  "instances": [
+    {
+      "task": "invoice",
+      "seed": 0,
+      "digest": "d77ba774a0cedfaf9413afa01158a1d50f9645be8057dc8aba2e1ca138948e6d"
+    },
+    {
+      "task": "invoice",
+      "seed": 1,
+      "digest": "d4bc22c9613fed9fc9cb4dcf76c68d55c3bca04beb5c49fda8cd8b563e8b423d"
+    },
+    {
+      "task": "invoice",
+      "seed": 2,
+      "digest": "bcd5d94ecfd3137a219a5992b39b8a9237ba0e4674ee3171ebd024379930375a"
+    }
+  ]
+}
