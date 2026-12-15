@@ -27,6 +27,7 @@ We will have the customer install Numbers on their Mac from the App Store, as st
 - The customer needs Numbers on their own Mac first, and the guide says so up front. `bom install` stops with that instruction if it's missing.
 - Our copy only matches what's on their Mac. Numbers in the golden VM never updates itself; rebuilding the golden VM picks up a newer one.
 - The archive is about 850 MB and lives in a temp folder only while the golden VM is built.
+- Apps reach the VM only through the hand-built golden image. ADR0026 records that choice and why it's the scaling bottleneck.
 - Licensing: the App Store's terms cover Apple devices the customer owns or controls. We believe a VM on their own Mac counts, but nobody has checked that properly yet.
 - The copied Numbers is still sandboxed. It may only read files a user opened, and an AppleScript `open` doesn't count: the kernel log shows `deny(1) file-read-data`, and Numbers says the CSV "can't be imported". Opening the file through Launch Services (`open -b com.apple.Numbers FILE`) does count, so `numbers.py` opens files that way and then scripts `document 1`. Save As and CSV export to other folders, `~/Documents` included, work after that.
 - Numbers has two welcome screens on first launch. The second one's Continue accepts the Numbers Software License Agreement, so the person building the golden VM accepts it there. Until both are dismissed, a scripted `open` gets nothing back.
