@@ -4,8 +4,8 @@ prompt with text works, whatever the model. Deterministic checks live elsewhere:
 task graders (grading.py, tasks/*.grade) never call a model.
 
     client = ClaudeClient()
-    judges = criterion_judges(rubric, client)       # list[Judge], in rubric order
-    reward = await weighted(rubric, judges)(submission, None)
+    judges = criterion_judges(datapoint, client)    # list[Judge], one per RubricItem
+    reward = await weighted(datapoint, judges)(submission, None)
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from __future__ import annotations
 from openenv.core.llm_client import LLMClient
 from openenv.core.rubrics import LLMJudge, WeightedSum
 
-from .rubric import SCORE, Criterion, Rubric
+from .rubric import RubricBasedDatapoint, RubricItem
 
 
 class ClaudeClient(LLMClient):
@@ -47,9 +47,9 @@ class ClaudeClient(LLMClient):
 class Judge(LLMJudge):
     """OpenEnv's LLMJudge, keeping the judge's reply so its reasoning can be read back."""
 
-    def __init__(self, criterion: Criterion, prompt_template: str, client: LLMClient):
-        super().__init__(prompt_template, client, score_pattern=SCORE)
-        self.criterion, self.last_reply = criterion, ""
+    def __init__(self, item: RubricItem, prompt_template: str, client: LLMClient):
+        super().__init__(prompt_template, client, score_pattern=item.extraction_regex)
+        self.item, self.last_reply = item, ""
 
     async def forward(self, action, observation) -> float:
         self.last_reply = await self._client.complete(
@@ -58,20 +58,30 @@ class Judge(LLMJudge):
         return self._parse_score(self.last_reply)
 
 
-def criterion_judges(rubric: Rubric, client: LLMClient) -> list[Judge]:
-    """One judge per criterion. The submission is the action; LLMJudge fills {action} by str.format,
+def prompt(datapoint: RubricBasedDatapoint, item: RubricItem, submission: str) -> str:
+    """What the judge reads for one item: the task, the submission, the item, the score format."""
+    task = "\n\n".join(m["content"] for m in datapoint.convo)
+    return (
+        f"<task>\n{task}\n</task>\n\n<submission>\n{submission}\n</submission>\n\n"
+        f'<criterion name="{item.name}">\n{item.rubric_str}\n</criterion>\n\n'
+        f"{item.grader_output_format_instruction}"
+    )
+
+
+def criterion_judges(datapoint: RubricBasedDatapoint, client: LLMClient) -> list[Judge]:
+    """One judge per RubricItem. The submission is the action; LLMJudge fills {action} by str.format,
     so every other brace in the prompt is escaped."""
 
-    def template(c: Criterion) -> str:
+    def template(item: RubricItem) -> str:
         return (
-            rubric.prompt(c, "\0")
+            prompt(datapoint, item, "\0")
             .replace("{", "{{")
             .replace("}", "}}")
             .replace("\0", "{action}")
         )
 
-    return [Judge(c, template(c), client) for c in rubric.criteria]
+    return [Judge(i, template(i), client) for i in datapoint.rubric_items]
 
 
-def weighted(rubric: Rubric, judges: list[Judge]) -> WeightedSum:
-    return WeightedSum(judges, [c.weight for c in rubric.criteria])
+def weighted(datapoint: RubricBasedDatapoint, judges: list[Judge]) -> WeightedSum:
+    return WeightedSum(judges, [i.weight for i in datapoint.rubric_items])

@@ -9,7 +9,8 @@ The format follows the Thinking Machines tinker-cookbook rubric recipe
 (tinker_cookbook/recipes/rubric/data.py):
   - "## Task" is the conversation's user turn: what the submission was asked to do.
   - "## Rules" is prepended to every criterion: how the judge should grade.
-  - Each "## Criterion: name (weight)" is one Rubric.rubric_str. Names are one word; weights sum to 1.
+  - Each "## Criterion: name (weight)" is one RubricItem (Tinker's Rubric); its text is the rubric_str.
+    Names are one word; weights sum to 1.
 The judge scores each criterion 0, 0.25, 0.5, 0.75 or 1 inside <score> ... </score>; the code adds
 that instruction and reads the score, so do not repeat it here. Describe what earns 1, 0.5 and 0.
 HTML comments like this one are ignored.

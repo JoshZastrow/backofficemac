@@ -14,17 +14,16 @@ recipe and to Prime Intellect verifiers were removed untested; see `git show 758
 from .grade_log import GradeLog, GradeRecord
 from .grader import SelfGrader
 from .judge import ClaudeClient, Judge, criterion_judges, weighted
-from .rubric import Criterion, Rubric, parse_score
+from .rubric import RubricBasedDatapoint, RubricItem
 
 __all__ = [
     "ClaudeClient",
-    "Criterion",
     "GradeLog",
     "GradeRecord",
     "Judge",
-    "Rubric",
+    "RubricBasedDatapoint",
+    "RubricItem",
     "SelfGrader",
     "criterion_judges",
-    "parse_score",
     "weighted",
 ]

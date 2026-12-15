@@ -175,7 +175,7 @@ def evaluate_self(trend: bool, why: str | None) -> None:
         print(grader.log.why(why) or f"No logged reasoning for {why!r} yet.")
     else:
         try:
-            grader.rubric()  # fail fast, before any paid call, if the rubric is missing or malformed
+            grader.datapoint()  # fail fast, before any paid call, if the rubric is missing or malformed
         except (FileNotFoundError, ValueError) as e:
             raise SystemExit(str(e))
         print(asyncio.run(grader.grade(ClaudeClient())).report())

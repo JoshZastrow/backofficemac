@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from backofficemac.rubrics import GradeLog, Rubric, SelfGrader, parse_score
+from backofficemac.rubrics import GradeLog, RubricBasedDatapoint, SelfGrader
 
 TEMPLATE = Path(__file__).parents[1] / "rubrics" / "self.example.md"
 
@@ -38,13 +38,12 @@ class FakeClient:
 
 
 def test_parse_reads_sections_weights_and_skips_comments():
-    r = Rubric.parse(RUBRIC)
-    assert (r.task, r.rules) == ("Build {a thing}.", "Be strict.")
-    assert [(c.name, c.weight, c.text) for c in r.criteria] == [
-        ("design", 0.75, "Good design."),
-        ("tests", 0.25, "Good tests."),
+    d = RubricBasedDatapoint.parse(RUBRIC)
+    assert d.convo == ({"role": "user", "content": "Build {a thing}."},)
+    assert [(i.name, i.weight, i.rubric_str) for i in d.rubric_items] == [
+        ("design", 0.75, "Be strict.\n\nGood design."),
+        ("tests", 0.25, "Be strict.\n\nGood tests."),
     ]
-    assert r.total({"design": 1.0, "tests": 0.0}) == 0.75
 
 
 @pytest.mark.parametrize(
@@ -56,24 +55,18 @@ def test_parse_reads_sections_weights_and_skips_comments():
 )
 def test_parse_rejects_a_malformed_rubric(text, error):
     with pytest.raises(ValueError, match=error):
-        Rubric.parse(text)
+        RubricBasedDatapoint.parse(text)
 
 
 def test_the_committed_template_is_a_valid_rubric():
-    assert Rubric.parse(TEMPLATE.read_text()).criteria
+    assert RubricBasedDatapoint.parse(TEMPLATE.read_text()).rubric_items
 
 
 def test_a_missing_rubric_names_the_template_and_its_source(tmp_path):
     with pytest.raises(
         FileNotFoundError, match=r"(?s)tinker-cookbook.*cp .*self\.example\.md"
     ):
-        SelfGrader(tmp_path).rubric()
-
-
-def test_parse_score_takes_the_last_score_and_clips():
-    assert parse_score("<score>0.2</score> ... <score>0.75</score>") == 0.75
-    assert parse_score("<score>7</score>") == 1.0
-    assert parse_score("no score") == 0.0
+        SelfGrader(tmp_path).datapoint()
 
 
 def test_grade_judges_each_criterion_and_logs_the_record(tmp_path):
