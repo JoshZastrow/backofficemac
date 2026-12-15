@@ -36,3 +36,15 @@ on seeds 0–2; `fund_update` oracle, noop and partial on seeds 0–2; one VM at
 - **fund_update oracle**: as for invoice: 1.0, `success`, every check passing.
 - **fund_update noop**: 0.0, `fail`. Every `Q3 <fund>` check fails, and so does every
   `Flag <fund>` check, because a Flag counts only next to a right Q3.
+
+## Addendum: the Contacts fix and an agent sweep (2026-12-15, commit 6d335d8)
+
+Written before any run below, on golden build 2 (Contacts answered, ADR0029). One VM at a time.
+
+- **Contacts fix** (`bom episode`): invoice seed 1 `partial` gives 0.4 `partial`; invoice seed 0
+  `tamper` gives 0.0 `tampered`; fund_update seed 1 `oracle` gives 1.0 `success`. In all three,
+  `setup_s` < 15 and `collect_s` < 15.
+- **Agent sweep** (`BOM_UAT=... pytest -m vm tests/test_uat.py`, Claude Code with no shell): invoice
+  and fund_update, seeds 0–2, one run each. No expectation on reward. Exactly one `ended` per
+  Episode and test_uat's other structural checks. Reported per run: reward, steps, cost and the
+  client's wall time; for the sweep, `masked_share`. A collect over 15 s gets its cause named.

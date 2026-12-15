@@ -1,6 +1,8 @@
 """bom report: a pure fold from fixture Episode folders to counts, masked share and timings (E1)."""
 
 import json
+import os
+from pathlib import Path
 
 from test_env import Rig, run
 
@@ -131,9 +133,17 @@ def test_report_reads_what_the_environment_writes(tmp_path):
     }
 
 
-def test_bom_report_writes_json_with_the_commit(tmp_path):
+def test_bom_report_writes_json_with_the_commit_and_golden(tmp_path, monkeypatch):
     fixture(tmp_path / "run")
     out = tmp_path / "run.json"
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    main(["report", str(tmp_path / "run"), "-o", str(out)])
+    assert json.loads(out.read_text())["golden"] == ""  # no golden built on this Mac
+    marker = tmp_path / "BackOfficeMac/bom-golden.build"
+    marker.parent.mkdir()
+    marker.write_text("2\n")
+    os.utime(marker, (T0, T0))
     main(["report", str(tmp_path / "run"), "-o", str(out)])
     r = json.loads(out.read_text())
     assert isinstance(r["commit"], str) and r["episodes"] == 4
+    assert r["golden"] == "build 2 @ 2026-12-15T08:40:00+00:00"

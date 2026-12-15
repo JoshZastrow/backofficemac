@@ -8,7 +8,8 @@ bom mcp                                      # the environment as a local MCP se
 bom prune [--all [-f]]                       # delete leftover episode VMs; --all also the base and golden VMs
 bom install                                  # Lume, its service, the base and golden VMs; rerun to resume
 bom evaluate self [--trend | --why NAME]     # grade this checkout against rubrics/self.md
-bom report RUN_DIR... [-o FILE]              # counts, masked share and timings of the episodes under RUN_DIRs, as JSON
+bom report RUN_DIR... [-o FILE]              # counts, masked share and timings of the episodes under RUN_DIRs, as JSON,
+                                             # with the commit and the golden build this Mac has now
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from openenv.core.env_server.mcp_types import CallToolAction
@@ -47,6 +49,16 @@ GOLDEN_BUILD = 2  # bump when the build gains a step an existing golden lacks (2
 def golden_marker(golden: str) -> Path:
     """Written on this Mac when a golden build passes: its build number, checked without booting it."""
     return Path.home() / "BackOfficeMac" / f"{golden}.build"
+
+
+def golden_id(golden: str) -> str:
+    """"build N @ <marker mtime, UTC>": names the golden image without hashing its 32 GB disk. It is
+    read when `bom report` runs, so it names the golden at report time, not each Episode's."""
+    m = golden_marker(golden)
+    if not m.is_file():
+        return ""
+    at = datetime.fromtimestamp(m.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+    return f"build {m.read_text().strip()} @ {at}"
 
 
 def host_numbers() -> Path:
@@ -231,7 +243,9 @@ def main(argv: list[str] | None = None) -> None:
 
         git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
         eps = sorted({f.parent for d in a.dirs for f in d.glob("**/events.jsonl")})
-        out = json.dumps({"commit": git.stdout.strip() if git.returncode == 0 else "", **report(eps)}, indent=2)
+        head = {"commit": git.stdout.strip() if git.returncode == 0 else "",
+                "golden": golden_id(load_config()["sandbox"]["golden"])}
+        out = json.dumps({**head, **report(eps)}, indent=2)
         if a.out:
             a.out.write_text(out + "\n")
         else:

@@ -1,7 +1,9 @@
 """WP-7a as a test (Evidence plan E4): headless Claude Code with no shell drives `bom mcp` through
-invoice seed 0 on the golden VM, and the Episode folder agrees with the client's own transcript.
+one task and seed on the golden VM (invoice seed 0 by default), and the Episode folder agrees with
+the client's own transcript.
 
     uv run pytest -m vm tests/test_uat.py     # needs bom-golden, `claude` on PATH, and a paid model call
+    BOM_UAT="invoice:1 fund_update:0" uv run pytest -m vm tests/test_uat.py    # one run per task:seed
 
 Its stream-json transcript is saved as client.jsonl in the Episode folder, with the home folder
 written as ~.
@@ -9,6 +11,7 @@ written as ~.
 
 import asyncio
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -22,7 +25,7 @@ from backofficemac.env import MacEnv, load_config
 from backofficemac.episode import Episode
 
 pytestmark = pytest.mark.vm
-PROMPT = "Start the invoice task, seed 0, do it, then submit."
+CASES = [(t, int(n)) for t, n in (c.split(":") for c in os.environ.get("BOM_UAT", "invoice:0").split())]
 PREFIX = "mcp__backofficemac__"
 
 
@@ -49,7 +52,8 @@ def files(root: Path) -> dict[str, bytes]:
     }
 
 
-def test_claude_code_without_a_shell_plays_invoice_0(tmp_path):
+@pytest.mark.parametrize("task,seed", CASES)
+def test_claude_code_without_a_shell_plays_a_task(tmp_path, task, seed):
     if not shutil.which("claude"):
         pytest.skip("claude is not on PATH")
     config = tmp_path / "mcp.json"
@@ -59,7 +63,7 @@ def test_claude_code_without_a_shell_plays_invoice_0(tmp_path):
         [
             "claude",
             "-p",
-            PROMPT,
+            f"Start the {task} task, seed {seed}, do it, then submit.",
             "--mcp-config",
             str(config),
             "--strict-mcp-config",
@@ -97,16 +101,18 @@ def test_claude_code_without_a_shell_plays_invoice_0(tmp_path):
     allowed = {t.name for t in asyncio.run(MacEnv().mcp_server.list_tools())}
     calls = [e["data"]["name"] for e in events if e["kind"] == "tool_call"]
     assert set(calls) <= allowed, set(calls) - allowed
-    fresh = tasks.make("invoice", 0, tmp_path / "instance")
+    fresh = tasks.make(task, seed, tmp_path / "instance")
     assert files(ep.dir / "instance") == files(fresh)
 
     # Every MCP call after start_task is one tool_call, except bom mcp's own refusals (no task
-    # running) and the call that found a limit reached, which ends the Episode unlogged.
+    # running), a call to a tool the server doesn't have (the client refuses it and it never
+    # reaches the server), and the call that found a limit reached, which ends the Episode unlogged.
+    refused = ("No task is running", "<tool_use_error>Error: No such tool available")
     steps = [
         b
         for b in uses
         if b["name"] != PREFIX + "start_task"
-        and not text_of(results.get(b["id"], {})).startswith("No task is running")
+        and not text_of(results.get(b["id"], {})).startswith(refused)
     ]
     unlogged = events[-1]["data"]["reason"] in ("max_steps", "deadline")
     assert len(steps) - unlogged == len(calls)
