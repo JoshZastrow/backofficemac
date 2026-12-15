@@ -5,6 +5,8 @@ description: Architecture Decision Record (ADR) for choosing invoice reconciliat
 status: WIP
 ---
 
+The email part is superseded by ADR0025: the emails are files in the VM, and AgentMail is gone.
+
 ## Context
 
 We needed two original tasks that look like real private-equity back-office work, with partial credit and seeds that actually change the problem. We had three candidates: invoice reconciliation, a quarterly fund update and a KYC checklist in Reminders. The KYC one was tempting because it only uses built-in apps, but realistic client files are painful to fake, and grading reminders is fuzzy.

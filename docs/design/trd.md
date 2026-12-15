@@ -48,7 +48,7 @@ I am considering three approaches that differ primarily in the decisions the age
 **Sandbox:**
 
 - Cua Lume, local only (Tart considered). macOS 26 base image: the App Store's Numbers needs macOS 26.
-- Golden image: the person installs Numbers on the host from the App Store, and `bom install` copies it into the VM, because the App Store won't sign in inside a VM. The manual steps in the VM are clicking Allow for screen access, and adding the AgentMail inbox to Mail.
+- Golden image: the person installs Numbers on the host from the App Store, and `bom install` copies it into the VM, because the App Store won't sign in inside a VM. The manual steps in the VM are clicking Allow for screen access and for control of Numbers, and Continue on Numbers' welcome screens (ADR0026).
 - Every episode runs on a fresh clone of the golden image, deleted afterwards. Apple allows two macOS VMs per host.
 
 **Environment interface:**
@@ -61,7 +61,7 @@ I am considering three approaches that differ primarily in the decisions the age
 
 - A seeded generator per task builds the files and the answer key together, so they always agree.
 - Invoice Reconciliation: the seed changes the invoices, vendors, PDF layout and which ledger rows are wrong.
-- Quarterly Fund Update: the seed changes the fund emails sent to the AgentMail inbox, including one correction email.
+- Quarterly Fund Update: the seed changes the fund emails, saved as text files in the VM, including one correction email (ADR0025).
 
 **Verification:**
 
@@ -72,12 +72,12 @@ I am considering three approaches that differ primarily in the decisions the age
 **Scaling:**
 
 - The bottleneck is two macOS VMs per host, so 100 concurrent rollouts need 50+ Apple Silicon hosts (Mac minis or EC2 Mac, which has a 24-hour minimum).
-- The golden image sits in a private registry and is pulled to each host ahead of time. Each VM slot gets its own OpenEnv server and AgentMail inbox.
+- The golden image sits in a private registry and is pulled to each host ahead of time. Each VM slot gets its own OpenEnv server.
 - Clone and boot time sets how many episodes a slot runs per hour. The prototype measures it.
 
 **Reuse vs. build:**
 
-- Reuse: Cua Lume for the VM, screen and input; OpenEnv for the interface; AgentMail for email; Numbers and Mail as the apps.
+- Reuse: Cua Lume for the VM, screen and input; OpenEnv for the interface; Numbers as the app, plus Finder, Preview, Quick Look and TextEdit, which ship with macOS.
 - Build: the task generators, graders and their tests, the OpenEnv environment, and the golden-image script.
 - Considered, not used: Tart (license, no built-in input), cua-bench (a second task framework), macOSWorld and OSWorld (benchmarks, not training environments).
 

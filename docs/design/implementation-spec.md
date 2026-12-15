@@ -69,7 +69,7 @@ src/backofficemac/
 tests/  one file per module, test_boundaries.py, and opt-in VM tests (`-m vm`)
 rubrics/  self.example.md (committed); self.md and its grade log are private
 results/  committed demo episodes + analysis.md (A5)
-docs/  docs.json + manual/ (customer site) · design/ (trd.md · implementation-spec.md · spike.md · writeup.md)
+docs/  docs.json + manual/ (customer site) · design/ (trd.md · implementation-spec.md · spike.md)
 ```
 
 ## Contracts
@@ -189,10 +189,10 @@ def finish(reason):
 | 0 Foundation (done) | `CLAUDE.md`, config, the C3/C4 stubs | merged first |
 | 1 Tasks + grading (done) | `grading.py`, `tasks/*` and their tests | `pytest` green |
 | 2 Env + episode + CLI (done) | `episode.py`, `env.py`, `server.py`, `cli.py` and their tests | `pytest` green |
-| 3 Sandbox spike (lead + human) | `sandbox.py`, `numbers.py`, `bom install` (Numbers copied from the host, ADR0017), `spike.md` | `bom install` prints "ready" after a Numbers round trip; `pytest -m vm` green |
-| 4 Integration | merge, then a real VM | `bom episode invoice 0 --policy oracle` → 1.0; `--policy noop` → 0.0 |
+| 3 Sandbox spike (lead + human, done) | `sandbox.py`, `numbers.py`, `bom install` (Numbers copied from the host, ADR0017), `spike.md` | `bom install` prints "ready" after a Numbers round trip; `pytest -m vm` green |
+| 4 Integration (done) | merge, then a real VM | `bom episode invoice 0 --policy oracle` → 1.0; `--policy noop` → 0.0 |
 | 5 Rollouts | `results/` and `analysis.md` (Evidence plan); the agent is headless Claude Code through `bom mcp` | 3 invoice runs + 1 fund_update run |
-| 6 Docs | `README` onboarding, `writeup.md` | a non-author follows the README |
+| 6 Docs | `README` onboarding (the owner writes the write-up) | a non-author follows the README |
 | 7 Agents over MCP | `bom mcp` (built), `bom prune` (built), a Claude Desktop extension, the manual's "Connect your agent" page for Claude Desktop, Claude Code, Codex and opencode | see the WP-7 checks below |
 
 **WP-7 checks.** Run each on the real golden VM, task `invoice`, seed 0.

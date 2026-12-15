@@ -29,9 +29,8 @@ We will scale by adding Apple Silicon hosts.
 - EC2 Mac works but bills a 24-hour minimum per host. That minimum comes from Apple's leasing terms, and those terms cover only CI.
 - The bigger open risk is legal. The licence allows macOS VMs for development, testing or personal use, and RL training isn't named (assumptions A6).
 - Two gaps surfaced:
-  - Every clone of one golden image reads the same Mail inbox, so one inbox per slot needs a setup-time fix or dropping email.
+  - Every clone of one golden image reads the same Mail inbox. Closed by ADR0025: the emails are files, so there's no inbox.
   - `bom serve` binds localhost with no authentication.
-- If macOS re-asks for screen access monthly (ADR0015), the golden image needs a monthly rebuild, and the whole fleet's mask rate jumps on the same day.
 - Image builds need a person each time, and screen access expires fleet-wide 30 days after a build: see ADR0026, "Apps are seeded once, by hand, into the golden image".
 
 ## Verification
@@ -39,7 +38,7 @@ We will scale by adding Apple Silicon hosts.
 - **Verified:**
   - The two-VM limit, from the licence text and Lume's docs. We haven't started a third VM ourselves.
   - EC2 Mac's 24-hour minimum and one instance per host, from AWS docs.
-- **Pending: WP-3d.** Boot, episode and teardown times, mask rate, clone disk use, PNG size.
-- **Not built:** the router, registry distribution, retries, image tags in `reward.json`, inbox per slot.
+- **Measured (WP-3d, spike.md):** boot, setup, agent, collect and teardown times, two VMs at once, mask rate. Still unmeasured: clone disk use.
+- **Not built:** the router, registry distribution, retries, image tags in `reward.json`.
 
 Status moves to Complete when WP-3d numbers replace the estimates in `scaling.md`.

@@ -1,6 +1,6 @@
 # Scaling to 100+ concurrent rollouts
 
-A design, not a load test (trd.md §6). Inputs are named variables that WP-3d fills from `events.jsonl`. See ADR0021 and assumptions A4–A6, A15, A17, A18.
+A design, not a load test (trd.md §6). Inputs are named variables that WP-3d fills from `events.jsonl`. See ADR0021 and assumptions A4–A6, A17, A18, A20, A21.
 
 ## Hard limits
 
@@ -13,11 +13,11 @@ A design, not a load test (trd.md §6). Inputs are named variables that WP-3d fi
 ## Shape
 
 ```
-harness ──WS──▶ router ──▶ host k: slot 0 = OpenEnv server :8000 + VM + inbox 0
-                                   slot 1 = OpenEnv server :8001 + VM + inbox 1
+harness ──WS──▶ router ──▶ host k: slot 0 = OpenEnv server :8000 + VM
+                                   slot 1 = OpenEnv server :8001 + VM
 ```
 
-- **Slot.** A slot is one OpenEnv server, one VM at a time, and one email inbox. That's how `env.py` works today (`SUPPORTS_CONCURRENT_SESSIONS = False`).
+- **Slot.** A slot is one OpenEnv server and one VM at a time. That's how `env.py` works today (`SUPPORTS_CONCURRENT_SESSIONS = False`).
 - **Host.** A host runs two slots, both cloned from one local golden image.
 - **Router.** A small scheduler that keeps a table of slots: `host:port` and `idle`, `busy` or `draining`. A harness asks for a session, gets one idle slot's WebSocket URL, and talks OpenEnv to it directly. It can also queue `(task, seed)` jobs (contract review).
 - **Not fleet-ready.** `bom serve` binds `127.0.0.1` with no auth (out of scope, trd.md §6). A fleet needs a private network or a per-slot token.
@@ -96,17 +96,11 @@ Watch `m` per host and image tag. A climb means a bad host, or a policy that lea
 3. Push a new tag.
 4. Set hosts to `draining` one batch at a time. Each batch finishes its episodes, pulls the new tag, then goes `idle`. `H_spare` covers the batch that's out.
 
-Unverified risk (ADR0015): macOS may ask for screen access again about monthly. Clones copy the approval date, so all clones would hit it on the same day. If so, the golden image needs a monthly rebuild, and the screen-prompt check (status.md) has to mask those episodes instead of scoring them 0. A sudden fleet-wide rise in `m` is the alarm.
+Measured (ADR0015): screen access lasts 30 days. Clones copy the approval date, so all clones should hit the prompt on the same day (A20). The golden image needs a rebuild at least monthly, and a screen-prompt check, not built yet, has to mask those episodes instead of scoring them 0. A sudden fleet-wide rise in `m` is the alarm.
 
-## Email: one inbox per slot
+## Email
 
-`environment.toml` takes one `[mail] inbox` per server, so 100 slots means 100 AgentMail inboxes. There's a gap, though: ADR0002 adds the inbox to Mail **in the golden VM**, so every clone of one golden image reads the same inbox. Options, none built:
-
-- **(a)** Add the slot's account to Mail during setup, through the control plane. Not checked whether that can be scripted.
-- **(b)** Build one golden variant per slot index. That fails across hosts: every host's slot 0 would share an inbox.
-- **(c)** Drop email for files in Preview (contract review).
-
-The choice of (a) or (c) waits on spike risk 4.
+Nothing to scale. Since ADR0025, fund_update's emails are `.txt` files in the instance folder, and setup uploads them with the other guest files. Each Episode gets its own copy, so there's no inbox, no account and no key to share across slots.
 
 ## Cost: owned Mac minis vs EC2 Mac
 
