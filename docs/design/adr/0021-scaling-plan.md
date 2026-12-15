@@ -25,13 +25,14 @@ We will scale by adding Apple Silicon hosts.
 ## Consequences
 
 - 100 concurrent rollouts need 50 hosts, plus spares. There's no software way around that.
-- Throughput per slot is 3600 / (boot + episode + teardown). WP-3d hasn't measured any of those times yet.
+- Throughput per slot is 3600 / (boot + episode + teardown). WP-3d measured about 57 + 78 + 12 s on invoice (spike.md), and two slots on one host gave 1.35× one slot.
 - EC2 Mac works but bills a 24-hour minimum per host. That minimum comes from Apple's leasing terms, and those terms cover only CI.
 - The bigger open risk is legal. The licence allows macOS VMs for development, testing or personal use, and RL training isn't named (assumptions A6).
 - Two gaps surfaced:
   - Every clone of one golden image reads the same Mail inbox, so one inbox per slot needs a setup-time fix or dropping email.
   - `bom serve` binds localhost with no authentication.
 - If macOS re-asks for screen access monthly (ADR0015), the golden image needs a monthly rebuild, and the whole fleet's mask rate jumps on the same day.
+- Image builds need a person each time, and screen access expires fleet-wide 30 days after a build: see ADR0026, "Apps are seeded once, by hand, into the golden image".
 
 ## Verification
 
