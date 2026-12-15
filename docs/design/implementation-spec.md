@@ -59,11 +59,12 @@ src/backofficemac/
   numbers.py   seed_table(sb, csv_remote, dst) · export_table(sb, src, csv_remote)
   mail.py      seed(inbox, emails)
   episode.py   Episode(dir): event(kind, **data) · events() · shot(png) · reward(obj); state(events) -> State
+  report.py    report(dirs) -> dict: the run summary behind `bom report` (pure)
   grading.py   Check, Grade, Baseline, Submission, judge(), score(), label(), norm_*(), by_key()
   env.py       MacEnv(MCPEnvironment) + setup() / act() / collect()
   server.py    app = create_app(MacEnv, CallToolAction, CallToolObservation, env_name="backofficemac")
   cli.py       bom make | episode | serve | mcp | prune | install | evaluate self   (thin dispatch only)
-  mcp.py       `bom mcp`: MCP server for coding agents over stdio (server.py is the OpenEnv server for training harnesses); a client of MacEnv, outside the 800-line core
+  mcp.py       `bom mcp` for coding agents over stdio (server.py serves training harnesses); outside the core (ADR0022)
   rubrics/     the repo's own LLM-judge grader for `bom evaluate self`; not part of the environment (a test keeps it out)
   tasks/__init__.py  TASKS = {"invoice": invoice, "fund_update": fund_update}
   tasks/invoice.py · tasks/fund_update.py   (module docstring = integration manifest, A4)
@@ -130,10 +131,10 @@ class MacSandbox:  name: str
 **C6. Episode log** (`episode.py`; C4):
 - `events.jsonl` lines: `{"schema": "bom.event/1", "seq", "at", "kind", "data"}`.
 - Required data per kind:
-  - `episode_started{task, seed, digest, vm, deadline, max_steps}`
+  - `episode_started{task, seed, digest, vm, deadline, max_steps}`, + `provision_s`, `setup_s`, optional `policy` (ADR0024)
   - `tool_call{name, args}`
   - `tool_result{ok, shot?, error?}`
-  - `ended{reason}`, where reason ∈ `submitted | max_steps | deadline | sandbox_lost | masked`
+  - `ended{reason}`, where reason ∈ `submitted | max_steps | deadline | sandbox_lost | masked`; a graded end adds `collect_s` and `submission{alive, hashes, error}`, for re-judging
 - `event()` refuses an unknown kind, missing data, and anything after `ended`.
 - `state(events) -> State(steps, deadline, max_steps, ended, digest)` is a pure fold. `MacEnv` keeps no counters (C3).
 
@@ -200,7 +201,7 @@ def finish(reason):
 **WP-7 checks.** Run each on the real golden VM, task `invoice`, seed 0.
 1. **Claude Code, tools only:** `claude -p "Start the invoice task, seed 0, do it, then submit." --mcp-config <bom mcp> --strict-mcp-config --tools "" --allowedTools mcp__backofficemac`. Pass: the reply describes the real Numbers ledger from the screenshot, and its reward equals `reward.json` in `~/BackOfficeMac/runs/<episode>/`. `--tools ""` removes the shell, so the answer key is out of reach.
 2. **Claude Desktop extension (optional):** install `backofficemac.mcpb` by double-click. Pass: it is listed as enabled; a chat starts invoice 0 and shows the ledger; "submit" returns the reward in `reward.json`; no server errors in `~/Library/Logs/Claude/`; quitting mid-task leaves the Episode `masked` and no episode VM.
-3. **opencode (and the Tinker harness on top of it):** add `"mcp": {"servers": {"backofficemac": {"type": "local", "command": ["bom", "mcp"]}}}` to `opencode.json` (older opencode reads the server directly under `"mcp"`). Pass: the same as check 1.
+3. **opencode (and the Tinker harness on it):** the `bom mcp` entry from the manual's connect page in `opencode.json`. Pass: as check 1.
 4. **`bom prune`:** with a leftover episode VM, `bom prune` deletes it and keeps `bom-base` and `bom-golden`; `bom prune --all` asks first, then deletes all three.
 
 ## Evidence plan (WP-4, WP-5, WP-7a; ADR0024)
@@ -210,7 +211,7 @@ Evidence is made by code and checked by tests, never written by hand. Steps, in 
 | Step | Work | Contract | Exit |
 |---|---|---|---|
 | E0 (no VM) | Timings on the record | `episode_started` gains `provision_s`, `setup_s`; `ended` gains `collect_s` (export + judge). Teardown is timed by the runner | `test_episode` / `test_env` green |
-| E1 (no VM) | `bom report RUN_DIR...` | pure `report(dirs) -> dict`: counts by policy × end reason × label × failed check as `k/n`; `masked_share` by reason; p50/p95 per phase; `bom` commit; golden digest. Writes `results/<run>/run.json` | a fixture-folder test |
+| E1 (no VM) | `bom report RUN_DIR...` | pure `report(dirs) -> dict`: counts by policy × end reason × label × failed check as `k/n`; `masked_share` by reason; p50/p95 per phase; `bom` commit (the golden digest is still to record). Writes `results/<run>/run.json` | a fixture-folder test |
 | E2 (no VM) | Write expectations first | `results/expected.md`: oracle 1.0 with every check passing; noop 0 with named checks failing, not masked; tamper 0 `tampered`; agent: no expectation on reward, one `ended` | committed before E3 |
 | E3 (VM) | WP-4 | oracle ×3 and noop per invoice seed 0–2, one tamper; then oracle at 2 VMs at once | `run.json` matches `expected.md`; any oracle < 1.0 is our flakiness and goes in the analysis |
 | E4 (VM) | WP-7a as a test | `tests/test_uat.py -m vm`: Claude Code `--tools ""` and opencode on invoice 0. Assert one `ended`; every `tool_call` name is in the MCP tool list; `instance/` unchanged; the client transcript's MCP calls = `tool_call` events; the client's environment has no `AGENTMAIL_API_KEY`. The transcript is saved as `client.jsonl` in the episode folder | green on the golden VM |
