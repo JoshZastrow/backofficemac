@@ -23,8 +23,12 @@ def _rank(name: str) -> tuple[int, str]:
     )
 
 
-def collect(repo: Path, limit: int = 300_000, per_file: int = 20_000) -> str:
-    """Tracked files only, so ignored and private files never reach the judge."""
+CUT = "\n[cut: this file is longer than {:,} characters]"
+
+
+def collect(repo: Path, per_file: int = 20_000) -> str:
+    """Tracked files only, so ignored and private files never reach the judge. No total limit
+    (ADR0027): every file is read, and one longer than `per_file` is cut with a visible note."""
     out = subprocess.run(
         ["git", "ls-files"], cwd=repo, capture_output=True, text=True, check=True
     ).stdout
@@ -33,7 +37,7 @@ def collect(repo: Path, limit: int = 300_000, per_file: int = 20_000) -> str:
     for name in sorted(names, key=_rank):
         path = repo / name
         if path.suffix not in SKIP_SUFFIXES and path.is_file():
-            parts.append(
-                f"\n===== {name} =====\n{path.read_text(errors='replace')[:per_file]}"
-            )
-    return "".join(parts)[:limit]
+            text = path.read_text(errors="replace")
+            cut = CUT.format(per_file) if len(text) > per_file else ""
+            parts.append(f"\n===== {name} =====\n{text[:per_file]}{cut}")
+    return "".join(parts)

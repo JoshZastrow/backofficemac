@@ -102,3 +102,55 @@ def test_records_logged_before_digests_still_load(tmp_path):
     )
     (record,) = GradeLog(log)
     assert record.rubric == "-" and record.reward == 0.5
+
+
+class FakeAPI:
+    """Stands in for AsyncAnthropic: records each request's content and answers with usage."""
+
+    def __init__(self):
+        self.sent, self.beta = [], self
+        self.messages = self
+
+    async def create(self, *, max_tokens, messages, **_):
+        from types import SimpleNamespace as N
+
+        self.sent.append((max_tokens, messages[0]["content"]))
+        usage = N(input_tokens=5, cache_creation_input_tokens=0 if self.sent[1:] else 100,
+                  cache_read_input_tokens=100 if self.sent[1:] else 0, output_tokens=max_tokens and 7)
+        return N(usage=usage, stop_reason="end_turn", content=[N(type="text", text="<score>1</score>")])
+
+
+def test_claude_client_writes_the_shared_prefix_once_then_reads_it():
+    from backofficemac.rubrics import ClaudeClient
+
+    client = ClaudeClient.__new__(ClaudeClient)
+    client.model, client.effort, client._api = "m", "high", FakeAPI()
+    client.usage, client._warm = __import__("collections").Counter(), {}
+    prompts = [f"<task>t</task><submission>repo</submission><criterion>{n}</criterion>" for n in "ab"]
+
+    async def both():
+        return await asyncio.gather(*(client.complete(p) for p in prompts))
+
+    assert asyncio.run(both()) == ["<score>1</score>"] * 2
+    (warm_tokens, warm), *real = client._api.sent
+    assert warm_tokens == 0 and len(real) == 2  # one zero-output request writes the cache first
+    assert all(c[0] == warm[0] and c[0]["cache_control"] for _, c in real)  # same cached block
+    assert {c[1]["text"] for _, c in real} == {"<criterion>a</criterion>", "<criterion>b</criterion>"}
+    assert client.usage["cache_write"] == 100 and client.usage["cache_read"] == 200
+    assert client.usage["requests"] == 3 and client.usage["largest"] == 105
+
+
+def test_the_judge_reads_the_whole_repo_and_marks_cut_files(tmp_path):
+    from backofficemac.rubrics.submission import collect
+
+    (tmp_path / "big.txt").write_text("x" * 30)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "big.txt"], cwd=tmp_path, check=True)
+    assert collect(tmp_path, per_file=10).endswith("x" * 10 + "\n[cut: this file is longer than 10 characters]")
+
+
+def test_this_repo_fits_the_judge():
+    """ADR0027: past 200,000 tokens (about 2.5 characters each) we rethink, rather than trim quietly."""
+    from backofficemac.rubrics.submission import collect
+
+    assert len(collect(Path(__file__).parents[1])) < 200_000 * 2.5

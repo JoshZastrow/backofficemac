@@ -21,6 +21,9 @@ class GradeRecord:
     notes: dict[str, str] = field(
         default_factory=dict
     )  # the judge's reasoning, per criterion
+    usage: dict[str, int] = field(
+        default_factory=dict
+    )  # tokens: input (uncached), cache_write, cache_read, output, requests, largest (one request)
 
     @classmethod
     def from_json(cls, line: str) -> GradeRecord:
@@ -33,6 +36,8 @@ class GradeRecord:
             for n, s in self.scores.items()
         ]
         rows.append(f"{'reward':12}       {self.reward:.3f}")
+        if self.usage:
+            rows.append("tokens       " + ", ".join(f"{k} {v:,}" for k, v in self.usage.items()))
         rows += [
             f"\n--- {n} ({self.scores[n]:.2f}) ---\n{note.strip()}"
             for n, note in self.notes.items()

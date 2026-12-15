@@ -56,6 +56,7 @@ class SelfGrader:
             scores={j.item.name: j.last_score for j in judges},
             weights={i.name: i.weight for i in datapoint.rubric_items},
             notes={j.item.name: j.last_reply for j in judges},
+            usage=dict(getattr(client, "usage", {})),
         )
         self.log.append(record)
         return record

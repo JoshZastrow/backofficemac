@@ -10,6 +10,9 @@ task graders (grading.py, tasks/*.grade) never call a model.
 
 from __future__ import annotations
 
+import asyncio
+from collections import Counter
+
 from openenv.core.llm_client import LLMClient
 from openenv.core.rubrics import LLMJudge, WeightedSum
 
@@ -29,16 +32,40 @@ class ClaudeClient(LLMClient):
         from anthropic import AsyncAnthropic
 
         self.model, self.effort, self._api = model, effort, AsyncAnthropic()
+        self.usage: Counter[str] = Counter()  # tokens over every request this client made
+        self._warm: dict[int, asyncio.Future] = {}
 
     async def complete(self, prompt: str, **kwargs) -> str:
+        """Everything up to </submission> is the same for every criterion, so it is cached (ADR0027).
+        A cache is readable only once a request has started, so the first caller for a prefix sends a
+        zero-output request that writes it, and every caller waits for that before sending its own."""
+        head, mark, tail = prompt.partition("</submission>")
+        if not mark:
+            return await self._send(prompt, kwargs.get("max_tokens", 16_000))
+        shared = {"type": "text", "text": head + mark, "cache_control": {"type": "ephemeral"}}
+        key = hash(head)
+        if key not in self._warm:
+            self._warm[key] = asyncio.ensure_future(self._send([shared, {"type": "text", "text": "."}], 0))
+        await self._warm[key]
+        return await self._send([shared, {"type": "text", "text": tail}], kwargs.get("max_tokens", 16_000))
+
+    async def _send(self, content, max_tokens: int) -> str:
         r = await self._api.beta.messages.create(
             model=self.model,
-            max_tokens=kwargs.get("max_tokens", 16_000),
+            max_tokens=max_tokens,
             output_config={"effort": self.effort},
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
-            messages=[{"role": "user", "content": prompt}],
+            messages=[{"role": "user", "content": content}],
         )
+        u = r.usage
+        sizes = dict(
+            input=u.input_tokens,
+            cache_write=u.cache_creation_input_tokens or 0,
+            cache_read=u.cache_read_input_tokens or 0,
+        )
+        self.usage.update(sizes, output=u.output_tokens, requests=1)
+        self.usage["largest"] = max(self.usage["largest"], sum(sizes.values()))
         if r.stop_reason == "refusal":
             raise RuntimeError(f"judge declined: {r.stop_details}")
         return "".join(b.text for b in r.content if b.type == "text")
