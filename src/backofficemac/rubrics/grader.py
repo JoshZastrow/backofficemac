@@ -41,11 +41,12 @@ class SelfGrader:
             ["git", *args], cwd=self.repo, capture_output=True, text=True
         ).stdout.strip()
 
-    async def grade(self, client: LLMClient) -> GradeRecord:
-        """Judge every criterion (in parallel, through OpenEnv's WeightedSum), log the grade, return it."""
+    async def grade(self, client: LLMClient, submission: str | None = None) -> GradeRecord:
+        """Judge every criterion (in parallel, through OpenEnv's WeightedSum), log the grade, return it.
+        The submission is the whole repo as text, or for a recursive judge (ADR0030) its store's overview."""
         datapoint = self.datapoint()
         judges = criterion_judges(datapoint, client)
-        reward = await weighted(datapoint, judges)(collect(self.repo), None)
+        reward = await weighted(datapoint, judges)(submission or collect(self.repo), None)
         record = GradeRecord(
             at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
             commit=self._git("rev-parse", "--short", "HEAD"),

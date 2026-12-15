@@ -29,15 +29,25 @@ CUT = "\n[cut: this file is longer than {:,} characters]"
 def collect(repo: Path, per_file: int = 20_000) -> str:
     """Tracked files only, so ignored and private files never reach the judge. No total limit
     (ADR0027): every file is read, and one longer than `per_file` is cut with a visible note."""
+    names = tracked(repo)
+    parts = ["Tracked files:\n" + "\n".join(names)]
+    for name, text in texts(repo, names):
+        cut = CUT.format(per_file) if len(text) > per_file else ""
+        parts.append(f"\n===== {name} =====\n{text[:per_file]}{cut}")
+    return "".join(parts)
+
+
+def tracked(repo: Path) -> list[str]:
     out = subprocess.run(
         ["git", "ls-files"], cwd=repo, capture_output=True, text=True, check=True
     ).stdout
-    names = [n for n in out.split() if not n.startswith(SKIP_DIRS)]
-    parts = ["Tracked files:\n" + "\n".join(names)]
-    for name in sorted(names, key=_rank):
-        path = repo / name
-        if path.suffix not in SKIP_SUFFIXES and path.is_file():
-            text = path.read_text(errors="replace")
-            cut = CUT.format(per_file) if len(text) > per_file else ""
-            parts.append(f"\n===== {name} =====\n{text[:per_file]}{cut}")
-    return "".join(parts)
+    return [n for n in out.split() if not n.startswith(SKIP_DIRS)]
+
+
+def texts(repo: Path, names: list[str]) -> list[tuple[str, str]]:
+    """The text files the judge reads, docs first."""
+    return [
+        (n, (repo / n).read_text(errors="replace"))
+        for n in sorted(names, key=_rank)
+        if Path(n).suffix not in SKIP_SUFFIXES and (repo / n).is_file()
+    ]

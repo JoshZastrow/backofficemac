@@ -7,7 +7,7 @@ bom serve                                    # the OpenEnv server on 127.0.0.1:8
 bom mcp                                      # the environment as a local MCP server (Claude Desktop, Claude Code, Codex, opencode)
 bom prune [--all [-f]]                       # delete leftover episode VMs; --all also the base and golden VMs
 bom install                                  # Lume, its service, the base and golden VMs; rerun to resume
-bom evaluate self [--trend | --why NAME]     # grade this checkout against rubrics/self.md
+bom evaluate self [--trend | --why NAME | --recursive]  # grade this checkout against rubrics/self.md
 bom report RUN_DIR... [-o FILE]              # counts, masked share and timings of the episodes under RUN_DIRs, as JSON,
                                              # with the commit and the golden build this Mac has now
 """
@@ -164,7 +164,7 @@ async def run_episode(env: MacEnv, task: str, seed: int, policy: str):
     return await env.step_async(CallToolAction(tool_name="submit", arguments={}))
 
 
-def evaluate_self(trend: bool, why: str | None) -> None:
+def evaluate_self(trend: bool, why: str | None, recursive: bool = False) -> None:
     """Grade this checkout with LLM judges against rubrics/self.md, or read back the grade log."""
     from .rubrics import ClaudeClient, SelfGrader
 
@@ -178,7 +178,14 @@ def evaluate_self(trend: bool, why: str | None) -> None:
             grader.datapoint()  # fail fast, before any paid call, if the rubric is missing or malformed
         except (FileNotFoundError, ValueError) as e:
             raise SystemExit(str(e))
-        print(asyncio.run(grader.grade(ClaudeClient())).report())
+        if recursive:
+            from .rubrics.recursive import RLM
+            from .rubrics.store import load_repo
+
+            rlm = RLM(load_repo(grader.repo))
+            print(asyncio.run(grader.grade(rlm, rlm.store.overview())).report())
+        else:
+            print(asyncio.run(grader.grade(ClaudeClient())).report())
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -201,6 +208,7 @@ def main(argv: list[str] | None = None) -> None:
     ev = sub.add_parser("evaluate").add_subparsers(dest="what", required=True).add_parser("self")
     ev.add_argument("--trend", action="store_true", help="every logged grading, oldest first")
     ev.add_argument("--why", metavar="CRITERION", help="the judge's latest reasoning for one criterion")
+    ev.add_argument("--recursive", action="store_true", help="judges search the repo instead of reading it all (ADR0030)")
     rp = sub.add_parser("report", help="summarize episode folders as JSON")
     rp.add_argument("dirs", nargs="+", type=Path, metavar="RUN_DIR")
     rp.add_argument("-o", "--out", type=Path)
@@ -226,7 +234,7 @@ def main(argv: list[str] | None = None) -> None:
 
         uvicorn.run("backofficemac.server:app", host="127.0.0.1", port=8000)
     elif a.cmd == "evaluate":
-        evaluate_self(a.trend, a.why)
+        evaluate_self(a.trend, a.why, a.recursive)
     elif a.cmd == "install":
         cfg = load_config()["sandbox"]
         install(cfg["base"], cfg["golden"])
