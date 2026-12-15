@@ -176,6 +176,19 @@ def test_provision_boots_the_clone_with_a_fresh_token_and_connects_with_it(monke
     assert (sb.name, sb.home) == ("bom-ep1", "/Users/lume")
 
 
+def test_provision_shares_an_extra_folder_read_only_and_leaves_it_alone(monkeypatch, tmp_path):
+    lume = FakeLume()
+    monkeypatch.setattr(sandbox, "_lume", lume)
+    monkeypatch.setattr(sandbox, "_connect", lambda ip, token: asyncio.sleep(0, FakeGuest(sh_out=b"/Users/lume\n")))
+    no_wait(monkeypatch)
+    (tmp_path / "numbers").mkdir()
+    act(sandbox.provision("bom-base", "bom-golden", share=tmp_path / "numbers"))
+    shares = lume.calls[1][2]["sharedDirectories"]
+    assert [Path(d["hostPath"]).name for d in shares] == ["setup", "numbers"]
+    assert all(d["readOnly"] for d in shares)
+    assert (tmp_path / "numbers").exists(), "the caller owns the extra folder"
+
+
 def test_two_vms_get_different_tokens(monkeypatch):
     tokens = []
 

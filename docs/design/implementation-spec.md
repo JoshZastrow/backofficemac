@@ -6,6 +6,8 @@ v3 (2026-12-14) matches the names in the code: `sandbox.py` drives the VM over L
 
 v4 (2026-12-15) follows the macOS 26 image's guest service. That image ships cua-spacesd (gRPC on port 3211, through the `cua` Python SDK) in place of the computer-server (WebSocket on port 8000), which only the macOS 15 image has. `sandbox.py` changes transport and keeps C4 as it was: the same operations, the same signatures, positive `dy` still scrolls down, and `dx` now scrolls sideways too. cua-spacesd accepts no call from outside the VM without a bearer token, so `provision` gives each VM a fresh one at boot (see Providers). Measured on a macOS 26.5.2 VM: screenshots are 1024x768 PNG at scale 1.0, upload paths are relative to the guest home with parents created, and the key names `pageup`/`pagedown` are `page_up`/`page_down`. VM tests that need a real VM are opt-in: `uv run pytest -m vm`.
 
+v5 (2026-12-15) changes how Numbers reaches the golden VM. Apple doesn't allow App Store sign-in inside a macOS VM on Apple Silicon, so nobody can install Numbers there. `bom install` now copies the Numbers installed on the host into the golden VM through a second read-only shared folder, as one archive, because the shared folder garbles the symlinks inside app frameworks. `provision` takes an optional `share` folder for this. A copied Numbers 16.0 opens in a macOS 26.5 VM without an App Store sign-in (measured). The person building the golden VM clicks Allow on the screen-access prompt and Continue on Numbers' welcome screen.
+
 ## Context
 
 `docs/design/trd.md` and `docs/design/spec_0_0_1.md` settle *what* the take-home builds: a macOS computer-use RL environment with two Numbers tasks, graders with partial credit that catch reward hacking, and one demonstrated rollout. This spec is the smallest build that proves the MVP end to end: **a customer's harness calls `reset → step… → submit` over OpenEnv and gets a trustworthy reward from a real macOS VM.** It fixes the interfaces first, so a team of agents can build in parallel.
@@ -43,7 +45,7 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 | Sandbox (VM lifecycle) | Cua Lume, Homebrew formula `lume`, run as a login service (`brew services start lume`) | HTTP `localhost:7777/lume`: `GET /vms`, `POST /vms/clone`, `POST /vms/{name}/run` (with `sharedDirectories` for the token), `POST /vms/{name}/stop`, `DELETE /vms/{name}`; `lume pull` for the base image | `sandbox.py`, `cli.py install` |
 | Base image | trycua `ghcr.io/trycua/macos:26`. It ships user `lume`, password `lume`; the golden build replaces that account with `backofficemac` / `backofficemac` (auto-login and the CUA service move with it), so customers never see a vendor name | `lume pull macos:26 bom-base`, about 24 GB | `cli.py install` |
 | CUA service (guest input, shell and files) | trycua cua-spacesd 0.7, baked into the macOS 26 image and started at login by `/opt/cua/bin/start-spacesd.sh` | gRPC `<vm-ip>:3211` (`cua.env.v1`) through the `cua` SDK's `spacesd` client: `screenshot`, `click` / `double_click` / `right_click`, `drag`, `move_to` + `scroll`, `type_text`, `press` / `hotkey`, `sh`, `upload` / `download`. Bearer token per VM: `provision` writes a random token to a private host temp dir, shares it read-only into the guest as `setup/env-token`, and the start script installs it at boot, ahead of any token the golden image kept. The host deletes the file once connected and keeps the token only in memory | `sandbox.py` |
-| Spreadsheet app | Apple Numbers from the App Store, installed by hand into the golden VM | AppleScript via `osascript` in the guest | `numbers.py` |
+| Spreadsheet app | Apple Numbers from the App Store, installed on the host and copied into the golden VM by `bom install` (v5) | AppleScript via `osascript` in the guest | `numbers.py` |
 | Environment protocol | OpenEnv 1.x (`MCPEnvironment`, `create_app`) | WebSocket `reset` / `step`, served on `127.0.0.1:8000` | `env.py`, `server.py` |
 | Tool schemas | FastMCP (through OpenEnv) | `@mcp.tool` functions on `MacEnv` | `env.py` |
 | Email (fund_update) | AgentMail, `agentmail` SDK | one slot inbox per server; Mail.app reads it over IMAP | `mail.py` (not built) |
@@ -211,7 +213,7 @@ def finish(reason):
 ## Spike risks (WP-3, recorded in `docs/design/spike.md`)
 
 1. The path from golden to episode VM. Answered in `sandbox.py`: Lume HTTP clone + run with the token share, then cua-spacesd over gRPC (v4).
-2. Numbers launches after signing out of the App Store. The App Store's Numbers needs macOS 26, so the base image is `ghcr.io/trycua/macos:26`.
+2. Numbers launches without an App Store sign-in in the VM. Answered (v5): App Store sign-in doesn't work in a VM, and a copy of the host's Numbers runs. It needs macOS 26, so the base image is `ghcr.io/trycua/macos:26`.
 3. AppleScript CSV↔Numbers works via `shell.run` (Automation permission).
 4. AgentMail: clearing an inbox, sender display names, and how quickly Mail picks messages up.
 5. Screenshot size. Measured 1024x768 with no Retina scaling on the macOS 15 image, and again on macOS 26.5.2 (scale 1.0).

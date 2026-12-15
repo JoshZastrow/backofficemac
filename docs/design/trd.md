@@ -48,7 +48,7 @@ I am considering three approaches that differ primarily in the decisions the age
 **Sandbox:**
 
 - Cua Lume, local only (Tart considered). macOS 26 base image: the App Store's Numbers needs macOS 26.
-- Golden image with a single manual step: sign in to the App Store to install Numbers, and add the AgentMail inbox to Mail.
+- Golden image: the person installs Numbers on the host from the App Store, and `bom install` copies it into the VM, because the App Store won't sign in inside a VM. The manual steps in the VM are clicking Allow for screen access, and adding the AgentMail inbox to Mail.
 - Every episode runs on a fresh clone of the golden image, deleted afterwards. Apple allows two macOS VMs per host.
 
 **Environment interface:**

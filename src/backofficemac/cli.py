@@ -17,6 +17,7 @@ import csv
 import json
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -26,34 +27,47 @@ from . import numbers, sandbox
 from .env import MacEnv, keeper, load_config
 
 IMAGE_STEPS = """
-A Mac window just opened. In that window:
+A Mac window just opened, with Numbers in it. In that window:
   1. If a box asks to let "Cua Spacesd" access your screen, click Allow.
-  2. Open App Store, sign in with your Apple ID, and install Numbers.
-  3. Open Numbers once, then quit it (Command-Q).
+  2. In Numbers, click Continue, then quit it (Command-Q).
 If it asks for a password, type: lume
-When Numbers is installed, come back here and press Return."""
+Then come back here and press Return."""
+
+
+def host_numbers() -> Path:
+    """The App Store won't sign in inside a VM, so the golden VM gets the copy on this Mac."""
+    for app in sorted(Path("/Applications").glob("Numbers*.app")):  # or "Numbers Creator Studio"
+        return app
+    raise SystemExit("Numbers is not on this Mac: install it from the App Store, then run bom install again.")
 
 
 async def build_image(base: str, golden: str) -> None:
-    """Clone base into golden, wait for the human step, then prove a CSV -> Numbers -> CSV round trip."""
-    sb, ok = await sandbox.provision(base, golden, display=True), False
-    try:
-        await sb.screenshot()  # macOS asks to allow screen access now, while a person is there to click Allow
-        print(IMAGE_STEPS)
-        await asyncio.to_thread(input)
-        code, out = await sb.run("test -d /Applications/Numbers.app")
-        if code:
-            raise SystemExit("Numbers is not installed: run bom install again")
-        print("Checking Numbers. If the Mac window asks to let Python control Numbers, click OK.")
-        await sb.run("mkdir -p bom && printf 'a,b\\n1,2\\n' > bom/t.csv")
-        await numbers.seed_table(sb, "bom/t.csv", "bom/t.numbers")
-        await numbers.export_table(sb, "bom/t.numbers", "bom/t-out.csv")
-        _, out = await sb.run("cat bom/t-out.csv; rm -rf bom; killall Numbers")
-        if "1,2" not in out:
-            raise SystemExit(f"Numbers round trip failed: {out!r}")
-        ok = True
-    finally:
-        await sb.stop(keep=ok)  # a golden VM exists only once it works
+    """Clone base into golden, copy this Mac's Numbers in, wait for the human step, then prove a
+    CSV -> Numbers -> CSV round trip. The shared folder garbles symlinks, so Numbers goes over as one archive."""
+    app = host_numbers()
+    with tempfile.TemporaryDirectory() as tmp:
+        (share := Path(tmp) / "numbers").mkdir()
+        print(f"Copying {app.name} into the virtual Mac (about a minute).")
+        subprocess.run(["ditto", "-c", str(app), str(share / "Numbers.cpio")], check=True)
+        sb, ok = await sandbox.provision(base, golden, display=True, share=share), False
+        try:
+            cmd = 'ditto -x "/Volumes/My Shared Files/numbers/Numbers.cpio" /Applications/Numbers.app'
+            code, out = await sb.run(cmd + " && open /Applications/Numbers.app", timeout=600)
+            if code:
+                raise SystemExit(f"Copying Numbers failed: {out.strip()}")
+            await sb.screenshot()  # macOS asks to allow screen access now, while a person is there to click Allow
+            print(IMAGE_STEPS)
+            await asyncio.to_thread(input)
+            print("Checking Numbers. If the Mac window asks to let Python control Numbers, click OK.")
+            await sb.run("mkdir -p bom && printf 'a,b\\n1,2\\n' > bom/t.csv")
+            await numbers.seed_table(sb, "bom/t.csv", "bom/t.numbers")
+            await numbers.export_table(sb, "bom/t.numbers", "bom/t-out.csv")
+            _, out = await sb.run("cat bom/t-out.csv; rm -rf bom; killall Numbers")
+            if "1,2" not in out:
+                raise SystemExit(f"Numbers round trip failed: {out!r}")
+            ok = True
+        finally:
+            await sb.stop(keep=ok)  # a golden VM exists only once it works
 
 
 def install(base: str, golden: str) -> None:

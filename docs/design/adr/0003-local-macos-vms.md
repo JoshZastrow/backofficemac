@@ -17,7 +17,7 @@ We will run Lume VMs on the customer's own Apple Silicon Mac. A person installs 
 
 - Isolation is easy to reason about: every episode starts from the same image and leaves nothing behind.
 - We scale by adding hosts, not VMs. Two per host is a hard ceiling.
-- Someone has to do the App Store step by hand once, and the base image is a 24 GB download.
+- The App Store won't sign in inside a VM, so Numbers is installed on the customer's Mac and copied into the golden VM (ADR0017). A person still has to be there once, to click through the prompts. The base image is a 24 GB download.
 - `bom install` skips anything already done, so an interrupted install picks up where it left off.
 - A sweep before each episode deletes leftover episode VMs, but never the base or golden VM. An early version did delete the base. That's fixed, and a test guards it now.
 - `bom prune` clears leftovers, and `bom prune --all` wipes everything after asking first.

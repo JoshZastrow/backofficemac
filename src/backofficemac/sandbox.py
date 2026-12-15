@@ -50,20 +50,23 @@ async def _connect(ip: str, token: str):
 
 
 async def provision(
-    golden: str, name: str, boot_s: float = 300, display: bool = False
+    golden: str, name: str, boot_s: float = 300, display: bool = False, share: Path | None = None
 ) -> "MacSandbox":
-    """The guest's start script takes the token from the shared `setup/env-token` before any it kept."""
-    token, share = secrets.token_urlsafe(32), Path(tempfile.mkdtemp()) / "setup"
+    """The guest's start script takes the token from the shared `setup/env-token` before any it kept.
+    `share`, if given, is a host folder the guest sees read-only at /Volumes/My Shared Files/<its name>."""
+    token, setup = secrets.token_urlsafe(32), Path(tempfile.mkdtemp()) / "setup"
     try:
-        share.mkdir(mode=0o700)
-        (share / "env-token").touch(mode=0o600)
-        (share / "env-token").write_text(token)
+        setup.mkdir(mode=0o700)
+        (setup / "env-token").touch(mode=0o600)
+        (setup / "env-token").write_text(token)
         await _lume("POST", "/vms/clone", name=golden, newName=name)
         await _lume(
             "POST",
             f"/vms/{name}/run",
             noDisplay=not display,
-            sharedDirectories=[{"hostPath": str(share), "readOnly": True}],
+            sharedDirectories=[
+                {"hostPath": str(d), "readOnly": True} for d in (setup, share) if d
+            ],
         )
         until, error = time.monotonic() + boot_s, ""
         while time.monotonic() < until:
@@ -75,15 +78,13 @@ async def provision(
                     if code == 0 and home.strip():
                         sb.home = home.strip()
                         return sb
-                except (
-                    Exception
-                ) as e:  # not up yet: refused, unauthenticated or still booting
+                except Exception as e:  # not up yet: refused, unauthenticated or booting
                     error = str(e)
             await asyncio.sleep(2)
         await _delete(name)
         raise RuntimeError(f"{name} did not come up in {boot_s:.0f}s: {error}")
     finally:
-        shutil.rmtree(share.parent, ignore_errors=True)
+        shutil.rmtree(setup.parent, ignore_errors=True)
 
 
 async def _delete(name: str) -> None:
@@ -122,8 +123,7 @@ class MacSandbox:
         return (await self.guest.screenshot(None)).image
 
     async def _pointer(self, action: str, **fields) -> None:
-        """Foreground delivery: nobody else uses the VM's screen, and a click on a window behind the
-        front app must bring it forward, as on a real Mac. spacesd's default refuses that click."""
+        """Foreground: nobody else uses the VM's screen, so a click raises its window (ADR0014)."""
         req = {"target": {"delivery": "DELIVERY_FOREGROUND"}, action: fields}
         await self.guest.pointer_json(json.dumps(req))
 

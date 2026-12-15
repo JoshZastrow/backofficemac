@@ -15,25 +15,26 @@ import { HardwareCheck } from "/snippets/hardware-check.jsx";
 
 - A Mac with Apple Silicon (M1 or later), on macOS 26 or later
 - 16 GB of memory or more
+- Numbers installed on this Mac, from the App Store (free)
 
 </Visibility>
 
 ## Install
 
-1. Open **Terminal** (in **Applications > Utilities**), paste this line, and press **Return**:
+1. On your Mac, open **App Store** and install **Numbers** (it's free). The virtual Mac can't sign in to the App Store, so the installer copies your Mac's Numbers into it.
+2. Open **Terminal** (in **Applications > Utilities**), paste this line, and press **Return**:
 
    ```bash
    curl -fsSL https://backofficemac.mintlify.site/install | sh
    ```
 
-2. If Terminal asks for your password, type your Mac login password and press **Return**. Nothing appears while you type. If it says **Press RETURN to continue**, press **Return**.
-3. Wait while it downloads macOS (about 24 GB, once). This takes 30 to 60 minutes.
-4. A new window opens with a virtual Mac inside it. In that window:
+3. If Terminal asks for your password, type your Mac login password and press **Return**. Nothing appears while you type. If it says **Press RETURN to continue**, press **Return**.
+4. Wait while it downloads macOS (about 24 GB, once). This takes 30 to 60 minutes.
+5. A new window opens with a virtual Mac inside it, with Numbers open. In that window:
    1. If it asks for a password, type `lume`.
    2. If a box asks to let **Cua Spacesd** access your screen, click **Allow**. Episodes need it to see the screen.
-   3. Open **App Store**, sign in with your Apple ID, and install **Numbers**. If Apple sends a code to your phone, type it in the window.
-   4. Open Numbers once, then quit it (Command-Q).
-5. Go back to Terminal and press **Return**. If the virtual Mac asks to let Python control Numbers, click **OK** in its window.
+   3. In Numbers, click **Continue**, then quit it (Command-Q).
+6. Go back to Terminal and press **Return**. If the virtual Mac asks to let Python control Numbers, click **OK** in its window.
 
 You are done when Terminal says **Back Office Mac is ready.** Open a new Terminal window before you use the `bom` command.
 
