@@ -29,7 +29,7 @@ from openenv.core.env_server.mcp_environment import MCPEnvironment
 from openenv.core.env_server.mcp_types import CallToolAction, CallToolObservation
 from openenv.core.env_server.types import State
 
-from . import numbers, sandbox
+from . import mail, numbers, sandbox
 from . import tasks as task_pkg
 from .episode import Episode
 from .episode import state as fold
@@ -78,7 +78,7 @@ class MacEnv(MCPEnvironment):
         sweep=sandbox.sweep,
         seed_table=numbers.seed_table,
         export_table=numbers.export_table,
-        seed_mail=None,
+        seed_mail=mail.seed,
     ) -> None:
         self.config = config or load_config()
         self.tasks = task_pkg.TASKS if tasks is None else tasks
@@ -233,10 +233,6 @@ class MacEnv(MCPEnvironment):
                 )
         mail = self.inst / "mail.json"
         if mail.exists():
-            if self.seed_mail is None:
-                raise RuntimeError(
-                    "the instance has mail.json but no seed_mail was given"
-                )
             await self.seed_mail(
                 self.config["mail"]["inbox"], json.loads(mail.read_text())
             )
