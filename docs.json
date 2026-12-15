@@ -14,5 +14,11 @@
         ]
       }
     ]
-  }
+  },
+  "redirects": [
+    {
+      "source": "/install",
+      "destination": "https://raw.githubusercontent.com/JoshZastrow/backofficemac/main/install.sh"
+    }
+  ]
 }

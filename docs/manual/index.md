@@ -14,7 +14,7 @@ description: "Install Back Office Mac with one command and connect your agent."
 Open **Terminal**, paste this line, and press **Return**:
 
 ```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/JoshZastrow/backofficemac/main/install.sh)"
+curl -fsSL https://backofficemac.mintlify.site/install | sh
 ```
 
 It takes about 30 minutes, most of it a one-time download. It may ask for your Mac password.
