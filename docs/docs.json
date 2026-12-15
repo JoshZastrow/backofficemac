@@ -12,7 +12,8 @@
         "pages": [
           "manual/index",
           "manual/connect",
-          "manual/records"
+          "manual/records",
+          "manual/sandbox"
         ]
       }
     ]
