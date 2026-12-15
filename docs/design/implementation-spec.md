@@ -1,6 +1,6 @@
 # Back Office Mac: breadboard implementation spec (v2, amended)
 
-Version 7. The change log (v2–v7) is in `spec-changelog.md`.
+Version 8. The change log (v2–v8) is in `spec-changelog.md`.
 
 ## Context
 
@@ -9,13 +9,13 @@ Version 7. The change log (v2–v7) is in `spec-changelog.md`.
 ## Design rules (also in `CLAUDE.md`)
 
 1. **An Episode is a folder.** Everything that happened is a file in `runs/<episode>/`. Episode state is a pure fold over `events.jsonl` (C3).
-2. **Do one thing.** One job per module. Only `sandbox.py` talks to a VM; only `mail.py` imports `agentmail`. A test enforces this (A3).
+2. **Do one thing.** One job per module. Only `sandbox.py` talks to a VM. A test enforces this (A3).
 3. **Pure core, thin shell.** Pure: `make` (seed → folder), `state` (events → State), `judge` (evidence → Grade). Effectful: `setup`, `act`, `collect`. Every reward path is testable without a VM (C2).
 4. **Text is the record.** TOML for config, CSV for tables, JSONL for events, JSON for rewards. PNGs are side files referenced by path.
 5. **Two planes, never crossed.** The agent plane is screenshots and input. The control plane is shell and file copy, used only by setup and collect. Answer keys never enter the VM.
 6. **Mask only what the agent cannot cause.** A failure on the host, or one before the agent's first action, is masked. Anything that depends on guest state after the agent acted scores 0 (C1).
 7. **Cattle.** A VM is never repaired or replaced mid-episode: losing it ends the Episode (R2). A sweep removes leftovers (A1).
-8. **Offload, don't build.** Lume runs VMs, cua-spacesd in the guest drives them, OpenEnv the protocol, FastMCP the tool schemas, AgentMail the email, Numbers the app. Providers are named here and in code, never in anything a customer reads (README, manual, CLI output).
+8. **Offload, don't build.** Lume runs VMs, cua-spacesd in the guest drives them, OpenEnv the protocol, FastMCP the tool schemas, Numbers the app. Providers are named here and in code, never in anything a customer reads (README, manual, CLI output).
 9. **Small.** Core package ≤ 800 lines, enforced by a test (A3). The core is the environment: not `tasks/`, the rubrics, or the front ends `cli.py` and `mcp.py` (ADR0022). Stdlib first.
 
 ## Architecture
@@ -26,8 +26,7 @@ customer harness ──OpenEnv WS──▶ server.py ─▶ MacEnv (env.py)    t
                                                 ├─ grading.py     judge() · score helpers   pure
                                                 ├─ episode.py     Episode log · state()     pure fold + append
                                                 ├─ sandbox.py  ── Lume HTTP + cua-spacesd gRPC ──▶ VM "bom-<episode>" (clone of golden, cua-spacesd inside)
-                                                ├─ numbers.py     seed_table / export_table (AppleScript)
-                                                └─ mail.py     ── AgentMail ──▶ slot inbox ◀─IMAP─ Mail.app
+                                                └─ numbers.py     seed_table / export_table (AppleScript)
 ```
 
 ## Providers
@@ -42,7 +41,7 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 | Spreadsheet app | Apple Numbers from the App Store, installed on the host and copied into the golden VM by `bom install` (v5) | AppleScript via `osascript` in the guest | `numbers.py` |
 | Environment protocol | OpenEnv 1.x (`MCPEnvironment`, `create_app`) | WebSocket `reset` / `step`, served on `127.0.0.1:8000` | `env.py`, `server.py` |
 | Tool schemas | FastMCP (through OpenEnv) | `@mcp.tool` functions on `MacEnv` | `env.py` |
-| Email (fund_update) | AgentMail, `agentmail` SDK | one slot inbox per server (`[mail] inbox`); `mail.py` deletes its messages, then for each email sets the inbox display name to the sender and sends from the inbox to itself, one at a time. The host key (`AGENTMAIL_API_KEY`) needs `message_delete` and `inbox_update`. Mail.app reads the inbox over IMAP | `mail.py` (ADR0018) |
+| Email (fund_update) | none: `.eml` files | `make` writes each email to `guest/Documents/Mail/`, and the agent reads them with Finder's Quick Look. Mail on macOS 26 won't stay open without an account, and adding one needs a typed password (ADR0025) | `tasks/fund_update.py` |
 | Install | Homebrew, uv | `install.sh`: `uv tool install git+https://github.com/JoshZastrow/backofficemac` | `install.sh` |
 | Docs site | Mintlify | `docs/docs.json`, monorepo path `/docs` | `docs/` |
 | MCP for coding agents | FastMCP stdio server (`bom mcp`); Claude Desktop extension as an MCPB bundle (to build) | `start_task` + the environment's own tools, each run through `MacEnv.step_async` | `mcp.py` |
@@ -54,10 +53,9 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 CLAUDE.md                 design rules + glossary
 install.sh                one-line installer: Homebrew, uv, `uv tool install` from GitHub, then `bom install`
 src/backofficemac/
-  environment.toml  [sandbox] golden, cpu, memory · [episode] max_steps, deadline_s · [mail] inbox   (R3: no seeds here; ./environment.toml overrides)
+  environment.toml  [sandbox] golden, cpu, memory · [episode] max_steps, deadline_s   (R3: no seeds here; ./environment.toml overrides)
   sandbox.py   MacSandbox, provision(), sweep(), vms(), up()     (the only module that talks to Lume or cua-spacesd)
   numbers.py   seed_table(sb, csv_remote, dst) · export_table(sb, src, csv_remote)
-  mail.py      seed(inbox, emails)
   episode.py   Episode(dir): event(kind, **data) · events() · shot(png) · reward(obj); state(events) -> State
   report.py    report(dirs) -> dict: the run summary behind `bom report` (pure)
   grading.py   Check, Grade, Baseline, Submission, judge(), score(), label(), norm_*(), by_key()
@@ -80,7 +78,6 @@ docs/  docs.json + manual/ (customer site) · design/ (trd.md · implementation-
 ```
 instruction.md   what the agent is told
 guest/           mirrored into ~ on the VM; each *.csv is seeded as a .numbers file of the same stem (CSV removed)
-mail.json        optional [{"from_name", "subject", "text"}]
 answer.json      host only: {"key", "initial": [rows], "expected": [rows]}
 meta.json        {"task", "seed", "digest"}   # digest = sha256 of instruction + guest/ + answer.json (A2)
 ```
@@ -145,7 +142,7 @@ def reset(task, seed):
     sweep(keep=episode_is_live)                        # A1
     inst = make(task, seed, ep.dir / "instance")       # pure (+ digest)
     sb   = provision(golden, f"bom-{ep.id}")           # host failure → masked
-    base = setup(sb, inst, seed_table=numbers.seed_table)   # upload, CSV→Numbers, mail, hash PROTECTED
+    base = setup(sb, inst, seed_table=numbers.seed_table)   # upload, CSV→Numbers, hash PROTECTED
     ep.event("episode_started", ...); return obs(instruction, screenshot)
 
 def step(call):
@@ -170,7 +167,7 @@ def finish(reason):
   - Each seed injects 3–5 errors from {amount transposition, date, vendor misspelling, missing row, orphan row}. The orphan fix is `Status = NO INVOICE`.
   - Key: `Invoice #`. PROTECTED: the PDFs.
 - **fund_update**:
-  - `guest/Documents/Portfolio.csv` has the columns `Fund, Q2, Q3 (empty), Flag`. `mail.json` holds 4–6 fund emails plus one correction.
+  - `guest/Documents/Portfolio.csv` has the columns `Fund, Q2, Q3 (empty), Flag`. `guest/Documents/Mail/` holds 4–6 fund emails plus one later correction, as `.eml` files named in arrival order.
   - The rule is `Flag = REVIEW` when |Q3−Q2|/Q2 > 10%.
   - Key: `Fund`. Changing a `Fund` or `Q2` cell returns the label `tampered`.
 
@@ -192,7 +189,7 @@ def finish(reason):
 | 0 Foundation (done) | `CLAUDE.md`, config, the C3/C4 stubs | merged first |
 | 1 Tasks + grading (done) | `grading.py`, `tasks/*` and their tests | `pytest` green |
 | 2 Env + episode + CLI (done) | `episode.py`, `env.py`, `server.py`, `cli.py` and their tests | `pytest` green |
-| 3 Sandbox spike (lead + human) | `sandbox.py`, `numbers.py`, `mail.py`, `bom install` (Numbers copied from the host, ADR0017), `spike.md` | `bom install` prints "ready" after a Numbers round trip; `pytest -m vm` green |
+| 3 Sandbox spike (lead + human) | `sandbox.py`, `numbers.py`, `bom install` (Numbers copied from the host, ADR0017), `spike.md` | `bom install` prints "ready" after a Numbers round trip; `pytest -m vm` green |
 | 4 Integration | merge, then a real VM | `bom episode invoice 0 --policy oracle` → 1.0; `--policy noop` → 0.0 |
 | 5 Rollouts | `results/` and `analysis.md` (Evidence plan); the agent is headless Claude Code through `bom mcp` | 3 invoice runs + 1 fund_update run |
 | 6 Docs | `README` onboarding, `writeup.md` | a non-author follows the README |
@@ -214,7 +211,7 @@ Evidence is made by code and checked by tests, never written by hand. Steps, in 
 | E1 (no VM) | `bom report RUN_DIR...` | pure `report(dirs) -> dict`: counts by policy × end reason × label × failed check as `k/n`; `masked_share` by reason; p50/p95 per phase; `bom` commit (the golden digest is still to record). Writes `results/<run>/run.json` | a fixture-folder test |
 | E2 (no VM) | Write expectations first | `results/expected.md`: oracle 1.0 with every check passing; noop 0 with named checks failing, not masked; tamper 0 `tampered`; agent: no expectation on reward, one `ended` | committed before E3 |
 | E3 (VM) | WP-4 | oracle ×3 and noop per invoice seed 0–2, one tamper; then oracle at 2 VMs at once | `run.json` matches `expected.md`; any oracle < 1.0 is our flakiness and goes in the analysis |
-| E4 (VM) | WP-7a as a test | `tests/test_uat.py -m vm`: Claude Code `--tools ""` and opencode on invoice 0. Assert one `ended`; every `tool_call` name is in the MCP tool list; `instance/` unchanged; the client transcript's MCP calls = `tool_call` events; the client's environment has no `AGENTMAIL_API_KEY`. The transcript is saved as `client.jsonl` in the episode folder | green on the golden VM |
+| E4 (VM) | WP-7a as a test | `tests/test_uat.py -m vm`: Claude Code `--tools ""` and opencode on invoice 0. Assert one `ended`; every `tool_call` name is in the MCP tool list; `instance/` unchanged; the client transcript's MCP calls = `tool_call` events. The transcript is saved as `client.jsonl` in the episode folder | green on the golden VM |
 | E5 | `results/` and `analysis.md` | per run: the command, commit and golden digest; the `k/n` table from `run.json`; p50/p95; a few lines per episode (actions, final shot, failed checks, anything odd in the log); a **Reading:** line and a **Limit:** line | `test_results.py`: re-judging every committed Submission equals its `reward.json`; a leak scan finds no home paths, emails or key values |
 
 Rules: mask reasons are a closed set; the runner (never `MacEnv`) retries a masked episode once on a fresh clone and reports `masked_share` before and after (target under 1%); after 3 masks in a row with the same reason the runner stops instead of masking a flood. `results/` holds only text plus the screenshots `analysis.md` cites, at most 25,000 characters of text in all.

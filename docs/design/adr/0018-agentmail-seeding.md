@@ -5,6 +5,8 @@ description: Architecture Decision Record (ADR) for how mail.py fills the AgentM
 status: WIP
 ---
 
+Superseded by ADR0025: the emails are now files in the VM, and AgentMail is gone.
+
 ## Context
 
 fund_update needs its 4 to 6 fund emails, plus one correction, waiting in Mail when the agent starts. ADR0002 chose AgentMail with one slot inbox per server, `backofficemac@agentmail.to`. MacEnv already calls `seed_mail(inbox, emails)` during reset, and a failure there masks the episode. Nothing filled that slot yet, so every fund_update episode was masked.

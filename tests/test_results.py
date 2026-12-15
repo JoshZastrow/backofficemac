@@ -23,7 +23,7 @@ from backofficemac.grading import Baseline, Submission, judge
 RESULTS = Path(__file__).parents[1] / "results"
 LEAKS = {
     "home path": r"/Users/",
-    "email address": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
+    "email address": r"[\w.+-]+@(?![\w.-]+\.example\b)[\w-]+(?:\.[\w-]+)+",  # .example is reserved
     "API key": r"sk-ant",
 }
 
@@ -131,7 +131,7 @@ def test_regrade_matches_real_episodes_and_catches_edits(tmp_path):
 
 def test_leak_scan_catches_each_kind(tmp_path, monkeypatch):
     monkeypatch.setenv("AGENTMAIL_API_KEY", "am_secret_123")
-    (tmp_path / "ok.md").write_text("reward 1.0 at commit df3cf87\n")
+    (tmp_path / "ok.md").write_text("reward 1.0 at commit df3cf87, from ir@fund.example\n")
     (tmp_path / "shot.png").write_bytes(b"\x89PNG\xff\xfe/Users/x")  # not text: skipped
     assert leaks(tmp_path) == []
     (tmp_path / "a.json").write_text('{"cwd": "/Users/someone/x"}')

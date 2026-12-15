@@ -17,23 +17,6 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "agentmail"
-version = "2.0.31"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "anyio" },
-    { name = "httpx" },
-    { name = "pydantic" },
-    { name = "pydantic-core" },
-    { name = "typing-extensions" },
-    { name = "websockets" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/a3/41/bfd2c3f9bbc9e9004d543c34cbc19db3fa88363e53424855bd9f3eb1be98/agentmail-2.0.31.tar.gz", hash = "sha256:207ee71c5a90a8d9b75cc37dea5d4c7bd387308f9074e6628eb0fc96f2703141", size = 308975, upload-time = "2026-12-14T09:05:03.147Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/43/9d/bd2d76afa520befca43c7b2535052ac1391ab3e83c3191be4ecfe2ffc87c/agentmail-2.0.31-py3-none-any.whl", hash = "sha256:b66f0b19c0fcdc7500e4c69e4a28558b42fe61ac1debd60878666a12e151ece7", size = 655539, upload-time = "2026-12-14T09:05:01.513Z" },
-]
-
-[[package]]
 name = "aiofile"
 version = "3.14.0"
 source = { registry = "https://pypi.org/simple" }
@@ -149,7 +132,6 @@ name = "backofficemac"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "agentmail" },
     { name = "cua" },
     { name = "fpdf2" },
     { name = "httpx" },
@@ -164,7 +146,6 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "agentmail", specifier = ">=2.0.31,<3" },
     { name = "cua", specifier = ">=0.31.22,<0.32" },
     { name = "fpdf2", specifier = ">=2.8" },
     { name = "httpx", specifier = ">=0.27" },

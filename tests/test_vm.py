@@ -188,7 +188,6 @@ def note_env(runs: Path, golden: str):
     config = {
         "sandbox": {"base": "bom-base", "golden": golden},
         "episode": {"max_steps": 20, "deadline_s": 600, "runs": str(runs)},
-        "mail": {"inbox": ""},
     }
 
     class NoteEnv(MacEnv):

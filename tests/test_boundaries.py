@@ -15,10 +15,6 @@ def test_only_sandbox_talks_to_the_vm():
     assert importers("cua") <= {"sandbox.py"}
 
 
-def test_only_mail_imports_agentmail():
-    assert importers("agentmail") <= {"mail.py"}
-
-
 def test_the_environment_never_imports_the_rubrics():
     assert importers(r"(\.|backofficemac\.)rubrics") <= {"cli.py"}
 

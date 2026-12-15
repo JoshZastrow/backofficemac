@@ -2,7 +2,7 @@
 
     obs = await env.reset_async(task="invoice", seed=0)   # sweep, make, provision, setup, first screenshot
     obs = await env.step_async(CallToolAction(...))       # one agent action; `submit` or a limit ends it
-Effects (provision, sweep, seed_table, export_table, seed_mail, make) are injected so tests run without
+Effects (provision, sweep, seed_table, export_table, make) are injected so tests run without
 a VM. Every sandbox call runs on the caller's event loop: a cua connection is bound to its loop.
 Screenshots travel back as FastMCP Image content: over OpenEnv, observation.result.content[0]
 is {"type": "image", "data": <base64 PNG>, "mime_type": "image/png"}.
@@ -29,7 +29,7 @@ from openenv.core.env_server.mcp_environment import MCPEnvironment
 from openenv.core.env_server.mcp_types import CallToolAction, CallToolObservation
 from openenv.core.env_server.types import State
 
-from . import mail, numbers, sandbox
+from . import numbers, sandbox
 from . import tasks as task_pkg
 from .episode import Episode
 from .episode import state as fold
@@ -78,12 +78,11 @@ class MacEnv(MCPEnvironment):
         sweep=sandbox.sweep,
         seed_table=numbers.seed_table,
         export_table=numbers.export_table,
-        seed_mail=mail.seed,
     ) -> None:
         self.config = config or load_config()
         self.tasks = task_pkg.TASKS if tasks is None else tasks
         self.make = make or (lambda *a: task_pkg.make(*a))  # looked up when called
-        self.provision, self.sweep, self.seed_mail = provision, sweep, seed_mail
+        self.provision, self.sweep = provision, sweep
         self.seed_table, self.export_table = seed_table, export_table
         self.runs = Path(self.config["episode"]["runs"]).expanduser()
         self.ep = self.sb = self.task = self.inst = self.base = self.last_shot = None
@@ -237,11 +236,6 @@ class MacEnv(MCPEnvironment):
                 await self.seed_table(
                     self.sb, rel, rel.removesuffix(".csv") + ".numbers"
                 )
-        mail = self.inst / "mail.json"
-        if mail.exists():
-            await self.seed_mail(
-                self.config["mail"]["inbox"], json.loads(mail.read_text())
-            )
 
     async def step_async(self, action, timeout_s=None, **kw):
         if not isinstance(action, CallToolAction):

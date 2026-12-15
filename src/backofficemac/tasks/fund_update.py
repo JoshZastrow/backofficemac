@@ -1,8 +1,9 @@
 """fund_update: copy Q3 fund values from email into a portfolio table and flag big moves (manifest, A4).
 
 Initial state:  ~/Documents/Portfolio.numbers (Fund, Q2, Q3, Flag; Q3 and Flag blank) and 4-6 fund
-                emails in Mail (mail.json), one per fund, plus one later correction of one value.
-Tools:          the computer tools plus submit (C5). Mail and Numbers are the expected apps.
+                fund emails as .eml files in ~/Documents/Mail, one per fund, plus one later correction
+                of one value (ADR0025: Mail on macOS 26 won't stay open without an account).
+Tools:          the computer tools plus submit (C5). Finder (Quick Look) and Numbers are the expected apps.
 Observation:    a 1024x768 screenshot after each action; instruction.md at reset.
 Termination:    submit, max_steps or deadline.
 Verifier reads: the exported Portfolio table, matched on Fund. One check per Q3 cell and one per
@@ -18,6 +19,9 @@ from __future__ import annotations
 import csv
 import json
 import random
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
+from email.utils import format_datetime
 from pathlib import Path
 
 from ..grading import Check, Grade, by_key, label, norm_amount, norm_text, score
@@ -57,8 +61,8 @@ INSTRUCTION = """\
 Update the portfolio with the Q3 values from email.
 
 Open `~/Documents/Portfolio.numbers` in Numbers. It has the columns `Fund`, `Q2`, `Q3` and `Flag`.
-Each fund has emailed its Q3 value; read the messages in Mail. If a later email corrects an
-earlier one, use the corrected value.
+Each fund has emailed its Q3 value. The emails are saved in `~/Documents/Mail`: select one in
+Finder and press Space to read it. If a later email corrects an earlier one, use the corrected value.
 
 - Fill `Q3` for every fund with the value from its email, as a number (for example 12500000).
 - Set `Flag` to `REVIEW` when Q3 differs from Q2 by more than 10% of Q2, that is
@@ -78,13 +82,13 @@ def _flag(q2: int, q3: int) -> str:
     return "REVIEW" if abs(q3 - q2) / q2 > 0.10 else ""
 
 
-def _email(fund: str, sender: str, subject: str, text: str, q3: int) -> dict:
-    v = f"${q3:,}"
-    return {
-        "from_name": f"{sender} IR",
-        "subject": subject.format(fund=fund),
-        "text": text.format(fund=fund, sender=sender, v=v),
-    }
+def _email(fund: str, sender: str, subject: str, text: str, q3: int) -> EmailMessage:
+    m = EmailMessage()
+    m["From"] = f"{sender} IR <ir@{sender.lower().replace(' ', '')}.example>"
+    m["To"] = "Back Office <backoffice@firm.example>"
+    m["Subject"] = subject.format(fund=fund)
+    m.set_content(text.format(fund=fund, sender=sender, v=f"${q3:,}"), cte="7bit")
+    return m
 
 
 def make(seed: int, out: Path) -> None:
@@ -118,7 +122,13 @@ def make(seed: int, out: Path) -> None:
         w.writeheader()
         w.writerows(initial)
     (out / "instruction.md").write_text(INSTRUCTION)
-    (out / "mail.json").write_text(json.dumps(mail, indent=1) + "\n")
+    box = docs / "Mail"
+    box.mkdir()
+    sent = datetime(2026, 10, 12, 9, tzinfo=timezone.utc)
+    for i, m in enumerate(mail):  # in arrival order: the correction comes last
+        m["Date"] = format_datetime(sent + timedelta(hours=5 * i))
+        name = f"{i + 1:02} {m['Subject']}".replace(":", " -")
+        (box / f"{name}.eml").write_bytes(bytes(m))
     answer = {"key": KEY, "initial": initial, "expected": expected}
     (out / "answer.json").write_text(json.dumps(answer, indent=1) + "\n")
 

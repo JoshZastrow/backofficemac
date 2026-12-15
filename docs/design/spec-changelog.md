@@ -13,3 +13,5 @@ v5 (2026-12-15) changes how Numbers reaches the golden VM. Apple doesn't allow A
 v6 (2026-12-15) drops `examples/claude_harness.py`: the rollout is headless Claude Code through `bom mcp` with its shell off (WP-7 check 1), which exercises the same `reset`/`step` path an OpenEnv harness uses. The golden VM keeps the image's `lume` account for the take-home; the `backofficemac` account switch is later work.
 
 v7 (2026-12-15) adds the evidence plan for WP-4, WP-5 and WP-7a, from a review of TaskMaster's run records and acceptance tests (ADR0024). The change log moves to this file.
+
+v8 (2026-12-15) drops AgentMail. fund_update's emails are `.eml` files that `make` writes to `guest/Documents/Mail/`, and the agent reads them with Finder's Quick Look (ADR0025). Mail on macOS 26 shows Add Account at every launch and quits when it is cancelled, its AppleScript can't create an account, and adding one by hand needs a typed password. `mail.py`, `mail.json`, `[mail]` and the `agentmail` dependency are gone; the existing guest upload carries the files. Recorded as a limit: the task no longer exercises Mail.
