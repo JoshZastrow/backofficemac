@@ -20,21 +20,19 @@ import { HardwareCheck } from "/snippets/hardware-check.jsx";
 
 ## Install
 
-Open **Terminal**, paste this line, and press **Return**:
+1. Open **Terminal** (in **Applications > Utilities**), paste this line, and press **Return**:
 
-```bash
-curl -fsSL https://backofficemac.mintlify.site/install | sh
-```
+   ```bash
+   curl -fsSL https://backofficemac.mintlify.site/install | sh
+   ```
 
-It takes about 30 minutes, most of it a one-time download. It may ask for your Mac password.
-
-Partway through, a Mac window opens. In that window:
-
-1. Open **App Store**, sign in with your Apple ID, and install **Numbers**.
-2. Open Numbers once, then quit it (Command-Q).
-3. Go back to Terminal and press **Return**.
-
-If the window asks for a password, type `lume`. If it asks to let Python control Numbers, click **OK**.
+2. If Terminal asks for your password, type your Mac login password and press **Return**. Nothing appears while you type. If it says **Press RETURN to continue**, press **Return**.
+3. Wait while it downloads macOS (about 24 GB, once). This takes 30 to 60 minutes.
+4. A new window opens with a virtual Mac inside it. In that window:
+   1. If it asks for a password, type `lume`.
+   2. Open **App Store**, sign in with your Apple ID, and install **Numbers**. If Apple sends a code to your phone, type it in the window.
+   3. Open Numbers once, then quit it (Command-Q).
+5. Go back to Terminal and press **Return**. If the virtual Mac asks to let Python control Numbers, click **OK** in its window.
 
 You are done when Terminal says **Back Office Mac is ready.** Open a new Terminal window before you use the `bom` command.
 
