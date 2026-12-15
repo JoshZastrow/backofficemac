@@ -1,0 +1,3 @@
+{"schema": "bom.event/1", "seq": 0, "at": 1797357965.5273411, "kind": "episode_started", "data": {"task": "fund_update", "seed": 2, "digest": "1768714aaedd95699b8f96b6a44fb9cb9ad6ec81dc983a846824c22649f31d3d", "vm": "bom-fund_update-2-88f44c52", "deadline": 1797359165.526983, "max_steps": 100, "provision_s": 24.505, "setup_s": 9.639, "policy": "partial"}}
+{"schema": "bom.event/1", "seq": 1, "at": 1797357967.770375, "kind": "tool_call", "data": {"name": "submit", "args": {}}}
+{"schema": "bom.event/1", "seq": 2, "at": 1797357972.3619, "kind": "ended", "data": {"reason": "submitted", "collect_s": 4.591, "submission": {"alive": true, "hashes": {}, "error": ""}}}

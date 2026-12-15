@@ -63,6 +63,8 @@ We chose not to copy five things:
   - `instance/` isn't committed. `regrade` rebuilds it from the task and seed and asserts the digest recorded on `episode_started`. That's stronger than a committed copy and costs no space.
   - The committed `client.jsonl` keeps only tool calls, text results and the final result line.
   - The cap became 36,000 judge-visible characters (PDFs and PNGs excluded).
+- Real VMs, second run (2026-12-15): `bom episode --policy partial` (the first half of the oracle's row changes) and fund_update, pre-registered at 9ef1b42. fund_update oracle 3/3 at 1.0, noop 3/3 at 0, partial 3/3 between 0 and 1; invoice partial 2/3 `partial`. `results/2026-12-15-fund-update-partial/` holds run.json and one partial Episode, so success, partial, fail and tampered each have a committed real-VM Episode; masked has none.
+  - The third invoice partial scored 0: a screenshot during collect shows Numbers' Contacts prompt blocking the export. That is the golden image's defect (ADR0029).
 - Still open:
   - The golden digest: nothing records it yet.
   - Teardown and wall time are printed by `bom episode`, not recorded in `run.json`.

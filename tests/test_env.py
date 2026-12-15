@@ -208,6 +208,17 @@ def test_tamper_fixes_the_table_but_changes_a_protected_file(tmp_path):
     assert r.env.ep.events()[0]["data"]["policy"] == "tamper"
 
 
+@pytest.mark.parametrize("task", ["invoice", "fund_update"])
+def test_partial_fixes_some_rows_and_scores_between_zero_and_one(tmp_path, task):
+    from backofficemac import tasks
+
+    r = Rig(tmp_path)
+    r.env.tasks, r.env.make = tasks.TASKS, tasks.make
+    for seed in range(3):
+        obs = run(run_episode(r.env, task, seed, "partial"))
+        assert 0 < obs.reward < 1 and r.reward()["label"] == "partial", (seed, r.reward())
+
+
 def test_reset_seeds_the_guest_and_logs(tmp_path):
     r = Rig(tmp_path)
     obs = run(r.env.reset_async(task="fake", seed=3))
