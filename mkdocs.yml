@@ -1,0 +1,9 @@
+site_name: Back Office Mac
+repo_url: https://github.com/JoshZastrow/backofficemac
+docs_dir: docs/manual   # only the customer manual; the rest of docs/ stays out of the site
+site_dir: _build/html
+theme: readthedocs
+nav:
+  - Installation guide: index.md
+markdown_extensions:
+  - sane_lists          # keep "2." after a code block numbered 2
