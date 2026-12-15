@@ -6,10 +6,15 @@ readme = "README.md"
 authors = [
     { name = "Josh Zastrow" }
 ]
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.14"
 dependencies = [
+    "cua-sandbox>=0.10,<0.11",
+    "fpdf2>=2.8",
     "openenv>=1.0.0",
 ]
+
+[project.scripts]
+bom = "backofficemac.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.11.15,<0.12.0"]

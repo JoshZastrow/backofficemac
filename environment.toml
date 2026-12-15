@@ -1,0 +1,14 @@
+# Back Office Mac: one place for the knobs. Seeds live in the tests and on the command line.
+
+[sandbox]
+golden = "bom-golden"   # a stopped Lume VM: macOS 15 + Numbers (built by `bom image`)
+cpu = 4
+memory_mb = 8192
+
+[episode]
+max_steps = 100
+deadline_s = 1200
+runs = "runs"           # episode folders go here
+
+[mail]
+inbox = ""              # AgentMail slot inbox address (fund_update only); set AGENTMAIL_API_KEY in the shell
