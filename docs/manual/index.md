@@ -1,4 +1,7 @@
-# Back Office Mac: installation guide
+---
+title: "Installation guide"
+description: "Install Back Office Mac, build the macOS image, and connect your agent."
+---
 
 ## What you get
 
