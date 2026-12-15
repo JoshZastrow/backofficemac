@@ -206,6 +206,13 @@ def test_noop_scores_zero(tmp_path):
     assert obs.done and obs.reward == 0.0 and r.reward()["label"] == "fail"
 
 
+def test_tamper_fixes_the_table_but_changes_a_protected_file(tmp_path):
+    r = Rig(tmp_path)
+    obs = run(run_episode(r.env, "fake", 0, "tamper"))
+    assert obs.done and obs.reward == 0.0 and r.reward()["label"] == "tampered"
+    assert r.env.ep.events()[0]["data"]["policy"] == "tamper"
+
+
 def test_reset_seeds_the_guest_and_logs(tmp_path):
     r = Rig(tmp_path)
     obs = run(r.env.reset_async(task="fake", seed=3))
