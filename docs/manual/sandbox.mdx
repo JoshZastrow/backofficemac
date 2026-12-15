@@ -1,40 +1,42 @@
 ---
 title: "Customize the virtual Mac"
-description: "What is in the virtual Mac, why the installer needs your clicks, and what adding an app like GarageBand takes."
+description: "What's inside the virtual Mac, why the installer asks you to click a few things, and adding your own apps (coming soon)."
 ---
 
-Every task runs in a fresh **virtual Mac**: a copy of one **template** that `bom install` builds on your Mac. The copy is deleted when the task ends, so anything you want in every run has to be in the template.
+Every task runs on a fresh **virtual Mac**. Each one is a copy of a single **template** that `bom install` builds on your Mac. When a task ends, its copy is thrown away. So anything you want in every task has to be in the template.
 
 ## What's in the template
 
-- macOS 26, with its built-in apps: Finder, Preview, TextEdit, Mail and the rest.
+- macOS, with its built-in apps: Finder, Preview, TextEdit, Mail and more.
 - **Numbers**, copied from your Mac.
-- The answers to the prompts you clicked during the install.
+- Your answers to the questions macOS asked during the install.
 
-Task files (spreadsheets, invoices, emails) are not in the template. Each task copies its own files into its copy when it starts, so you never click anything for them.
+The files for a task (spreadsheets, invoices, emails) aren't in the template. Each task brings its own files when it starts, and you don't need to do anything for them.
 
-## Why the installer needs you
+## Why the installer asks you to click
 
-Three things in the template can't be done by a script. Not by the installer, and not by an agent:
+During `bom install`, a window shows the virtual Mac, and you click a few things in it. Nothing else can do these steps for you:
 
-- **App Store apps.** Apple doesn't allow App Store sign-in inside a virtual Mac. That's why you install Numbers on your own Mac and the installer copies it in.
-- **Privacy prompts.** macOS asks a person before an app may see the screen, control another app, or read your Contacts. The virtual Mac won't accept a simulated click on these prompts. The answers live in a protected part of macOS, and a script can't write them. Letting the software grant itself access to the screen would defeat the point of the prompt, so the installer asks you.
-- **First-run screens.** Welcome screens and license agreements are yours to accept.
+- **App Store apps come from your Mac.** The App Store doesn't work inside a virtual Mac, so you install Numbers on your Mac and the installer copies it over.
+- **macOS asks a person for permission.** Before an app can see the screen, control another app or read Contacts, macOS shows a box with **Allow** and **Don't Allow**. Only a person can answer these. Software can't click them, and it shouldn't give itself permission anyway.
+- **Welcome screens and license agreements** are yours to accept.
 
-You answer each one once, in the template, and every copy inherits your answers. That's why it matters to answer every prompt during the install. A prompt left open shows up again in every task, where the agent can't dismiss it and gets stuck.
+You answer each question once, and every task's copy remembers your answer. Answer every box that appears. A box you skip comes back in every task, and the agent can't close it, so the task gets stuck.
 
-The screen-access approval lasts 30 days. After that, run `bom install` again. It notices an out-of-date template, rebuilds it after you press **Return**, and asks for the same clicks.
+### Every 30 days
 
-## Add an app, such as GarageBand
+The screen permission lasts 30 days. After that, run `bom install` again. It sees that the template is out of date, rebuilds it when you press **Return**, and asks for the same clicks.
 
-The installer adds only Numbers today. There's no command yet to add another app, so adding one is a change to how the template is built. To add GarageBand, the build has to do the same things it does for Numbers:
+## Add your own apps
 
-1. **Get the app.** Install GarageBand on your Mac from the App Store. The build copies it into the template the way it copies Numbers.
-2. **Get through its first launch.** Open it once in the template's window and click through its welcome and license screens. Big apps can download extra content on first launch (GarageBand fetches its sound library), and that has to finish during the build too, or every task pays for it.
-3. **Bring up its prompts at build time.** Each app asks for its own permissions the first time it uses them: microphone, Contacts, control by another app. They only appear when the app does the thing that needs them. Numbers asks about Contacts only when it saves a document, not when it opens one. So the build has to do what a task will do: open a project, save it. Then you answer each prompt while you're at the window, with **Don't Allow** for anything the tasks don't need.
-4. **Check the answers.** The build checks that each answer was recorded before it keeps the template, and a test checks the template before any task runs.
-5. **Mark the template as new.** Changing the build makes every existing template out of date, so `bom install` rebuilds it once on each Mac. You click through the new steps there too.
+<Note>
+**Coming soon.** Right now the template has Numbers and the apps that come with macOS. You can't add other apps, such as GarageBand, yet.
+</Note>
 
-Expect a few test builds per app. Every prompt has to be found by running the app the way a task will, because macOS doesn't list them up front.
+When this arrives, adding an app will work like Numbers does today:
 
-If you need another app in the template, open an issue on the GitHub repository. Say which app, and what a task would do in it.
+1. You install the app on your Mac.
+2. `bom install` copies it into the template.
+3. You click through the app's welcome screens and answer its permission boxes in the virtual Mac's window.
+
+Want an app sooner? [Open an issue on GitHub](https://github.com/JoshZastrow/backofficemac/issues). Tell us which app and what a task would do with it.
