@@ -12,7 +12,7 @@ As of commit `e3fdfb0`, 2026-12-15. "Verified" means a test or a run we can poin
 | Golden build (Numbers copied from host) | Built, not verified end to end. Needs a person at the VM. | `cli.py install`; ADR0015, ADR0017 | Run `bom install` with a person present, then `pytest -m vm`. |
 | Numbers seed/export (AppleScript) | Built, not verified on macOS 26. | `numbers.py`; spike risk 3 | First oracle episode. |
 | Real-VM episodes (WP-4) | Not done. | — | `bom episode invoice 0 --policy oracle` → 1.0, `noop` → 0.0. |
-| fund_update email | Not built. fund_update episodes can't run on a VM. | No `mail.py`; ADR0002 | Write `mail.py`. Measure delivery (spike risk 4). Solve one inbox per slot (scaling.md). |
+| fund_update email | Built and unit-tested; live sends work (7–10 s). Episodes still mask: the current key can't delete messages or set the sender name. | `mail.py`, `test_mail.py`; ADR0018 | Swap in a key with `message_delete` and `inbox_update`, rerun the smoke test, then check Mail in the VM. Solve one inbox per slot (scaling.md). |
 | `bom mcp` | Works, verified against the fake sandbox. | `test_mcp`; ADR0011 | Real-VM check: WP-7 check 1. |
 | Claude Code rollout | Not done. This is the rollout deliverable. | — | WP-7 check 1 on the golden VM, `--tools ""`. Grade must match `reward.json`. |
 | `results/` and failure analysis | Not built. | No `results/` folder | Commit rollout episodes plus `analysis.md` (ended reason × label × failed checks). |

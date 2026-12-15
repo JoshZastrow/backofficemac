@@ -18,7 +18,7 @@ As of commit `e3fdfb0`, 2026-12-15. **Confirmed** names the evidence. **Guessed*
 | A12 | Masked is not zero. | Confirmed in tests: `test_env` (host exception), `test_mcp` (disconnect). Real mask rate not measured. | Infra noise shouldn't train the policy. | `env.py`, ADR0008 | A policy that learns to cause masks shows up as a rising mask rate. |
 | A13 | Answer keys never enter the VM. | Confirmed by code: setup uploads only files under `guest/` (`env.py`). `answer.json` stays on the host. No test asserts it yet. | — | ADR0006 | The agent could read the key from inside the VM. |
 | A14 | An agent with a host shell can read answer keys. | Confirmed by inspection: keys are in `~/BackOfficeMac/runs`, readable by the user (ADR0011). Not exploited in a test. | — | ADR0011, WP-7 check 1 (`--tools ""`) | Known hole. Fix: write runs as a separate account. |
-| A15 | AgentMail delivers fund_update mail fast, one inbox per slot. | **Guessed.** `mail.py` isn't written. Latency, sender names and clearing are unmeasured (spike risk 4). One golden image also means one inbox in Mail for every slot (scaling.md). | A hosted inbox keeps Apple IDs out of the VM (ADR0002). | fund_update, ADR0002 | Fall back to fund notices as files in Preview (contract review). |
+| A15 | AgentMail delivers fund_update mail fast, one inbox per slot. | **Partly confirmed.** `mail.py` is built (ADR0018). The API showed self-sent mail as received in 7.2 s and 9.7 s. The current key lacks `message_delete` and `inbox_update`, so seeding fails and episodes mask until it's replaced. How fast Mail in the VM shows it is unmeasured. One golden image also means one inbox in Mail for every slot (scaling.md). | A hosted inbox keeps Apple IDs out of the VM (ADR0002). | fund_update, ADR0002 | Fall back to fund notices as files in Preview (contract review). |
 | A16 | The target is 100+ concurrent rollouts. | Confirmed: brief (trd.md §5). It's a design target, not a load test (trd.md §6). | — | scaling.md, ADR0021 | — |
 | A17 | One VM per OpenEnv server is fine at scale. | Guessed: chosen for simplicity (`SUPPORTS_CONCURRENT_SESSIONS = False`). | A host holds two VMs, so it runs two servers at most. | `env.py`, ADR0009 | One server per host with two sessions. A small change. |
 | A18 | 8 GB and 4 cores per VM are enough. | Guessed: `environment.toml` defaults, not measured with Numbers. Lume docs say a 16 GB host for one 8 GB guest. | Numbers and Mail are light. | Host sizing | Two slots need roughly 24 GB hosts (estimate). The README says 16 GB, which fits one slot. |
@@ -29,13 +29,14 @@ The brief itself isn't in the repo. trd.md §1, §2 and §5 restate it, and the 
 
 **The brief states:**
 - Train computer-use agents on realistic, verifiable macOS work.
-- Two original native macOS tasks, one with three seeded instances.
+- At least two original tasks in native macOS apps; at least one with multiple instances whose initial states differ meaningfully. (Three seeds per task is our choice.)
 - Graders with partial credit, tested on success, partial, failure and reward hacking.
 - At least one end-to-end agent rollout, with failure analysis.
 - A credible architecture for 100+ concurrent rollouts.
 - Handoff: repo, README, results folder, write-up.
 
 **We inferred:**
+- The framing in trd.md §1 ("long-running, permission-aware, background work") is our reading of the customer, not the brief's words.
 - OpenEnv as the protocol (A3).
 - The customer's own Macs (A4).
 - macOS 26 (A7).
