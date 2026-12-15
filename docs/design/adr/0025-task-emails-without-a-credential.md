@@ -1,7 +1,7 @@
 ---
 id: adrs-adr0025
-title: 'ADR0025: Task emails in the VM without a credential (fallback for fund_update)'
-description: Architecture Decision Record (ADR) for how Mail in the VM could show fund_update's emails with no account
+title: 'ADR0025: How Mail in the VM gets fund_update’s emails'
+description: Architecture Decision Record (ADR) for choosing between a scoped read-only key and local email files
 status: Pending
 ---
 
@@ -17,11 +17,23 @@ What a throwaway clone of `bom-golden` showed (2026-12-15, macOS 26.5, Mail 16.0
 
 ## Decision
 
-Pending. If the user picks this fallback, here's the proposal. Setup writes each email in `mail.json` as an `.eml` file to a folder in the VM, then imports them into a local "On My Mac" mailbox. That could be Mail's AppleScript `import Mail mailbox` from an mbox, or opening each file with `open -a Mail` as a last resort. Either way, the agent finds them in Mail like normal mail. The golden build adds one step: open Mail once, click Cancel on Add Account, and answer the notifications banner. The grader doesn't change. `mail.py` (the other session's file) would gain an `.eml` writer next to the AgentMail seeder, chosen by config.
+Pending: the user picks one. Neither has been built.
+
+**Option 1': a read-only key scoped to the inbox, typed in by hand.** The user creates a second AgentMail key that can only read `backofficemac@agentmail.to`. During each golden rebuild, the user adds that inbox to Mail as an IMAP account, typing the key in as its password. The host key stays on the host and still does the seeding (ADR0018). The golden build gains one manual step, and the manual has to say so.
+
+**Option 2: local email files, no account.** Setup writes each email in `mail.json` as an `.eml` file in the VM, then gets it into a local "On My Mac" mailbox. That could be Mail's AppleScript `import Mail mailbox` from an mbox, or, as a last resort, opening each file with `open -a Mail`. The golden build gains one step: open Mail once, click Cancel on Add Account, and answer the notifications banner. `mail.py` (the other session's file) would gain an `.eml` writer next to the AgentMail seeder, chosen by config.
+
+The grader doesn't change under either option.
 
 ## Consequences
 
-- No credential anywhere, no network, and the same emails every run. Episodes stop depending on AgentMail's permissions and delivery delay.
-- It stops testing real mail delivery, the very thing the AgentMail design was for. We'd record that as a limit.
-- The person building the golden VM does one more step in Mail.
-- Still to test before any code: whether Mail keeps working with no account across launches, whether an mbox import lands in "On My Mac" and shows sender names, and whether the opened `.eml` windows survive the first-run sheet.
+Option 1':
+- It tests real delivery over IMAP, which is what the AgentMail design was for.
+- The read-only key ends up in the VM, where an agent could find it. It only opens the inbox the task already asks the agent to read, and grading labels are never in mail, so the two planes (ADR0006) still hold.
+- The user types a credential at every golden rebuild, which is now monthly (ADR0015). Episodes also depend on AgentMail's permissions (today's key can't delete, per ADR0018) and on how fast mail arrives.
+- Not yet measured: whether Mail reads AgentMail over IMAP at all, how quickly new mail shows up, and whether the per-send sender name survives.
+
+Option 2:
+- No credential anywhere, no network, and the same emails every run.
+- It stops testing real delivery. We'd record that as a limit.
+- Still to test before any code: whether Mail keeps working with no account across launches, whether an mbox import lands in "On My Mac" with sender names, and whether opened `.eml` windows survive the first-run sheet.
