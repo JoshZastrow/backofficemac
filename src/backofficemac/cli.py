@@ -1,7 +1,7 @@
 """bom: thin dispatch over make, MacEnv, the server and the sweep.
 
 bom make TASK SEED OUT                       # an instance folder
-bom episode TASK SEED --policy oracle|noop|tamper   # one Episode in-process; prints reward.json, reward
+bom episode TASK SEED --policy oracle|noop|tamper|partial   # one Episode in-process; prints reward.json, reward
                                              # and the runner's teardown and wall seconds
 bom serve                                    # the OpenEnv server on 127.0.0.1:8000
 bom mcp                                      # the environment as a local MCP server (Claude Desktop, Claude Code, Codex, opencode)
@@ -98,10 +98,16 @@ def install(base: str, golden: str) -> None:
 
 async def run_episode(env: MacEnv, task: str, seed: int, policy: str):
     """oracle works the control plane only: it seeds answer.json's expected rows onto OUTPUT.
-    tamper does the oracle's fix, then appends a byte to the first protected file (expect `tampered`)."""
+    tamper does the oracle's fix, then appends a byte to the first protected file (expect `tampered`).
+    partial makes the first half (rounded down, at least one) of the oracle's row changes (expect `partial`)."""
     await env.reset_async(task=task, seed=seed, policy=policy)
-    if policy in ("oracle", "tamper"):
-        rows = json.loads((env.inst / "answer.json").read_text())["expected"]
+    if policy in ("oracle", "tamper", "partial"):
+        answer = json.loads((env.inst / "answer.json").read_text())
+        rows, key = answer["expected"], answer["key"]
+        if policy == "partial":
+            have = {r[key]: r for r in answer["initial"]}
+            todo = [r for r in rows if have.get(r[key]) != r]
+            rows = list((have | {r[key]: r for r in todo[: max(1, len(todo) // 2)]}).values())
         local = env.ep.dir / "oracle.csv"
         with local.open("w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0]))
@@ -143,7 +149,7 @@ def main(argv: list[str] | None = None) -> None:
     e = sub.add_parser("episode")
     e.add_argument("task")
     e.add_argument("seed", type=int)
-    e.add_argument("--policy", choices=["oracle", "noop", "tamper"], default="noop")
+    e.add_argument("--policy", choices=["oracle", "noop", "tamper", "partial"], default="noop")
     sub.add_parser("serve")
     pr = sub.add_parser("prune", help="delete leftover episode VMs")
     pr.add_argument("--all", action="store_true", help="also delete the base and golden VMs (bom install rebuilds them)")
