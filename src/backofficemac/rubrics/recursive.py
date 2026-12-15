@@ -61,7 +61,7 @@ class RLM(LLMClient):
         self.usage: Counter[str] = Counter()
 
     async def complete(self, prompt: str, **kwargs) -> str:
-        head, mark, tail = prompt.partition("</submission>")
+        head, mark, tail = prompt.rpartition("</submission>")  # the repo itself may contain the tag
         shared = {
             "type": "text",
             "text": GUIDE + head + mark,

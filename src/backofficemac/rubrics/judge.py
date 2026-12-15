@@ -36,10 +36,10 @@ class ClaudeClient(LLMClient):
         self._warm: dict[int, asyncio.Future] = {}
 
     async def complete(self, prompt: str, **kwargs) -> str:
-        """Everything up to </submission> is the same for every criterion, so it is cached (ADR0027).
+        """Everything up to the last </submission> is the same for every criterion, so it is cached (ADR0027).
         A cache is readable only once a request has started, so the first caller for a prefix sends a
         zero-output request that writes it, and every caller waits for that before sending its own."""
-        head, mark, tail = prompt.partition("</submission>")
+        head, mark, tail = prompt.rpartition("</submission>")  # the repo itself may contain the tag
         if not mark:
             return await self._send(prompt, kwargs.get("max_tokens", 16_000))
         shared = {"type": "text", "text": head + mark, "cache_control": {"type": "ephemeral"}}

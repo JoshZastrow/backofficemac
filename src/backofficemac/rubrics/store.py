@@ -30,10 +30,14 @@ CREATE VIRTUAL TABLE nodes_fts USING fts5(id UNINDEXED, label, text);"""
 
 
 class Store:
-    def __init__(self, files: list[tuple[str, str]]):
+    def __init__(self, files: list[tuple[str, str]], binaries: list[str] = ()):
+        """`files` are (path, text); `binaries` are tracked files with no text (images, PDFs): listed,
+        so the judge knows they exist, as the whole-repo judge's file list shows them."""
         self.db = sqlite3.connect(":memory:", check_same_thread=False)
         self.db.executescript(SCHEMA)
-        names = {n for n, _ in files}
+        names = {n for n, _ in files} | set(binaries)
+        for name in binaries:
+            self._add(name, "binary", -1, name, "")
         for seq, (name, text) in enumerate(files):
             self._add(name, "file", seq, name, text)
             for i, (label, body) in enumerate(_sections(name, text)):
@@ -91,11 +95,15 @@ class Store:
             f"{SCHEMA}\nNodes: {dict(kinds)}. Edges: {dict(rels)}.\n"
             "Files, in reading order (docs, then results, then code), with their size in characters:\n"
             + "\n".join(f"{n} {c}" for n, c in files)
+            + "\nTracked files with no text (images, PDFs and the like), so not in the database's text:\n"
+            + "\n".join(n for (n,) in self.db.execute("SELECT id FROM nodes WHERE kind = 'binary' ORDER BY id"))
         )
 
 
 def load_repo(repo: Path) -> Store:
-    return Store(texts(repo, tracked(repo)))
+    names = tracked(repo)
+    files = texts(repo, names)
+    return Store(files, sorted(set(names) - {n for n, _ in files}))
 
 
 def _sections(name: str, text: str) -> list[tuple[str, str]]:

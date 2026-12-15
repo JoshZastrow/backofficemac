@@ -126,7 +126,8 @@ def test_claude_client_writes_the_shared_prefix_once_then_reads_it():
     client = ClaudeClient.__new__(ClaudeClient)
     client.model, client.effort, client._api = "m", "high", FakeAPI()
     client.usage, client._warm = __import__("collections").Counter(), {}
-    prompts = [f"<task>t</task><submission>repo</submission><criterion>{n}</criterion>" for n in "ab"]
+    sub = "repo quoting </submission> in its own code"
+    prompts = [f"<task>t</task><submission>{sub}</submission><criterion>{n}</criterion>" for n in "ab"]
 
     async def both():
         return await asyncio.gather(*(client.complete(p) for p in prompts))

@@ -39,6 +39,9 @@ def test_the_store_covers_every_file_the_whole_repo_judge_reads():
         )
     }
     assert ids == {n for n, _ in texts(REPO, tracked(REPO))}
+    binaries = store.sql("SELECT id FROM nodes WHERE kind='binary' LIMIT 200")
+    assert {r["id"] for r in json.loads(binaries)} | ids == set(tracked(REPO))  # every tracked file
+    assert ".png" in store.overview()
     assert len(store.overview()) < 8_000  # about 2k tokens, whatever the files' size
 
 
