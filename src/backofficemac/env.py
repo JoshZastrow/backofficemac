@@ -53,9 +53,11 @@ def keeper(config: dict):
 
 
 def live(runs: Path, vm: str) -> bool:
-    """A VM belongs to a live Episode: its folder exists and has not ended."""
+    """A VM belongs to a live Episode: its folder exists, it has not ended, and its deadline has not
+    passed (a client that died without ending its Episode leaves a VM the sweep must still take)."""
     ep = Path(runs) / vm.removeprefix("bom-")
-    return ep.is_dir() and fold(Episode(ep).events()).ended is None
+    st = fold(Episode(ep).events())
+    return ep.is_dir() and st.ended is None and time.time() < (st.deadline or float("inf"))
 
 
 async def alive(sb) -> bool:
