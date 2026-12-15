@@ -105,12 +105,14 @@ def test_claude_code_without_a_shell_plays_a_task(tmp_path, task, seed):
     assert files(ep.dir / "instance") == files(fresh)
 
     # Every MCP call after start_task is one tool_call, except bom mcp's own refusals (no task
-    # running) and the call that found a limit reached, which ends the Episode unlogged.
+    # running), a call to a tool the server doesn't have (the client refuses it and it never
+    # reaches the server), and the call that found a limit reached, which ends the Episode unlogged.
+    refused = ("No task is running", "<tool_use_error>Error: No such tool available")
     steps = [
         b
         for b in uses
         if b["name"] != PREFIX + "start_task"
-        and not text_of(results.get(b["id"], {})).startswith("No task is running")
+        and not text_of(results.get(b["id"], {})).startswith(refused)
     ]
     unlogged = events[-1]["data"]["reason"] in ("max_steps", "deadline")
     assert len(steps) - unlogged == len(calls)
