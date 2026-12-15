@@ -1,6 +1,6 @@
 # Recursive judge: implementation spec
 
-Status: **repo side built and compared** (2026-12-15); trajectory side not built. The decision record is [ADR0030](adr/0030-recursive-judge.md), and its Verification section holds the numbers.
+Status: **repo side built and compared** (2026-12-15); trajectory side not built. The decision record is [ADR0030](../adr/0030-recursive-judge.md), and its Verification section holds the numbers.
 
 ## 1. Goal
 

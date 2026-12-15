@@ -37,7 +37,7 @@ We will seed apps, and all their one-time first-run state, only into the golden 
 - The build checks itself (the CSV round trip, then `pytest -m vm`) before the image is kept.
 - From then on it's cattle: every episode clones the image, setup uploads only task files, and the clone is deleted (ADR0003).
 - An episode never installs, updates or configures an app.
-- At fleet scale, the image is tagged and distributed with `lume push` / `lume pull` (ADR0021, `scaling.md`). A score should name the image it ran on.
+- At fleet scale, the image is tagged and distributed with `lume push` / `lume pull` (ADR0021, `0005-scaling.md`). A score should name the image it ran on.
 
 ## Consequences
 

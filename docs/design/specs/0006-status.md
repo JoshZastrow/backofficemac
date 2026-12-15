@@ -19,8 +19,8 @@ As of commit `0710c11`, 2026-12-15. "Verified" means a test or a run we can poin
 | `results/` and failure analysis | Done for invoice. | `results/2026-12-15-invoice/`, `results/analysis.md`, `test_results.py`; ADR0024 | Still open (ADR0024): teardown and wall time aren't in run.json. The golden is recorded as `build N @ <time>`, read when `bom report` runs. |
 | Numbers Contacts prompt | Fixed: golden build 2 answers it (ADR0029). No prompt in 9 Episodes on it, agents included. | `results/2026-12-15-agent-sweep/run.json`; ADR0029 | — |
 | Screen-prompt masking | Not built. No reliable signal yet. | ADR0015, ADR0026 | Until then the guard is rebuilding the golden image before its approval expires. |
-| Scaling measurements (WP-3d) | Measured on one host: boot, setup, agent, collect, teardown, 2 VMs at once, mask rate. | `docs/design/spike.md`, run.json | Unmeasured: clone disk use, and whether a stopped clone holds a slot. |
-| Scaling design | Written, inputs measured. Router and registry distribution not built. | scaling.md; ADR0021 | — |
+| Scaling measurements (WP-3d) | Measured on one host: boot, setup, agent, collect, teardown, 2 VMs at once, mask rate. | `docs/design/specs/0007-spike.md`, run.json | Unmeasured: clone disk use, and whether a stopped clone holds a slot. |
+| Scaling design | Written, inputs measured. Router and registry distribution not built. | 0005-scaling.md; ADR0021 | — |
 | Claude Desktop extension (optional) | Built: `extension/backofficemac.mcpb`, a launcher that finds `bom` without the Terminal's PATH. The bundle passes `mcpb validate`. Unpacked and run with an empty PATH, it answers MCP `initialize` and lists all 11 tools. Claude Desktop opens its install preview with no error. | `extension/`; `test_extension_bundle_matches_its_source` | Not done: clicking Install and a chat episode in Claude Desktop (WP-7 check 2). Rebuild after an edit: `npx @anthropic-ai/mcpb pack extension extension/backofficemac.mcpb`. |
 | `backofficemac` VM account | Deferred by decision: keep `lume` for the take-home. | ADR0012 | Create the account in the golden build, move auto-login and the CUA service to it, delete `lume`, reboot once. |
 | `examples/claude_harness.py` | Dropped. Claude Code through `bom mcp` is the rollout. | ADR0011 | Nothing: spec v6 removed it. A customer harness uses the OpenEnv client shown in the manual. |
@@ -33,12 +33,12 @@ As of commit `0710c11`, 2026-12-15. "Verified" means a test or a run we can poin
 | Base image download | about 24 GB | ADR0003 |
 | Numbers archive | about 850 MB | ADR0017 |
 | VM test run | about 3 min, 8 tests | ADR0016 |
-| Clone → first frame (`provision_s`) | 28.1 / 30.9 s p50/p95, one at a time; 56 s when two boot together | spike.md |
-| Setup (`setup_s`) | 6.4–9.2 s or 28.9–32.0 s (two clusters); on golden build 2, 7.9–9.0 s or 30.7–35.1 s | spike.md, `results/analysis.md` |
-| Episode wall time | 71.2 / 74.2 s p50/p95, 12 oracle/noop; capped at 1200 s by `environment.toml` | spike.md |
-| Agent time, Claude Code | 77.5 / 111.6 s p50/p95, 3 runs; 66 / 179 s, 6 runs on golden build 2 (client wall 112–232 s) | spike.md, `results/analysis.md` |
-| Teardown | 7.5 / 8.3 s p50/p95 (n=13) | spike.md |
-| Two VMs on one host | 1.35× one slot | spike.md |
+| Clone → first frame (`provision_s`) | 28.1 / 30.9 s p50/p95, one at a time; 56 s when two boot together | 0007-spike.md |
+| Setup (`setup_s`) | 6.4–9.2 s or 28.9–32.0 s (two clusters); on golden build 2, 7.9–9.0 s or 30.7–35.1 s | 0007-spike.md, `results/analysis.md` |
+| Episode wall time | 71.2 / 74.2 s p50/p95, 12 oracle/noop; capped at 1200 s by `environment.toml` | 0007-spike.md |
+| Agent time, Claude Code | 77.5 / 111.6 s p50/p95, 3 runs; 66 / 179 s, 6 runs on golden build 2 (client wall 112–232 s) | 0007-spike.md, `results/analysis.md` |
+| Teardown | 7.5 / 8.3 s p50/p95 (n=13) | 0007-spike.md |
+| Two VMs on one host | 1.35× one slot | 0007-spike.md |
 | Mask rate | 0 of 40 | run.json (all three) |
-| PNG size per step | about 320 KB with Numbers open, about 1 MB on the desktop | scaling.md |
+| PNG size per step | about 320 KB with Numbers open, about 1 MB on the desktop | 0005-scaling.md |
 | Golden image screen access | 30 days; today's image expires 2027-01-14 | ADR0015, ADR0026 |

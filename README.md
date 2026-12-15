@@ -2,7 +2,7 @@
 
 macOS computer-use RL environments: native back-office tasks (e.g. invoice reconciliation, quarterly fund updates) running in isolated macOS VMs, exposed through an [OpenEnv](https://pypi.org/project/openenv/) `reset` / `step` / `state` interface with partial-credit graders.
 
-See [`docs/design/trd.md`](docs/design/trd.md) for the design outline.
+See [`docs/design/specs/0001-macos-rl-environments.md`](docs/design/specs/0001-macos-rl-environments.md) for the design outline.
 
 ## Prerequisites
 

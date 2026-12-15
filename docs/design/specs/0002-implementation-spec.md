@@ -1,10 +1,10 @@
 # Back Office Mac: breadboard implementation spec (v2, amended)
 
-Version 8. The change log (v2–v8) is in `spec-changelog.md`.
+Version 8. The change log (v2–v8) is in `0008-spec-changelog.md`.
 
 ## Context
 
-`docs/design/trd.md` settles *what* the take-home builds: a macOS computer-use RL environment with two Numbers tasks, graders with partial credit that catch reward hacking, and one demonstrated rollout. This spec is the smallest build that proves the MVP end to end: **a customer's harness calls `reset → step… → submit` over OpenEnv and gets a trustworthy reward from a real macOS VM.** It fixes the interfaces first, so a team of agents can build in parallel.
+`docs/design/specs/0001-macos-rl-environments.md` settles *what* the take-home builds: a macOS computer-use RL environment with two Numbers tasks, graders with partial credit that catch reward hacking, and one demonstrated rollout. This spec is the smallest build that proves the MVP end to end: **a customer's harness calls `reset → step… → submit` over OpenEnv and gets a trustworthy reward from a real macOS VM.** It fixes the interfaces first, so a team of agents can build in parallel.
 
 ## Design rules (also in `CLAUDE.md`)
 
@@ -36,7 +36,7 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 | Part | Provider | Interface we use | Where |
 |---|---|---|---|
 | Sandbox (VM lifecycle) | Cua Lume, Homebrew formula `lume`, run as a login service (`brew services start lume`) | HTTP `localhost:7777/lume`: `GET /vms`, `POST /vms/clone`, `POST /vms/{name}/run` (with `sharedDirectories` for the token), `POST /vms/{name}/stop`, `DELETE /vms/{name}`; `lume pull` for the base image | `sandbox.py`, `cli.py install` |
-| Base image | trycua `ghcr.io/trycua/macos:26`. It ships user `lume`, password `lume`, which the golden VM keeps for the take-home; moving to a `backofficemac` account is later work (status.md) | `lume pull macos:26 bom-base`, about 24 GB | `cli.py install` |
+| Base image | trycua `ghcr.io/trycua/macos:26`. It ships user `lume`, password `lume`, which the golden VM keeps for the take-home; moving to a `backofficemac` account is later work (0006-status.md) | `lume pull macos:26 bom-base`, about 24 GB | `cli.py install` |
 | CUA service (guest input, shell and files) | trycua cua-spacesd 0.7, baked into the macOS 26 image and started at login by `/opt/cua/bin/start-spacesd.sh` | gRPC `<vm-ip>:3211` (`cua.env.v1`) through the `cua` SDK's `spacesd` client: `screenshot`, `click` / `double_click` / `right_click`, `drag`, `move_to` + `scroll`, `type_text`, `press` / `hotkey`, `sh`, `upload` / `download`. Bearer token per VM, handed over through a read-only share at boot (ADR0013) | `sandbox.py` |
 | Spreadsheet app | Apple Numbers from the App Store, installed on the host and copied into the golden VM by `bom install` (v5) | AppleScript via `osascript` in the guest | `numbers.py` |
 | Environment protocol | OpenEnv 1.x (`MCPEnvironment`, `create_app`) | WebSocket `reset` / `step`, served on `127.0.0.1:8000` | `env.py`, `server.py` |
@@ -69,7 +69,7 @@ src/backofficemac/
 tests/  one file per module, test_boundaries.py, and opt-in VM tests (`-m vm`)
 rubrics/  self.example.md (committed); self.md and its grade log are private
 results/  committed demo episodes + analysis.md (A5)
-docs/  docs.json + manual/ (customer site) · design/ (trd.md · implementation-spec.md · spike.md)
+docs/  docs.json + manual/ (customer site) · design/ (0001-macos-rl-environments.md · 0002-implementation-spec.md · 0007-spike.md)
 ```
 
 ## Contracts
@@ -189,7 +189,7 @@ def finish(reason):
 | 0 Foundation (done) | `CLAUDE.md`, config, the C3/C4 stubs | merged first |
 | 1 Tasks + grading (done) | `grading.py`, `tasks/*` and their tests | `pytest` green |
 | 2 Env + episode + CLI (done) | `episode.py`, `env.py`, `server.py`, `cli.py` and their tests | `pytest` green |
-| 3 Sandbox spike (lead + human, done) | `sandbox.py`, `numbers.py`, `bom install` (Numbers copied from the host, ADR0017), `spike.md` | `bom install` prints "ready" after a Numbers round trip; `pytest -m vm` green |
+| 3 Sandbox spike (lead + human, done) | `sandbox.py`, `numbers.py`, `bom install` (Numbers copied from the host, ADR0017), `0007-spike.md` | `bom install` prints "ready" after a Numbers round trip; `pytest -m vm` green |
 | 4 Integration (done) | merge, then a real VM | `bom episode invoice 0 --policy oracle` → 1.0; `--policy noop` → 0.0 |
 | 5 Rollouts | `results/` and `analysis.md` (Evidence plan); the agent is headless Claude Code through `bom mcp` | 3 invoice runs + 1 fund_update run |
 | 6 Docs | `README` onboarding (the owner writes the write-up) | a non-author follows the README |
@@ -218,7 +218,7 @@ Rules: mask reasons are a closed set; the runner (never `MacEnv`) retries a mask
 
 ## Spike risks
 
-The spike's questions and their answers are in `spike.md` (WP-3, WP-3d).
+The spike's questions and their answers are in `0007-spike.md` (WP-3, WP-3d).
 
 ## Verification
 

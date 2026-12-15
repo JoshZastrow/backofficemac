@@ -1,6 +1,6 @@
 # Implementation spec: change log
 
-Moved out of `implementation-spec.md` (v7) so the spec itself stays short enough to read in one sitting.
+Moved out of `0002-implementation-spec.md` (v7) so the spec itself stays short enough to read in one sitting.
 
 v2 applies the TaskMaster review: R1–R3, C1–C5 and A1–A5. Each change is tagged where it lands.
 

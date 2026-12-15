@@ -37,7 +37,7 @@ Proposed, not yet approved:
 - **We will grade process, not path.** A new trajectory rubric covers only defects that are wrong on any path: tools that don't exist, loops, acting after the task is done, and going out of scope. Environment errors never count.
 - **The kill criterion:** if the recursive judge's scores don't match the full-context judge's at today's size after one prompt revision, we stop. We fall back to A for the repo and D for bad calls, and record the negative result.
 
-The spec, with assumptions, requirements and the step plan, is [recursive-judge-spec.md](../recursive-judge-spec.md). Six decisions in it are the user's, in its §5: the engine, where the trajectory score goes, the budget, keeping `client.jsonl`, the first proof's scope, and ADR0027 meanwhile.
+The spec, with assumptions, requirements and the step plan, is [0009-recursive-judge-spec.md](../specs/0009-recursive-judge-spec.md). Six decisions in it are the user's, in its §5: the engine, where the trajectory score goes, the budget, keeping `client.jsonl`, the first proof's scope, and ADR0027 meanwhile.
 
 ## Consequences
 

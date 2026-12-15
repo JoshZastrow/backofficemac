@@ -47,7 +47,7 @@ We chose not to copy five things:
 
 ## Verification
 
-- Done: the review findings were checked against TaskMaster's files. The spec gained the Evidence plan (v7). Its change log moved to `spec-changelog.md` and its spike risks to `spike.md`, which keeps the spec under the 20,000 characters a reader takes from one file.
+- Done: the review findings were checked against TaskMaster's files. The spec gained the Evidence plan (v7). Its change log moved to `0008-spec-changelog.md` and its spike risks to `0007-spike.md`, which keeps the spec under the 20,000 characters a reader takes from one file.
 - Built, no VM (2026-12-15): E0, E1, E2, and E5's tests.
   - E0: `episode_started` has `provision_s`, `setup_s` and, from `bom episode`, `policy`; a graded `ended` has `collect_s`. `REQUIRED` is unchanged.
   - The plan missed one thing: `tampered` and `sandbox_lost` can't be re-judged from `out.csv` alone. So a graded `ended` also records the Submission minus its rows (`alive`, `hashes`, `error`).

@@ -1,6 +1,6 @@
 # Scaling to 100+ concurrent rollouts
 
-A design, not a load test (trd.md §6). Inputs are named variables that WP-3d fills from `events.jsonl`. See ADR0021 and assumptions A4–A6, A17, A18, A20, A21.
+A design, not a load test (0001-macos-rl-environments.md §6). Inputs are named variables that WP-3d fills from `events.jsonl`. See ADR0021 and assumptions A4–A6, A17, A18, A20, A21.
 
 ## Hard limits
 
@@ -20,7 +20,7 @@ harness ──WS──▶ router ──▶ host k: slot 0 = OpenEnv server :8000
 - **Slot.** A slot is one OpenEnv server and one VM at a time. That's how `env.py` works today (`SUPPORTS_CONCURRENT_SESSIONS = False`).
 - **Host.** A host runs two slots, both cloned from one local golden image.
 - **Router.** A small scheduler that keeps a table of slots: `host:port` and `idle`, `busy` or `draining`. A harness asks for a session, gets one idle slot's WebSocket URL, and talks OpenEnv to it directly. It can also queue `(task, seed)` jobs (contract review).
-- **Not fleet-ready.** `bom serve` binds `127.0.0.1` with no auth (out of scope, trd.md §6). A fleet needs a private network or a per-slot token.
+- **Not fleet-ready.** `bom serve` binds `127.0.0.1` with no auth (out of scope, 0001-macos-rl-environments.md §6). A fleet needs a private network or a per-slot token.
 
 ## Formulas
 
@@ -39,7 +39,7 @@ episodes/slot/h  = 3600 / (t_boot + t_ep + t_down)
 scored/h (fleet) = 2 * hosts * episodes/slot/h * (1 - m)
 ```
 
-Measured values come from `results/2026-12-15-invoice/run.json` and `docs/design/spike.md` (WP-3d). With them, `episodes/slot/h` = 3600 / (57 + 78 + 12) ≈ 24 for one slot alone. Two slots on one host gave 1.35× one slot, not 2×, because boots contend (2 oracle Episodes in 105 s).
+Measured values come from `results/2026-12-15-invoice/run.json` and `docs/design/specs/0007-spike.md` (WP-3d). With them, `episodes/slot/h` = 3600 / (57 + 78 + 12) ≈ 24 for one slot alone. Two slots on one host gave 1.35× one slot, not 2×, because boots contend (2 oracle Episodes in 105 s).
 
 **Example (estimates written before the measurements).**
 - For `C` = 100: `hosts = ceil(100/2)` = 50 before spares. That's exact arithmetic.
