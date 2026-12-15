@@ -27,10 +27,10 @@ harness ──WS──▶ router ──▶ host k: slot 0 = OpenEnv server :8000
 | Name | Meaning | Value |
 |---|---|---|
 | `C` | target concurrent rollouts | 100 (brief) |
-| `t_boot` | clone + boot + first frame (s) | pending: WP-3d |
-| `t_ep` | agent time per episode (s) | pending: WP-3d; at most `deadline_s` = 1200 |
-| `t_down` | export, grade, delete (s) | pending: WP-3d |
-| `m` | mask rate | pending: WP-3d |
+| `t_boot` | clone + boot + first frame (s) | 57 measured (p50 `provision_s` 28.1 + `setup_s` 29.1, one VM; boot is 56 s when two boot together) |
+| `t_ep` | agent time per episode (s) | 77.5 p50, 111.6 p95 measured (3 Claude Code runs on invoice 0); at most `deadline_s` = 1200 |
+| `t_down` | export, grade, delete (s) | 12 measured (`collect_s` 4.5 + teardown 7.5, p50) |
+| `m` | mask rate | 0 of 19 measured |
 | `H_spare` | spare hosts for loss and image rollouts | a choice |
 
 ```
@@ -39,18 +39,20 @@ episodes/slot/h  = 3600 / (t_boot + t_ep + t_down)
 scored/h (fleet) = 2 * hosts * episodes/slot/h * (1 - m)
 ```
 
-**Example (estimates, not measurements).**
+Measured values come from `results/2026-12-15-invoice/run.json` and `docs/design/spike.md` (WP-3d). With them, `episodes/slot/h` = 3600 / (57 + 78 + 12) ≈ 24 for one slot alone. Two slots on one host gave 1.35× one slot, not 2×, because boots contend (2 oracle Episodes in 105 s).
+
+**Example (estimates written before the measurements).**
 - For `C` = 100: `hosts = ceil(100/2)` = 50 before spares. That's exact arithmetic.
 - Inputs:
   - `t_boot` ≈ 60 s. Estimate from ADR0001's "a VM takes a minute to boot" and ADR0016's three clones in about 3 min.
   - `t_ep` = 1200 s, the deadline cap, so this is the worst case.
   - `t_down` = 0, unknown.
 - Result: 3600 / 1260 ≈ 2.9 episodes per slot per hour, or about 286 per hour across 100 slots at `m` = 0. Real episodes end earlier, so this is a floor.
-- The one measured input is the screenshot: 1024x768 PNG. PNG size is pending: WP-3d.
+- The screenshot is a 1024x768 PNG, measured at about 320 KB with Numbers open and about 1 MB showing the desktop.
 
 ## Golden image distribution
 
-1. Build `bom-golden` once on a build Mac, with a person to click Allow and Continue (ADR0015, ADR0017).
+1. Build `bom-golden` once on a build Mac, with a person to click Allow and Continue (ADR0015, ADR0017). See ADR0026, "Apps are seeded once, by hand, into the golden image": a person per image build, the app version taken from the build Mac, and screen access that expires fleet-wide 30 days after the build (2027-01-14 for today's image).
 2. Run `uv run pytest -m vm` against it (ADR0005).
 3. Push it to a private OCI registry: `lume push bom-golden bom-golden:<date> --registry <reg> --organization <org>`.
 4. Each host runs `lume pull bom-golden:<date> bom-golden` before it takes work.

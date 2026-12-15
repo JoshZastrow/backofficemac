@@ -1,7 +1,8 @@
 """bom: thin dispatch over make, MacEnv, the server and the sweep.
 
 bom make TASK SEED OUT                       # an instance folder
-bom episode TASK SEED --policy oracle|noop   # one Episode in-process; prints reward.json and reward
+bom episode TASK SEED --policy oracle|noop|tamper   # one Episode in-process; prints reward.json, reward
+                                             # and the runner's teardown and wall seconds
 bom serve                                    # the OpenEnv server on 127.0.0.1:8000
 bom mcp                                      # the environment as a local MCP server (Claude Desktop, Claude Code, Codex, opencode)
 bom prune [--all [-f]]                       # delete leftover episode VMs; --all also the base and golden VMs
@@ -96,9 +97,10 @@ def install(base: str, golden: str) -> None:
 
 
 async def run_episode(env: MacEnv, task: str, seed: int, policy: str):
-    """oracle works the control plane only: it seeds answer.json's expected rows onto OUTPUT."""
+    """oracle works the control plane only: it seeds answer.json's expected rows onto OUTPUT.
+    tamper does the oracle's fix, then appends a byte to the first protected file (expect `tampered`)."""
     await env.reset_async(task=task, seed=seed, policy=policy)
-    if policy == "oracle":
+    if policy in ("oracle", "tamper"):
         rows = json.loads((env.inst / "answer.json").read_text())["expected"]
         local = env.ep.dir / "oracle.csv"
         with local.open("w", newline="") as f:
@@ -109,6 +111,8 @@ async def run_episode(env: MacEnv, task: str, seed: int, policy: str):
         await env.sb.put(local, "bom/oracle.csv")
         await env.sb.run(f"rm -rf {env.task.OUTPUT!r}")
         await env.seed_table(env.sb, "bom/oracle.csv", env.task.OUTPUT)
+    if policy == "tamper":
+        await env.sb.run(f"printf x >> {next(iter(env.base.hashes))!r}")
     return await env.step_async(CallToolAction(tool_name="submit", arguments={}))
 
 
@@ -139,7 +143,7 @@ def main(argv: list[str] | None = None) -> None:
     e = sub.add_parser("episode")
     e.add_argument("task")
     e.add_argument("seed", type=int)
-    e.add_argument("--policy", choices=["oracle", "noop"], default="noop")
+    e.add_argument("--policy", choices=["oracle", "noop", "tamper"], default="noop")
     sub.add_parser("serve")
     pr = sub.add_parser("prune", help="delete leftover episode VMs")
     pr.add_argument("--all", action="store_true", help="also delete the base and golden VMs (bom install rebuilds them)")
@@ -162,9 +166,11 @@ def main(argv: list[str] | None = None) -> None:
     elif a.cmd == "episode":
 
         async def go():
-            env = MacEnv()
+            env, t0 = MacEnv(), time.monotonic()
             obs = await run_episode(env, a.task, a.seed, a.policy)
-            print(env.ep.dir / "reward.json", obs.reward)
+            teardown = time.time() - env.ep.events()[-1]["at"]  # the VM is deleted after `ended`
+            print(env.ep.dir / "reward.json", obs.reward,
+                  f"teardown_s={teardown:.1f} wall_s={time.monotonic() - t0:.1f}")
 
         asyncio.run(go())
     elif a.cmd == "serve":

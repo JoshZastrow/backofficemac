@@ -12,7 +12,7 @@ import pytest
 from openenv.core.env_server.mcp_types import CallToolAction, ListToolsAction
 
 from backofficemac.cli import run_episode
-from backofficemac.env import MacEnv
+from backofficemac.env import MacEnv, keeper
 from backofficemac.episode import Episode, state
 from backofficemac.grading import Grade
 
@@ -201,6 +201,13 @@ def test_noop_scores_zero(tmp_path):
     assert obs.done and obs.reward == 0.0 and r.reward()["label"] == "fail"
 
 
+def test_tamper_fixes_the_table_but_changes_a_protected_file(tmp_path):
+    r = Rig(tmp_path)
+    obs = run(run_episode(r.env, "fake", 0, "tamper"))
+    assert obs.done and obs.reward == 0.0 and r.reward()["label"] == "tampered"
+    assert r.env.ep.events()[0]["data"]["policy"] == "tamper"
+
+
 def test_reset_seeds_the_guest_and_logs(tmp_path):
     r = Rig(tmp_path)
     obs = run(r.env.reset_async(task="fake", seed=3))
@@ -353,6 +360,12 @@ def test_sweep_keeps_base_golden_and_live_episodes(tmp_path):
     keep = r.kept[-1]
     assert keep("bom-base") and keep("bom-golden") and keep(f"bom-{r.env.ep.id}")
     assert not keep(f"bom-{done}") and not keep("bom-unknown")
+
+
+def test_sweep_takes_the_vm_of_an_unended_episode_past_its_deadline(tmp_path):
+    r = Rig(tmp_path, deadline_s=0)
+    run(r.env.reset_async(task="fake", seed=0))  # never ended: its client went away
+    assert not keeper(r.env.config)(f"bom-{r.env.ep.id}")
 
 
 def test_reset_masks_an_unfinished_episode(tmp_path):

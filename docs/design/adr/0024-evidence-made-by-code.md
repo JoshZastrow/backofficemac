@@ -2,7 +2,7 @@
 id: adrs-adr0024
 title: 'ADR0024: Evidence is made by code and checked by tests (lessons from TaskMaster)'
 description: Architecture Decision Record (ADR) for how real-VM runs become committed, checkable evidence
-status: WIP
+status: Complete
 ---
 
 ## Context
@@ -55,8 +55,15 @@ We chose not to copy five things:
   - E2: `results/expected.md`.
   - E5: `test_results.py` re-judges committed episodes and leak-scans `results/`. Fixtures show it catches an edited reward or table and each leak kind. `test_uat.py` (`-m vm`) is collected and skipped.
   - `uv run pytest`: 154 passed, 9 deselected.
+- Real VMs (2026-12-15): E3–E5 ran. `results/2026-12-15-invoice/run.json` and `results/analysis.md` hold the results.
+  - E3: oracle 11/11 at 1.0 (three per seed for seeds 0–2, plus two started together), noop 3/3 at 0 `fail`, and `bom episode --policy tamper` 2/2 `tampered`, none masked. That matches `expected.md`. The tamper policy is the oracle's fix plus one byte appended to the first protected PDF, through the control plane before submit.
+  - Two at once: 2 Episodes in 105 s, 1.35× one slot. Boot slowed from 28 s to 56 s.
+  - E4: three `test_uat.py` runs gave 1.0, 1.0, and one that never submitted. In that run a Numbers Contacts prompt that no click could dismiss stopped the agent, and `bom mcp` exited without masking the Episode. The client now runs from a neutral folder, and `client.jsonl` writes the home folder as `~`. opencode isn't installed, so it was not run.
+  - E5: `test_results.py` re-judges the committed oracle, noop, tamper and agent Episodes and leak-scans `results/`. It passes.
+  - `instance/` isn't committed. `regrade` rebuilds it from the task and seed and asserts the digest recorded on `episode_started`. That's stronger than a committed copy and costs no space.
+  - The committed `client.jsonl` keeps only tool calls, text results and the final result line.
+  - The cap became 36,000 judge-visible characters (PDFs and PNGs excluded).
 - Still open:
   - The golden digest: nothing records it yet.
-  - The `tamper` policy: E3 needs a way to run it.
-  - `client.jsonl` holds the client's working folder, a home path, so it must be scrubbed before it goes into `results/`.
-  - The status moves to Complete when `test_results.py` passes on committed real-VM runs.
+  - Teardown and wall time are printed by `bom episode`, not recorded in `run.json`.
+  - Masking a guest prompt the agent didn't cause (the Contacts prompt) and masking on client exit. ADR0028 covers the VM such an exit leaves behind.

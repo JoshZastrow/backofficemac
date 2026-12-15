@@ -13,4 +13,19 @@ The spike's open questions, moved here from the spec (v7). Measured numbers are 
 
 ## Measurements
 
-Pending: WP-3d (spec, Evidence plan E3).
+Source: `results/2026-12-15-invoice/run.json` (`bom report`, 19 invoice Episodes on one host, 2026-12-15), plus `bom report` on subsets of the same folders. Seconds, p50 / p95. Analysis: `results/analysis.md`.
+
+| phase | all 19 (run.json) | 12 oracle/noop, one at a time | 2 oracles at once | 3 Claude Code agents |
+|---|---|---|---|---|
+| fork + boot (`provision_s`) | 28.7 / 56.8 | 28.1 / 30.9 | 56.1 / 56.8 | 33.4 / 50.1 |
+| setup (`setup_s`) | 28.9 / 32.0 | 29.1 / 32.0 | 8.8 / 30.7 | 7.0 / 29.6 |
+| agent (`agent_s`) | 1.4 / 111.6 | 1.2 / 2.1 | 2.0 / 3.1 | 77.5 / 111.6 |
+| collect: export + judge (`collect_s`) | 4.6 / 181.2 | 4.5 / 5.0 | 4.6 / 6.8 | 5.4 / 5.6 |
+
+- Setup falls into two clusters, 6.4–9.2 s and 28.9–32.0 s. The slow one is a failed first Numbers launch plus one retry (risk 3).
+- Collect's p95 is the two tamper Episodes (181 s and 131 s). Every other collect took at most 6.8 s.
+- Teardown (VM stop + delete, after `ended`), from `bom episode`'s output: 7.5 / 8.3 (n=13).
+- Wall per Episode, from the same output: 71.2 / 74.2 for 12 one at a time.
+- Two VMs at once: 2 Episodes in 105 s, 1.35× one slot. Each boot slowed to 56 s.
+- Masked: 0 of 19.
+- Risk 6 is half answered: fork + boot takes 28 s alone and 56 s when two boot together. Whether a stopped clone holds a slot is still unmeasured.
