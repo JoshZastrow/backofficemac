@@ -7,7 +7,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_env import Rig
 
-from backofficemac.mcp_server import build, release
+from backofficemac.mcp import build, release
 
 ENV_TOOLS = {"screenshot", "left_click", "double_click", "right_click", "left_click_drag", "scroll", "type", "key", "wait", "submit"}
 

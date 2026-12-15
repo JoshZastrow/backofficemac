@@ -165,7 +165,7 @@ def main(argv: list[str] | None = None) -> None:
             keep = lambda vm: False
         print(*asyncio.run(sandbox.sweep(keep)), sep="\n")
     elif a.cmd == "mcp":
-        from .mcp_server import serve
+        from .mcp import serve
 
         serve()
 

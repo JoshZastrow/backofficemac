@@ -25,8 +25,8 @@ def test_the_environment_never_imports_the_rubrics():
 
 def test_core_is_at_most_800_lines():
     """Core is the environment: task templates, the repo's own rubrics and the MCP client adapter
-    (mcp_server.py, a client of MacEnv like a harness) are not part of it."""
-    outside = {"tasks", "rubrics", "mcp_server.py"}
+    (mcp.py, a client of MacEnv like a harness) are not part of it."""
+    outside = {"tasks", "rubrics", "mcp.py"}
     core = [p for p in PKG.rglob("*.py") if not outside & set(p.relative_to(PKG).parts)]
     lines = sum(1 for p in core for line in p.read_text().splitlines() if line.strip())
     assert lines <= 800, lines

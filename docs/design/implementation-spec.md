@@ -47,7 +47,7 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 | Email (fund_update) | AgentMail, `agentmail` SDK | one slot inbox per server; Mail.app reads it over IMAP | `mail.py` (not built) |
 | Install | Homebrew, uv | `install.sh`: `uv tool install git+https://github.com/JoshZastrow/backofficemac` | `install.sh` |
 | Docs site | Mintlify | `docs/docs.json`, monorepo path `/docs` | `docs/` |
-| MCP for coding agents | FastMCP stdio server (`bom mcp`); Claude Desktop extension as an MCPB bundle (to build) | `start_task` + the environment's own tools, each run through `MacEnv.step_async` | `mcp_server.py` |
+| MCP for coding agents | FastMCP stdio server (`bom mcp`); Claude Desktop extension as an MCPB bundle (to build) | `start_task` + the environment's own tools, each run through `MacEnv.step_async` | `mcp.py` |
 | Repo self-grading (not the environment) | Anthropic API, `claude-opus-5-5` | `anthropic` SDK, a dev dependency | `rubrics/judge.py` |
 
 ## Repo layout
@@ -65,7 +65,7 @@ src/backofficemac/
   env.py       MacEnv(MCPEnvironment) + setup() / act() / collect()
   server.py    app = create_app(MacEnv, CallToolAction, CallToolObservation, env_name="backofficemac")
   cli.py       bom make | episode | serve | mcp | prune | install | evaluate self   (thin dispatch only)
-  mcp_server.py  `bom mcp`: the environment as a local MCP server for agents; a client of MacEnv, outside the 800-line core
+  mcp.py       `bom mcp`: MCP server for coding agents over stdio (server.py is the OpenEnv server for training harnesses); a client of MacEnv, outside the 800-line core
   rubrics/     the repo's own LLM-judge grader for `bom evaluate self`; not part of the environment (a test keeps it out)
   tasks/__init__.py  TASKS = {"invoice": invoice, "fund_update": fund_update}
   tasks/invoice.py · tasks/fund_update.py   (module docstring = integration manifest, A4)

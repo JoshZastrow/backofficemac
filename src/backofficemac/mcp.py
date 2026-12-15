@@ -1,5 +1,6 @@
 """bom mcp: the environment as a local MCP server, for any agent that speaks MCP over stdio
-(Claude Desktop, Claude Code, Codex, opencode, Pi).
+(Claude Desktop, Claude Code, Codex, opencode, Pi). server.py is the other door: the OpenEnv server
+for training harnesses.
 
     claude mcp add backofficemac -- bom mcp
 
