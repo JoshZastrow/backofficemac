@@ -27,4 +27,5 @@ uv run pytest                       # no VM needed
 uv run bom make invoice 0 /tmp/i    # an instance folder
 uv run bom episode invoice 0 --policy oracle|noop
 uv run bom serve                    # OpenEnv server
+uv run bom install                  # tools, VM service, macOS image; rerun to resume
 ```

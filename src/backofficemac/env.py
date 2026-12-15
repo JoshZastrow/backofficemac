@@ -40,7 +40,9 @@ SCROLL = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 
 
 def load_config(path: str = "environment.toml") -> dict:
-    return tomllib.loads(Path(path).read_text())
+    """./environment.toml when present, else the defaults shipped in the package."""
+    p = Path(path) if Path(path).exists() else Path(__file__).with_name("environment.toml")
+    return tomllib.loads(p.read_text())
 
 
 def live(runs: Path, vm: str) -> bool:

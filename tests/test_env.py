@@ -367,3 +367,10 @@ def test_every_sandbox_call_is_on_one_loop(tmp_path):
 
     run(go())
     assert len(r.sb.calls) > 10 and len(r.loops) == 1
+
+
+def test_config_defaults_ship_with_the_package(tmp_path, monkeypatch):
+    from backofficemac.env import load_config
+
+    monkeypatch.chdir(tmp_path)  # no environment.toml here, as after `uv tool install`
+    assert load_config()["sandbox"]["golden"] == "bom-golden"

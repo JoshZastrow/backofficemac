@@ -4,7 +4,7 @@ bom make TASK SEED OUT                       # an instance folder
 bom episode TASK SEED --policy oracle|noop   # one Episode in-process; prints reward.json and reward
 bom serve                                    # the OpenEnv server on 127.0.0.1:8000
 bom cleanup                                  # delete VMs whose Episode has ended
-bom image [BASE]                             # build the golden VM (one manual App Store step)
+bom install                                  # Lume, its service, the base and golden VMs; rerun to resume
 """
 
 from __future__ import annotations
@@ -13,6 +13,9 @@ import argparse
 import asyncio
 import csv
 import json
+import shutil
+import subprocess
+import time
 from pathlib import Path
 
 from openenv.core.env_server.mcp_types import CallToolAction
@@ -20,32 +23,58 @@ from openenv.core.env_server.mcp_types import CallToolAction
 from . import numbers, sandbox
 from .env import MacEnv, live, load_config
 
-IMAGE_STEPS = """The golden VM {golden} is open in a VNC window (user lume, password lume).
-  1. Open App Store, sign in with an Apple ID, install Numbers.
-  2. Open Numbers once and close its welcome screen, then quit it.
-  3. Optional: sign out of the App Store (Store > Sign Out).
-Press Enter here when Numbers is installed."""
+BASE = "bom-base"
+IMAGE_STEPS = """
+A Mac window just opened. In that window:
+  1. Open App Store, sign in with your Apple ID, and install Numbers.
+  2. Open Numbers once, then quit it (Command-Q).
+If it asks for a password, type: lume
+When Numbers is installed, come back here and press Return."""
 
 
 async def build_image(base: str, golden: str) -> None:
     """Clone base into golden, wait for the human step, then prove a CSV -> Numbers -> CSV round trip."""
-    sb = await sandbox.provision(base, golden, display=True)
+    sb, ok = await sandbox.provision(base, golden, display=True), False
     try:
-        print(IMAGE_STEPS.format(golden=golden))
+        print(IMAGE_STEPS)
         await asyncio.to_thread(input)
         code, out = await sb.run("test -d /Applications/Numbers.app")
         if code:
-            raise SystemExit("Numbers is not in /Applications; run bom image again")
-        print("Checking Numbers. If the VM asks to let Python control Numbers, click OK.")
+            raise SystemExit("Numbers is not installed: run bom install again")
+        print("Checking Numbers. If the Mac window asks to let Python control Numbers, click OK.")
         await sb.run("mkdir -p bom && printf 'a,b\\n1,2\\n' > bom/t.csv")
         await numbers.seed_table(sb, "bom/t.csv", "bom/t.numbers")
         await numbers.export_table(sb, "bom/t.numbers", "bom/t-out.csv")
         _, out = await sb.run("cat bom/t-out.csv; rm -rf bom; killall Numbers")
         if "1,2" not in out:
             raise SystemExit(f"Numbers round trip failed: {out!r}")
-        print(f"Numbers round trip ok. {golden} is ready.")
+        ok = True
     finally:
-        await sb.stop(keep=True)
+        await sb.stop(keep=ok)  # a golden VM exists only once it works
+
+
+def install(golden: str) -> None:
+    """Every step is skipped once done, so a failed install is finished by running it again."""
+    if not shutil.which("brew"):
+        raise SystemExit("Homebrew is missing: install it from https://brew.sh, then run bom install again.")
+    brew = lambda *a: subprocess.run(["brew", *a, "lume"], capture_output=True, text=True)
+    if brew("list", "--versions").returncode:
+        subprocess.run(["brew", "install", "lume"], check=True)
+    elif brew("outdated", "--quiet").stdout.strip():  # older Lume cannot read the image
+        subprocess.run(["brew", "upgrade", "lume"], check=True)
+    if not asyncio.run(sandbox.up()):
+        subprocess.run(["brew", "services", "start", "lume"], check=True)
+        until = time.monotonic() + 60
+        while not asyncio.run(sandbox.up()):
+            if time.monotonic() > until:
+                raise SystemExit("The VM service did not start: run bom install again.")
+            time.sleep(2)
+    if BASE not in asyncio.run(sandbox.vms()):
+        print("Downloading macOS (about 18 GB, once).")
+        subprocess.run(["lume", "pull", "macos:15", BASE], check=True)
+    if golden not in asyncio.run(sandbox.vms()):
+        asyncio.run(build_image(BASE, golden))
+    print("Back Office Mac is ready. Start the agent server with: bom serve")
 
 
 async def run_episode(env: MacEnv, task: str, seed: int, policy: str):
@@ -78,7 +107,7 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--policy", choices=["oracle", "noop"], default="noop")
     sub.add_parser("serve")
     sub.add_parser("cleanup")
-    sub.add_parser("image").add_argument("base", nargs="?", default="bom-base")
+    sub.add_parser("install")
     a = p.parse_args(argv)
 
     if a.cmd == "make":
@@ -98,8 +127,8 @@ def main(argv: list[str] | None = None) -> None:
         import uvicorn
 
         uvicorn.run("backofficemac.server:app", host="127.0.0.1", port=8000)
-    elif a.cmd == "image":
-        asyncio.run(build_image(a.base, load_config()["sandbox"]["golden"]))
+    elif a.cmd == "install":
+        install(load_config()["sandbox"]["golden"])
     elif a.cmd == "cleanup":
         cfg = load_config()
         golden, runs = cfg["sandbox"]["golden"], Path(cfg["episode"]["runs"])

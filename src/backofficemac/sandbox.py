@@ -66,9 +66,21 @@ async def _delete(name: str) -> None:
     await _lume("DELETE", f"/vms/{name}")
 
 
+async def vms() -> list[str]:
+    return [v["name"] for v in await _lume("GET", "/vms") or []]
+
+
+async def up() -> bool:
+    """True when the VM service answers."""
+    try:
+        await vms()
+        return True
+    except httpx.HTTPError:
+        return False
+
+
 async def sweep(keep: Callable[[str], bool]) -> list[str]:
-    names = [v["name"] for v in await _lume("GET", "/vms") or []]
-    gone = [n for n in names if n.startswith(PREFIX) and not keep(n)]
+    gone = [n for n in await vms() if n.startswith(PREFIX) and not keep(n)]
     for n in gone:
         await _delete(n)
     return gone
