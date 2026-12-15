@@ -22,9 +22,9 @@ export const HardwareCheck = () => {
         arch === "arm" ? { label: "Chip", status: "ok", text: "Apple Silicon" }
           : arch === "x86" ? { label: "Chip", status: "fail", text: "Intel. The VMs need Apple Silicon." }
           : { label: "Chip", status: "check", text: `You need Apple Silicon (M1 or later). Your browser hides the chip. ${about}` },
-        major >= 13 ? { label: "macOS", status: "ok", text: `macOS ${version}` }
-          : major > 0 ? { label: "macOS", status: "fail", text: `macOS ${version}. You need 13 or later.` }
-          : { label: "macOS", status: "check", text: `You need macOS 13 or later. Your browser hides the version. ${about}` },
+        major >= 26 ? { label: "macOS", status: "ok", text: `macOS ${version}` }
+          : major > 0 ? { label: "macOS", status: "fail", text: `macOS ${version}. You need 26 or later.` }
+          : { label: "macOS", status: "check", text: `You need macOS 26 or later. Your browser hides the version. ${about}` },
         memory >= 16 ? { label: "Memory", status: "ok", text: `${memory} GB or more` }
           : memory === 8 ? { label: "Memory", status: "check", text: `Your browser reports 8 GB, which some browsers show for any Mac with 8 GB or more. You need 16 GB. ${about}` }
           : memory > 0 ? { label: "Memory", status: "fail", text: `About ${memory} GB. You need 16 GB.` }
