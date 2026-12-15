@@ -47,7 +47,7 @@ I am considering three approaches that differ primarily in the decisions the age
 
 **Sandbox:**
 
-- Cua Lume, local only (Tart considered). macOS 15 base image, to match the host.
+- Cua Lume, local only (Tart considered). macOS 26 base image: the App Store's Numbers needs macOS 26.
 - Golden image with a single manual step: sign in to the App Store to install Numbers, and add the AgentMail inbox to Mail.
 - Every episode runs on a fresh clone of the golden image, deleted afterwards. Apple allows two macOS VMs per host.
 

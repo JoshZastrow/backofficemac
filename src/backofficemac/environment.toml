@@ -1,7 +1,7 @@
 # Back Office Mac: one place for the knobs. Seeds live in the tests and on the command line.
 
 [sandbox]
-golden = "bom-golden"   # a stopped Lume VM: macOS 15 + Numbers (built by `bom image`)
+golden = "bom-golden"   # a stopped Lume VM: macOS 26 + Numbers (built by `bom image`)
 cpu = 4
 memory_mb = 8192
 

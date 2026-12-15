@@ -71,8 +71,8 @@ def install(golden: str) -> None:
                 raise SystemExit("The VM service did not start: run bom install again.")
             time.sleep(2)
     if BASE not in asyncio.run(sandbox.vms()):
-        print("Downloading macOS (about 18 GB, once).")
-        subprocess.run(["lume", "pull", "macos:15", BASE], check=True)
+        print("Downloading macOS (about 24 GB, once).")
+        subprocess.run(["lume", "pull", "macos:26", BASE], check=True)
     if golden not in asyncio.run(sandbox.vms()):
         asyncio.run(build_image(BASE, golden))
     print("Back Office Mac is ready. Start the agent server with: bom serve")

@@ -4,7 +4,7 @@
     await sweep(keep) -> [deleted names]  # delete bom-* VMs where keep(name) is False
 
 Lifecycle goes through `lume serve` (http://localhost:7777). Everything in the guest goes through the
-cua computer-server baked into ghcr.io/trycua/macos:15 (ws://<ip>:8000/ws, JSON {command, params}),
+cua computer-server baked into ghcr.io/trycua/macos:26 (ws://<ip>:8000/ws, JSON {command, params}),
 which runs in the GUI session with screen-recording and accessibility already granted. Only MacEnv's
 agent tools call the input methods; `run`, `put` and `get` are the control plane.
 Remote paths are relative to the guest home.
