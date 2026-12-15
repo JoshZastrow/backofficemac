@@ -27,8 +27,9 @@ from .env import MacEnv, keeper, load_config
 
 IMAGE_STEPS = """
 A Mac window just opened. In that window:
-  1. Open App Store, sign in with your Apple ID, and install Numbers.
-  2. Open Numbers once, then quit it (Command-Q).
+  1. If a box asks to let "Cua Spacesd" access your screen, click Allow.
+  2. Open App Store, sign in with your Apple ID, and install Numbers.
+  3. Open Numbers once, then quit it (Command-Q).
 If it asks for a password, type: lume
 When Numbers is installed, come back here and press Return."""
 
@@ -37,6 +38,7 @@ async def build_image(base: str, golden: str) -> None:
     """Clone base into golden, wait for the human step, then prove a CSV -> Numbers -> CSV round trip."""
     sb, ok = await sandbox.provision(base, golden, display=True), False
     try:
+        await sb.screenshot()  # macOS asks to allow screen access now, while a person is there to click Allow
         print(IMAGE_STEPS)
         await asyncio.to_thread(input)
         code, out = await sb.run("test -d /Applications/Numbers.app")
