@@ -98,7 +98,7 @@ class MacSandbox:
         await self._sb.keyboard.keypress(keys)
 
     async def run(self, cmd: str, timeout: int = 60) -> tuple[int, str]:
-        r = await self._sb.shell.run(cmd, timeout=timeout)
+        r = await self._sb.shell.run(f'cd "$HOME" && {cmd}', timeout=timeout)
         return r.returncode, r.stdout + r.stderr
 
     async def put(self, local: Path, remote: str) -> None:
