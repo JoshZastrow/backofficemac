@@ -33,10 +33,11 @@ We rejected two alternatives:
 - One more manual click at each golden build, the fifth for Numbers (ADR0026 tracks how these add up).
 - The decision lives in the golden image and every clone inherits it, so episodes never see the prompt.
 - Today's `bom-golden` doesn't have it: the new VM test fails on it until the next rebuild, which is due before 2027-01-14 anyway (ADR0015).
+- `bom install` used to skip the build whenever a golden VM existed, so an image from before this step would have passed silently. Now a passing build writes its build number (`GOLDEN_BUILD`, now 2) to `~/BackOfficeMac/<golden>.build` on the host. When the golden VM exists but that file is missing or older, install says the image is out of date and, after the person presses Return, deletes only that VM and rebuilds it. That check needs no boot. Bump `GOLDEN_BUILD` whenever the build gains a step an existing image lacks. It can't see changes made inside the VM by hand.
 - Still open: masking an episode when any system prompt is in front (ADR0015's open item). A new macOS or Numbers version could add another prompt, and this check only covers this one.
 
 ## Verification
 
-- `uv run pytest`: 154 passed, VM tests deselected.
+- `uv run pytest`: 158 passed, VM tests deselected. `tests/test_install.py` runs the build and install against fakes: an unanswered prompt stops the build and deletes the half-built golden VM, a passing build writes the marker, an unmarked golden VM is rebuilt after Return, and a current one is left alone.
 - Probe on a clone (above): the prompt reproduced, Space answered it, the TCC row appeared, and the prompt didn't come back for seed, open and export.
 - Not yet run: a golden rebuild with the new step, then `pytest -m vm` on it. Status stays WIP until both pass.

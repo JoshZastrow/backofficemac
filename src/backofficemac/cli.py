@@ -38,6 +38,14 @@ If it asks for a password, type: lume
 Then come back here and press Return."""
 
 
+GOLDEN_BUILD = 2  # bump when the build gains a step an existing golden lacks (2: Contacts, ADR0029)
+
+
+def golden_marker(golden: str) -> Path:
+    """Written on this Mac when a golden build passes: its build number, checked without booting it."""
+    return Path.home() / "BackOfficeMac" / f"{golden}.build"
+
+
 def host_numbers() -> Path:
     """The App Store won't sign in inside a VM, so the golden VM gets the copy on this Mac."""
     for app in sorted(Path("/Applications").glob("Numbers*.app")):  # or "Numbers Creator Studio"
@@ -71,6 +79,8 @@ async def build_image(base: str, golden: str) -> None:
             _, out = await sb.run("cat bom/t-out.csv; rm -rf bom; killall Numbers")
             if "1,2" not in out:
                 raise SystemExit(f"Numbers round trip failed: {out!r}")
+            golden_marker(golden).parent.mkdir(parents=True, exist_ok=True)
+            golden_marker(golden).write_text(f"{GOLDEN_BUILD}\n")
             ok = True
         finally:
             await sb.stop(keep=ok)  # a golden VM exists only once it works
@@ -95,6 +105,11 @@ def install(base: str, golden: str) -> None:
     if base not in asyncio.run(sandbox.vms()):
         print("Downloading macOS (about 24 GB, once).")
         subprocess.run(["lume", "pull", "macos:26", base], check=True)
+    marker = golden_marker(golden)
+    if golden in asyncio.run(sandbox.vms()) and (not marker.exists() or marker.read_text().strip() != str(GOLDEN_BUILD)):
+        print(f"{golden} was built by an older bom install and lacks a step episodes need.")
+        input("Press Return to delete and rebuild it (about 15 minutes, at the Mac window), or Ctrl-C to keep it. ")
+        asyncio.run(sandbox.sweep(lambda vm: vm != golden))
     if golden not in asyncio.run(sandbox.vms()):
         asyncio.run(build_image(base, golden))
     print("Back Office Mac is ready. Start the agent server with: bom serve")
