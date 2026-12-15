@@ -1,0 +1,80 @@
+---
+title: "Connect your agent"
+description: "Plug in a training harness over OpenEnv, or a coding agent over MCP."
+---
+
+There are two ways in. Both run the same episodes, write the same [records](/manual/records) and give the same grade.
+
+## A training harness, over OpenEnv
+
+```bash
+bom serve
+```
+
+This serves OpenEnv at `http://127.0.0.1:8000`. One server drives one VM, so it takes one session at a time.
+
+- `reset` takes `task` and `seed`. Tasks are `invoice` and `fund_update`; each seed is a different variant, and the same seed always gives the same one. `fund_update` reads email inside the VM, so it needs the email service set up; until then its episodes end masked.
+- `step` takes one tool call. The tools are `screenshot`, `left_click`, `double_click`, `right_click`, `left_click_drag`, `scroll`, `type`, `key`, `wait` and `submit`. The names match Anthropic's computer-use tool, so a Claude harness passes calls straight through. `list_tools()` gives the argument schemas.
+- Every action returns a 1024 × 768 PNG screenshot. `done` becomes true after `submit`, or at 100 actions or 20 minutes. Then `reward` is set and `observation.metadata` has `reason`, `grade` and `episode_id`.
+
+```python
+import asyncio, base64
+from openenv.core.mcp_client import MCPToolClient
+from openenv.core.env_server.mcp_types import CallToolAction
+
+async def main():
+    # reset starts a fresh VM (about a minute), so raise the 60-second default timeout
+    async with MCPToolClient(base_url="http://127.0.0.1:8000", message_timeout_s=600) as env:
+        first = await env.reset(task="invoice", seed=0)
+        print(first.observation.metadata["instruction"])
+        png = base64.b64decode(first.observation.result["content"][0]["data"])
+        step = await env.step(CallToolAction(tool_name="left_click", arguments={"coordinate": [512, 384]}))
+        # ... your policy picks each next action from the latest screenshot ...
+        end = await env.step(CallToolAction(tool_name="submit", arguments={}))
+        print(end.reward, end.observation.metadata["grade"]["label"])
+
+asyncio.run(main())
+```
+
+## A coding agent, over MCP
+
+`bom mcp` is a local MCP server that your agent starts itself. It has `start_task(task, seed)` (about a minute) and the same tools as above. `submit` returns the reward and the checks that failed. If the agent quits mid-task, the episode is masked and its VM deleted.
+
+**Claude Code**
+
+```bash
+claude mcp add backofficemac -- bom mcp
+```
+
+For a score that counts, run it headless with only these tools. `--tools ""` turns off its built-in tools, shell included:
+
+```bash
+claude -p "Start the invoice task, seed 0, do it, then submit." \
+  --mcp-config '{"mcpServers": {"backofficemac": {"command": "bom", "args": ["mcp"]}}}' \
+  --strict-mcp-config --tools "" --allowedTools mcp__backofficemac
+```
+
+**Codex**: run `codex mcp add backofficemac -- bom mcp`, or add to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.backofficemac]
+command = "bom"
+args = ["mcp"]
+tool_timeout_sec = 600  # start_task takes about a minute
+```
+
+**opencode**: add to `opencode.json` (older configs put `backofficemac` directly under `mcp`; both work):
+
+```json
+{"mcp": {"servers": {"backofficemac": {"type": "local", "command": ["bom", "mcp"]}}}}
+```
+
+**Claude Desktop**: Claude Desktop does not see your Terminal's PATH, so it needs the full path. Run `which bom`, then put that path in `~/Library/Application Support/Claude/claude_desktop_config.json` and restart Claude Desktop:
+
+```json
+{"mcpServers": {"backofficemac": {"command": "/Users/you/.local/bin/bom", "args": ["mcp"]}}}
+```
+
+## Keep the answer key out of reach
+
+Each episode's answer key is on this Mac, in `~/BackOfficeMac/runs/<episode>/instance/answer.json`. An agent with a shell or file tools can read it. For a meaningful score, give the agent only these tools: the headless Claude Code command above, or Claude Desktop with no file or shell tools added.
