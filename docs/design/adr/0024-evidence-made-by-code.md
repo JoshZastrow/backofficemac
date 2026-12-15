@@ -48,4 +48,15 @@ We chose not to copy five things:
 ## Verification
 
 - Done: the review findings were checked against TaskMaster's files. The spec gained the Evidence plan (v7). Its change log moved to `spec-changelog.md` and its spike risks to `spike.md`, which keeps the spec under the 20,000 characters a reader takes from one file.
-- Pending: E0–E5 themselves. The status moves to Complete when `test_results.py` passes on committed real-VM runs.
+- Built, no VM (2026-12-15): E0, E1, E2, and E5's tests.
+  - E0: `episode_started` has `provision_s`, `setup_s` and, from `bom episode`, `policy`; a graded `ended` has `collect_s`. `REQUIRED` is unchanged.
+  - The plan missed one thing: `tampered` and `sandbox_lost` can't be re-judged from `out.csv` alone. So a graded `ended` also records the Submission minus its rows (`alive`, `hashes`, `error`).
+  - E1: `report.py` (57 lines, core 732 of 800) and `bom report RUN_DIR... [-o FILE]`, which adds the commit.
+  - E2: `results/expected.md`.
+  - E5: `test_results.py` re-judges committed episodes and leak-scans `results/`. Fixtures show it catches an edited reward or table and each leak kind. `test_uat.py` (`-m vm`) is collected and skipped.
+  - `uv run pytest`: 154 passed, 9 deselected.
+- Still open:
+  - The golden digest: nothing records it yet.
+  - The `tamper` policy: E3 needs a way to run it.
+  - `client.jsonl` holds the client's working folder, a home path, so it must be scrubbed before it goes into `results/`.
+  - The status moves to Complete when `test_results.py` passes on committed real-VM runs.

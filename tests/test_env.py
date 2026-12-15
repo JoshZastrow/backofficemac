@@ -178,6 +178,28 @@ def test_oracle_scores_one(tmp_path):
     assert not r.sb.dir.exists()  # stopped: cattle
 
 
+def test_the_record_carries_timings_policy_and_submission(tmp_path):
+    r = Rig(tmp_path)
+    run(run_episode(r.env, "fake", 0, "noop"))
+    events = r.env.ep.events()
+    started, ended = events[0]["data"], events[-1]["data"]
+    assert started["policy"] == "noop"
+    assert started["provision_s"] >= 0 and started["setup_s"] >= 0
+    assert ended["collect_s"] >= 0
+    pdf = hashlib.sha256(b"%PDF invoice 1").hexdigest()
+    assert ended["submission"] == {
+        "alive": True,
+        "hashes": {"Documents/Invoices/1.pdf": pdf},
+        "error": "",
+    }
+
+
+def test_policy_is_left_out_when_nobody_names_it(tmp_path):
+    r = Rig(tmp_path)
+    run(r.env.reset_async(task="fake", seed=0))
+    assert "policy" not in r.env.ep.events()[0]["data"]
+
+
 def test_noop_scores_zero(tmp_path):
     r = Rig(tmp_path)
     obs = run(run_episode(r.env, "fake", 0, "noop"))

@@ -1,0 +1,117 @@
+"""WP-7a as a test (Evidence plan E4): headless Claude Code with no shell drives `bom mcp` through
+invoice seed 0 on the golden VM, and the Episode folder agrees with the client's own transcript.
+
+    uv run pytest -m vm tests/test_uat.py     # needs bom-golden, `claude` on PATH, and a paid model call
+
+The client runs without AGENTMAIL_API_KEY in its environment (the MCP server it starts inherits that
+environment; invoice needs no mail). Its stream-json transcript is saved as client.jsonl in the
+Episode folder.
+"""
+
+import asyncio
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from backofficemac import tasks
+from backofficemac.env import MacEnv, load_config
+from backofficemac.episode import Episode
+
+pytestmark = pytest.mark.vm
+PROMPT = "Start the invoice task, seed 0, do it, then submit."
+PREFIX = "mcp__backofficemac__"
+
+
+def blocks(lines: list[dict], role: str, kind: str):
+    for line in lines:
+        content = (
+            line.get("message", {}).get("content") if line.get("type") == role else None
+        )
+        yield from (
+            b for b in content or () if isinstance(b, dict) and b.get("type") == kind
+        )
+
+
+def text_of(result: dict) -> str:
+    c = result.get("content")
+    return c if isinstance(c, str) else " ".join(b.get("text", "") for b in c or ())
+
+
+def files(root: Path) -> dict[str, bytes]:
+    return {
+        p.relative_to(root).as_posix(): p.read_bytes()
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
+
+
+def test_claude_code_without_a_shell_plays_invoice_0(tmp_path):
+    if not shutil.which("claude"):
+        pytest.skip("claude is not on PATH")
+    config = tmp_path / "mcp.json"
+    server = {"command": sys.executable, "args": ["-m", "backofficemac.cli", "mcp"]}
+    config.write_text(json.dumps({"mcpServers": {"backofficemac": server}}))
+    env = {k: v for k, v in os.environ.items() if k != "AGENTMAIL_API_KEY"}
+    proc = subprocess.run(
+        [
+            "claude",
+            "-p",
+            PROMPT,
+            "--mcp-config",
+            str(config),
+            "--strict-mcp-config",
+            "--tools",
+            "",
+            "--allowedTools",
+            "mcp__backofficemac",
+            "--output-format",
+            "stream-json",
+            "--verbose",
+        ],
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=3600,
+    )
+    assert proc.returncode == 0, proc.stderr[-2000:]
+    lines = [json.loads(x) for x in proc.stdout.splitlines() if x.strip()]
+    uses = list(blocks(lines, "assistant", "tool_use"))
+    assert all(b["name"].startswith(PREFIX) for b in uses)  # no shell, no file tools
+    if key := os.environ.get("AGENTMAIL_API_KEY"):
+        assert key not in proc.stdout
+    results = {b["tool_use_id"]: b for b in blocks(lines, "user", "tool_result")}
+
+    start = next(b for b in uses if b["name"] == PREFIX + "start_task")
+    episode_id = re.search(r"Episode ([\w-]+)\.", text_of(results[start["id"]])).group(
+        1
+    )
+    ep = Episode(Path(load_config()["episode"]["runs"]).expanduser() / episode_id)
+    (ep.dir / "client.jsonl").write_text(proc.stdout)
+
+    events = ep.events()
+    assert [e["kind"] for e in events].count("ended") == 1 and events[-1][
+        "kind"
+    ] == "ended"
+    allowed = {t.name for t in asyncio.run(MacEnv().mcp_server.list_tools())}
+    calls = [e["data"]["name"] for e in events if e["kind"] == "tool_call"]
+    assert set(calls) <= allowed, set(calls) - allowed
+    fresh = tasks.make("invoice", 0, tmp_path / "instance")
+    assert files(ep.dir / "instance") == files(fresh)
+
+    # Every MCP call after start_task is one tool_call, except bom mcp's own refusals (no task
+    # running) and the call that found a limit reached, which ends the Episode unlogged.
+    steps = [
+        b
+        for b in uses
+        if b["name"] != PREFIX + "start_task"
+        and not text_of(results.get(b["id"], {})).startswith("No task is running")
+    ]
+    unlogged = events[-1]["data"]["reason"] in ("max_steps", "deadline")
+    assert len(steps) - unlogged == len(calls)
