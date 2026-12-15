@@ -47,6 +47,7 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 | Email (fund_update) | AgentMail, `agentmail` SDK | one slot inbox per server; Mail.app reads it over IMAP | `mail.py` (not built) |
 | Install | Homebrew, uv | `install.sh`: `uv tool install git+https://github.com/JoshZastrow/backofficemac` | `install.sh` |
 | Docs site | Mintlify | `docs/docs.json`, monorepo path `/docs` | `docs/` |
+| MCP for coding agents | FastMCP stdio server (`bom mcp`); Claude Desktop extension as an MCPB bundle (to build) | `start_task` + the environment's own tools, each run through `MacEnv.step_async` | `mcp_server.py` |
 | Repo self-grading (not the environment) | Anthropic API, `claude-opus-5-5` | `anthropic` SDK, a dev dependency | `rubrics/judge.py` |
 
 ## Repo layout
@@ -63,7 +64,8 @@ src/backofficemac/
   grading.py   Check, Grade, Baseline, Submission, judge(), score(), label(), norm_*(), by_key()
   env.py       MacEnv(MCPEnvironment) + setup() / act() / collect()
   server.py    app = create_app(MacEnv, CallToolAction, CallToolObservation, env_name="backofficemac")
-  cli.py       bom make | episode | serve | cleanup | install | evaluate self   (thin dispatch only)
+  cli.py       bom make | episode | serve | mcp | prune | install | evaluate self   (thin dispatch only)
+  mcp_server.py  `bom mcp`: the environment as a local MCP server for agents; a client of MacEnv, outside the 800-line core
   rubrics/     the repo's own LLM-judge grader for `bom evaluate self`; not part of the environment (a test keeps it out)
   tasks/__init__.py  TASKS = {"invoice": invoice, "fund_update": fund_update}
   tasks/invoice.py · tasks/fund_update.py   (module docstring = integration manifest, A4)
@@ -196,6 +198,13 @@ def finish(reason):
 | 4 Integration | merge, then a real VM | `bom episode invoice 0 --policy oracle` → 1.0; `--policy noop` → 0.0 |
 | 5 Harness + rollouts | `examples/claude_harness.py`, `results/`, `analysis.md` with ended reason × label × failed checks (A5) | 3 invoice runs + 1 fund_update run |
 | 6 Docs | `README` onboarding, `writeup.md` | a non-author follows the README |
+| 7 Agents over MCP | `bom mcp` (built), `bom prune` (built), a Claude Desktop extension, the manual's "Connect your agent" page for Claude Desktop, Claude Code, Codex and opencode | see the WP-7 checks below |
+
+**WP-7 checks.** Run each on the real golden VM, task `invoice`, seed 0.
+1. **Claude Code, tools only:** `claude -p "Start the invoice task, seed 0, do it, then submit." --mcp-config <bom mcp> --strict-mcp-config --tools "" --allowedTools mcp__backofficemac`. Pass: the reply describes the real Numbers ledger from the screenshot, and its reward equals `reward.json` in `~/BackOfficeMac/runs/<episode>/`. `--tools ""` removes the shell, so the answer key is out of reach.
+2. **Claude Desktop extension:** double-click `backofficemac.mcpb`, then Install. Pass: Settings → Extensions lists Back Office Mac as enabled; in a new chat, "Start the invoice task with seed 0" shows the ledger screenshot within the client's time limit, "submit" returns a reward equal to `reward.json`, and `~/Library/Logs/Claude/` has no errors for the server. Quitting Claude Desktop mid-task leaves the Episode `masked` and no `bom-*` episode VM in `lume ls`.
+3. **opencode (and the Tinker harness on top of it):** add `"mcp": {"backofficemac": {"type": "local", "command": ["bom", "mcp"]}}` to `opencode.json`. Pass: the same as check 1.
+4. **`bom prune`:** with a leftover episode VM, `bom prune` deletes it and keeps `bom-base` and `bom-golden`; `bom prune --all` asks first, then deletes all three.
 
 ## Spike risks (WP-3, recorded in `docs/design/spike.md`)
 
