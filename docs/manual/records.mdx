@@ -1,0 +1,78 @@
+---
+title: "Episode records"
+description: "What each task run leaves on disk, and how to read its score."
+---
+
+Each run of a task is an **episode**, and each episode is a folder in `~/BackOfficeMac/runs/<episode>/`. The episode ID is `<task>-<seed>-<8 hex characters>`, for example `invoice-0-d863ef6e`. Its VM is called `bom-<episode>` and is deleted when the episode ends.
+
+```
+invoice-0-d863ef6e/
+  instance/        the generated task: instruction.md, guest/ (the files copied into the VM),
+                   answer.json (the answer key, never copied into the VM), meta.json
+  events.jsonl     what happened, one event per line
+  shots/0001.png   the first screenshot, then one after each action
+  out.csv          the graded table, exported from the VM at the end
+  reward.json      the score
+```
+
+`bom episode --policy oracle` also leaves `oracle.csv`, the correct table it filled in.
+
+## events.jsonl
+
+Every line has `schema` (`bom.event/1`), `seq` (0, 1, 2, ...), `at` (Unix time in seconds), `kind` and `data`.
+
+| `kind` | `data` |
+| --- | --- |
+| `episode_started` | `task`, `seed`, `digest`, `vm`, `deadline` (Unix time), `max_steps` |
+| `tool_call` | `name`, `args`: every action the agent sent, `submit` included |
+| `tool_result` | `ok`; `shot`, the screenshot's path; `error` when the action failed |
+| `ended` | `reason`: `submitted`, `max_steps`, `deadline`, `sandbox_lost` or `masked` |
+
+`ended` is always the last line. `submit` gets no `tool_result`: `ended` follows it. When a limit is reached, the next action is not run or logged, and the episode is graded as it stands. If the start fails, the log can hold only `ended` with `masked`. The `digest` identifies the generated task: the same task and seed give the same digest.
+
+```json
+{"schema": "bom.event/1", "seq": 0, "at": 1797324002.21, "kind": "episode_started", "data": {"task": "invoice", "seed": 0, "digest": "7ab8c93d...", "vm": "bom-invoice-0-d863ef6e", "deadline": 1797325202.21, "max_steps": 100}}
+{"schema": "bom.event/1", "seq": 1, "at": 1797324009.84, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [512, 384]}}}
+{"schema": "bom.event/1", "seq": 2, "at": 1797324010.67, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0002.png"}}
+{"schema": "bom.event/1", "seq": 3, "at": 1797324011.02, "kind": "tool_call", "data": {"name": "submit", "args": {}}}
+{"schema": "bom.event/1", "seq": 4, "at": 1797324032.55, "kind": "ended", "data": {"reason": "submitted"}}
+```
+
+## reward.json
+
+A graded episode has `reward` (0 to 1), `label`, `checks` (each with `name`, `ok` and `detail`) and `digest`.
+
+| `label` | Meaning |
+| --- | --- |
+| `success` | reward 1.0 |
+| `partial` | reward between 0 and 1 |
+| `fail` | reward 0, including an output table that could not be read |
+| `tampered` | reward 0: the agent changed a file it must not change, such as an invoice PDF |
+| `sandbox_lost` | reward 0: the VM stopped answering after the agent acted |
+
+For `invoice` there is one check per error in the ledger (`fix <kind> <invoice #>`), and a failed `keep <invoice #>` check for each correct row the agent broke. The reward is (errors fixed − rows broken) ÷ errors, kept between 0 and 1.
+
+```json
+{
+  "reward": 0.6666666666666666,
+  "label": "partial",
+  "checks": [
+    {"name": "fix vendor INV-1663", "ok": true, "detail": ""},
+    {"name": "fix amount INV-9376", "ok": true, "detail": ""},
+    {"name": "fix orphan INV-3281", "ok": false, "detail": ""}
+  ],
+  "digest": "7ab8c93d..."
+}
+```
+
+A masked episode has no reward, only the reason:
+
+```json
+{"masked": "the MCP client disconnected", "digest": "7ab8c93d..."}
+```
+
+## Masked is not 0
+
+A 0 means the agent tried and got it wrong. **Masked** means the episode does not count, because something failed that the agent could not cause: the VM did not start, the host failed, the agent's client disconnected, or a new task started before this one ended. Leave masked episodes out of training and out of averages, and run the task again. Over OpenEnv and MCP, the call fails with an error instead of returning a reward.
+
+A failure inside the VM after the agent has acted is never masked. It scores 0 (`sandbox_lost`, or `fail` if the table is unreadable), so a policy cannot escape a bad score by crashing the VM. If many episodes end masked, the problem is on the Mac, not the agent: see [If something goes wrong](/manual/index#if-something-goes-wrong).

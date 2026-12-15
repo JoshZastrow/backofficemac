@@ -17,6 +17,19 @@ curl -fsSL https://backofficemac.mintlify.site/install | sh
 
 This installs the `bom` command, then runs `bom install`, which sets up the macOS VM and Numbers. The guide is at https://backofficemac.mintlify.site/manual/index.
 
+## Use
+
+```bash
+bom install                           # set up, or finish a stopped install
+bom episode invoice 0 --policy oracle # one task with the right answer: reward 1.0
+bom serve                             # OpenEnv server for a training harness
+bom mcp                               # MCP server for Claude Code, Codex, opencode, Claude Desktop
+bom prune                             # delete leftover episode VMs
+```
+
+- [Connect your agent](docs/manual/connect.mdx): OpenEnv and MCP setup.
+- [Episode records](docs/manual/records.mdx): the run folder, `events.jsonl`, `reward.json`, masked vs 0.
+
 ## Develop
 
 ```bash
