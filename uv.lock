@@ -132,10 +132,10 @@ name = "backofficemac"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "cua" },
     { name = "fpdf2" },
     { name = "httpx" },
     { name = "openenv" },
-    { name = "websockets" },
 ]
 
 [package.dev-dependencies]
@@ -146,10 +146,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cua", specifier = ">=0.31.22,<0.32" },
     { name = "fpdf2", specifier = ">=2.8" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "openenv", specifier = ">=1.0.0" },
-    { name = "websockets", specifier = ">=15" },
 ]
 
 [package.metadata.requires-dev]
@@ -417,6 +417,30 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/e3/73/6503028a2105194d139a463e6b9c5586ace65ba6fb8120852e444a1a1c15/cryptography-51.0.1-pp312-pypy312_pp80-manylinux_2_34_aarch64.whl", hash = "sha256:113c0b44fd338759c34f3abeb13e702f1eafba3208ab17657a837871ce6be955", size = 4841127, upload-time = "2026-12-04T04:10:33.062Z" },
     { url = "https://files.pythonhosted.org/packages/76/4c/828e5e5b73593ed694896aaaa5ee532883529090932f6e1704169b56da0b/cryptography-51.0.1-pp312-pypy312_pp80-manylinux_2_34_x86_64.whl", hash = "sha256:1f4ade0139eedcecb3777744c75b200b1886ca5d039f817030f5b6f49fdc40b8", size = 4878349, upload-time = "2026-12-04T04:10:34.726Z" },
     { url = "https://files.pythonhosted.org/packages/e5/b7/c528a77e13748c9cca7c23a270e5bd7400ef3697cf0951b768ffab254d3a/cryptography-51.0.1-pp312-pypy312_pp80-win_amd64.whl", hash = "sha256:8d0835ab911560fe3f05a7788962702100bdc7a0673448f9079fe1daf5218a80", size = 3930455, upload-time = "2026-12-04T04:10:36.457Z" },
+]
+
+[[package]]
+name = "cua"
+version = "0.31.22"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cua-cli" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8f/f8/3b2877bad5b8d7bb8642b350b8294099609b6150a85e1f248200e67f9cc1/cua-0.31.22-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:5875b2c01d2f078db9b2a45dc3ec4bf2b43ee5bc3c99d63731b8bb7a0a4533fd", size = 56771974, upload-time = "2026-12-14T15:11:56.845Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/1d/be4c6b2ef857769dc361f1f320d00b22a53cbd8379f650194485f5895233/cua-0.31.22-py3-none-macosx_11_0_arm64.whl", hash = "sha256:3ca01b0d74dd091eabab8d11814e502219cea667baf5b659fd8aff7dc009a2a1", size = 51883604, upload-time = "2026-12-14T15:11:52.796Z" },
+    { url = "https://files.pythonhosted.org/packages/4f/ef/dabc31f93b1e73658ce30dc64459c072195b0b6976e06260f6d95667d7e6/cua-0.31.22-py3-none-manylinux_2_31_aarch64.whl", hash = "sha256:8b7f0d2138a907eee52deb0312890167f7df3f9b879691ebdbe756ae5798d700", size = 54312921, upload-time = "2026-12-14T15:12:04.613Z" },
+    { url = "https://files.pythonhosted.org/packages/b2/5c/ccb234ba8d04be92ed2dc9d88ce308030069120dbe58505412d0a03ef158/cua-0.31.22-py3-none-manylinux_2_31_x86_64.whl", hash = "sha256:5489ed194872f4551145e511c2dfae935e16304a9ad4918ceaefae48bb59d798", size = 58837129, upload-time = "2026-12-14T15:12:00.934Z" },
+    { url = "https://files.pythonhosted.org/packages/30/a3/bbeb5611ed35cb651b7b428c2fd9a9fbcafbc85c8a4053401466c19dffe0/cua-0.31.22-py3-none-win_amd64.whl", hash = "sha256:c55ce1df055cbdaf2ba3d3ebbf3d694301c27770456c2e7e462369c7fc74b2cd", size = 59027509, upload-time = "2026-12-14T15:12:09.103Z" },
+    { url = "https://files.pythonhosted.org/packages/23/9e/8bf12247b7c8ff91519230a8daad83993660b4f8bbb896a963f064753c44/cua-0.31.22-py3-none-win_arm64.whl", hash = "sha256:27bcef85dd548bb2b438acdbbb93cea1c49d781fd89508ca86494793db2b517e", size = 54674998, upload-time = "2026-12-14T15:12:13.384Z" },
+]
+
+[[package]]
+name = "cua-cli"
+version = "0.31.22"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/22/5c/a98a0eab37acc19106c8b56f30b265832efe439258c901d6ceea12b01d31/cua_cli-0.31.22-py3-none-any.whl", hash = "sha256:27ea8a98ae0c89dab820d4584debc9fe85b02f809f15d783e84a0f689424b326", size = 6554, upload-time = "2026-12-14T15:11:50.241Z" },
 ]
 
 [[package]]

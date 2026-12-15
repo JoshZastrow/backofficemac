@@ -12,7 +12,7 @@ def importers(module: str) -> set[str]:
 
 
 def test_only_sandbox_talks_to_the_vm():
-    assert importers("websockets") <= {"sandbox.py"}
+    assert importers("cua") <= {"sandbox.py"}
 
 
 def test_only_mail_imports_agentmail():

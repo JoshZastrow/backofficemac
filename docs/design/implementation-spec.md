@@ -4,6 +4,8 @@ v2 applies the TaskMaster review: R1–R3, C1–C5 and A1–A5. Each change is t
 
 v3 (2026-12-14) matches the names in the code: `sandbox.py` drives the VM over Lume's HTTP API and the CUA computer-server inside it (see Providers), `bom install` replaces `bom image` and `bom doctor`, the base image is macOS 26, and screenshots are 1024x768 as measured. It also records the repo's own rubric grader (`bom evaluate self`), which is not part of the environment.
 
+v4 (2026-12-15) follows the macOS 26 image's guest service. That image ships cua-spacesd (gRPC on port 3211, through the `cua` Python SDK) in place of the computer-server (WebSocket on port 8000), which only the macOS 15 image has. `sandbox.py` changes transport and keeps C4 as it was: the same operations, the same signatures, positive `dy` still scrolls down, and `dx` now scrolls sideways too. cua-spacesd accepts no call from outside the VM without a bearer token, so `provision` gives each VM a fresh one at boot (see Providers). Measured on a macOS 26.5.2 VM: screenshots are 1024x768 PNG at scale 1.0, upload paths are relative to the guest home with parents created, and the key names `pageup`/`pagedown` are `page_up`/`page_down`. VM tests that need a real VM are opt-in: `uv run pytest -m vm`.
+
 ## Context
 
 `docs/design/trd.md` and `docs/design/spec_0_0_1.md` settle *what* the take-home builds: a macOS computer-use RL environment with two Numbers tasks, graders with partial credit that catch reward hacking, and one demonstrated rollout. This spec is the smallest build that proves the MVP end to end: **a customer's harness calls `reset → step… → submit` over OpenEnv and gets a trustworthy reward from a real macOS VM.** It fixes the interfaces first, so a team of agents can build in parallel.
@@ -17,7 +19,7 @@ v3 (2026-12-14) matches the names in the code: `sandbox.py` drives the VM over L
 5. **Two planes, never crossed.** The agent plane is screenshots and input. The control plane is shell and file copy, used only by setup and collect. Answer keys never enter the VM.
 6. **Mask only what the agent cannot cause.** A failure on the host, or one before the agent's first action, is masked. Anything that depends on guest state after the agent acted scores 0 (C1).
 7. **Cattle.** A VM is never repaired or replaced mid-episode: losing it ends the Episode (R2). A sweep removes leftovers (A1).
-8. **Offload, don't build.** Lume runs VMs, the CUA computer-server drives them, OpenEnv the protocol, FastMCP the tool schemas, AgentMail the email, Numbers the app. Providers are named here and in code, never in anything a customer reads (README, manual, CLI output).
+8. **Offload, don't build.** Lume runs VMs, cua-spacesd in the guest drives them, OpenEnv the protocol, FastMCP the tool schemas, AgentMail the email, Numbers the app. Providers are named here and in code, never in anything a customer reads (README, manual, CLI output).
 9. **Small.** Core package ≤ 800 lines, not counting `tasks/`, enforced by a test (A3). Stdlib first.
 
 ## Architecture
@@ -27,7 +29,7 @@ customer harness ──OpenEnv WS──▶ server.py ─▶ MacEnv (env.py)    t
    (examples/claude_harness.py)                 ├─ tasks/<t>.py   make() · grade()          pure
                                                 ├─ grading.py     judge() · score helpers   pure
                                                 ├─ episode.py     Episode log · state()     pure fold + append
-                                                ├─ sandbox.py  ── Sandbox HTTP (Lume) ──▶ VM "bom-<episode>" (clone of golden, CUA computer-server inside)
+                                                ├─ sandbox.py  ── Lume HTTP + cua-spacesd gRPC ──▶ VM "bom-<episode>" (clone of golden, cua-spacesd inside)
                                                 ├─ numbers.py     seed_table / export_table (AppleScript)
                                                 └─ mail.py     ── AgentMail ──▶ slot inbox ◀─IMAP─ Mail.app
 ```
@@ -38,9 +40,9 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 
 | Part | Provider | Interface we use | Where |
 |---|---|---|---|
-| Sandbox (VM lifecycle) | Cua Lume, Homebrew formula `lume`, run as a login service (`brew services start lume`) | HTTP `localhost:7777/lume`: `GET /vms`, `POST /vms/clone`, `POST /vms/{name}/run`, `POST /vms/{name}/stop`, `DELETE /vms/{name}`; `lume pull` for the base image | `sandbox.py`, `cli.py install` |
+| Sandbox (VM lifecycle) | Cua Lume, Homebrew formula `lume`, run as a login service (`brew services start lume`) | HTTP `localhost:7777/lume`: `GET /vms`, `POST /vms/clone`, `POST /vms/{name}/run` (with `sharedDirectories` for the token), `POST /vms/{name}/stop`, `DELETE /vms/{name}`; `lume pull` for the base image | `sandbox.py`, `cli.py install` |
 | Base image | trycua `ghcr.io/trycua/macos:26`. It ships user `lume`, password `lume`; the golden build replaces that account with `backofficemac` / `backofficemac` (auto-login and the CUA service move with it), so customers never see a vendor name | `lume pull macos:26 bom-base`, about 24 GB | `cli.py install` |
-| CUA service (guest input and shell) | trycua computer-server, baked into the base image | WebSocket `ws://<vm-ip>:8000/ws`, JSON `{command, params}` | `sandbox.py` |
+| CUA service (guest input, shell and files) | trycua cua-spacesd 0.7, baked into the macOS 26 image and started at login by `/opt/cua/bin/start-spacesd.sh` | gRPC `<vm-ip>:3211` (`cua.env.v1`) through the `cua` SDK's `spacesd` client: `screenshot`, `click` / `double_click` / `right_click`, `drag`, `move_to` + `scroll`, `type_text`, `press` / `hotkey`, `sh`, `upload` / `download`. Bearer token per VM: `provision` writes a random token to a private host temp dir, shares it read-only into the guest as `setup/env-token`, and the start script installs it at boot, ahead of any token the golden image kept. The host deletes the file once connected and keeps the token only in memory | `sandbox.py` |
 | Spreadsheet app | Apple Numbers from the App Store, installed by hand into the golden VM | AppleScript via `osascript` in the guest | `numbers.py` |
 | Environment protocol | OpenEnv 1.x (`MCPEnvironment`, `create_app`) | WebSocket `reset` / `step`, served on `127.0.0.1:8000` | `env.py`, `server.py` |
 | Tool schemas | FastMCP (through OpenEnv) | `@mcp.tool` functions on `MacEnv` | `env.py` |
@@ -57,7 +59,7 @@ CLAUDE.md                 design rules + glossary
 install.sh                one-line installer: Homebrew, uv, `uv tool install` from GitHub, then `bom install`
 src/backofficemac/
   environment.toml  [sandbox] golden, cpu, memory · [episode] max_steps, deadline_s · [mail] inbox   (R3: no seeds here; ./environment.toml overrides)
-  sandbox.py   MacSandbox, provision(), sweep(), vms(), up()     (the only module that talks to Lume or the CUA computer-server)
+  sandbox.py   MacSandbox, provision(), sweep(), vms(), up()     (the only module that talks to Lume or cua-spacesd)
   numbers.py   seed_table(sb, csv_remote, dst) · export_table(sb, src, csv_remote)
   mail.py      seed(inbox, emails)
   episode.py   Episode(dir): event(kind, **data) · events() · shot(png) · reward(obj); state(events) -> State
@@ -117,7 +119,7 @@ def judge(task, instance: Path, base: Baseline, sub: Submission) -> Grade:
 
 **C4. Sandbox** (`sandbox.py`, async):
 ```python
-async def provision(golden: str, name: str, display=False) -> MacSandbox   # clone stopped golden → run → connect
+async def provision(golden: str, name: str, display=False) -> MacSandbox   # clone stopped golden → run with a fresh token → connect
 async def sweep(keep: Callable[[str], bool]) -> list[str]   # delete bom-* VMs where keep(name) is False (A1)
 class MacSandbox:  name: str
     async def screenshot(self) -> bytes                     # PNG at the guest's screen size: 1024x768 measured (spike)
@@ -208,16 +210,16 @@ def finish(reason):
 
 ## Spike risks (WP-3, recorded in `docs/design/spike.md`)
 
-1. The path from golden to episode VM. Answered in `sandbox.py`: Lume HTTP clone + run, then the CUA computer-server WebSocket.
+1. The path from golden to episode VM. Answered in `sandbox.py`: Lume HTTP clone + run with the token share, then cua-spacesd over gRPC (v4).
 2. Numbers launches after signing out of the App Store. The App Store's Numbers needs macOS 26, so the base image is `ghcr.io/trycua/macos:26`.
 3. AppleScript CSV↔Numbers works via `shell.run` (Automation permission).
 4. AgentMail: clearing an inbox, sender display names, and how quickly Mail picks messages up.
-5. Screenshot size. Measured 1024x768 on the macOS 15 image, with no Retina scaling; measure again on macOS 26.
+5. Screenshot size. Measured 1024x768 with no Retina scaling on the macOS 15 image, and again on macOS 26.5.2 (scale 1.0).
 6. Fork+boot time, and whether a stopped VM frees its slot.
 
 ## Verification
 
-1. `uv run pytest`: everything green with no VM.
+1. `uv run pytest`: everything green with no VM. `uv run pytest -m vm` boots clones of `bom-base` and checks every C4 operation against a real guest.
 2. `uv run bom install`: Lume answers, the base and golden VMs exist, and a Numbers round trip passes. Fork+boot time comes from the first episode's `events.jsonl`.
 3. `bom episode invoice 0 --policy oracle` → 1.0; `--policy noop` → 0.0; the episode folder is complete.
 4. `bom serve` + `examples/claude_harness.py`: a real rollout with a reward that matches its transcript.
