@@ -8,6 +8,8 @@ v4 (2026-12-15) follows the macOS 26 image's guest service. That image ships cua
 
 v5 (2026-12-15) changes how Numbers reaches the golden VM. Apple doesn't allow App Store sign-in inside a macOS VM on Apple Silicon, so nobody can install Numbers there. `bom install` now copies the Numbers installed on the host into the golden VM through a second read-only shared folder, as one archive, because the shared folder garbles the symlinks inside app frameworks. `provision` takes an optional `share` folder for this. A copied Numbers 16.0 opens in a macOS 26.5 VM without an App Store sign-in (measured). The person building the golden VM clicks Allow on the screen-access prompt and Continue on Numbers' welcome screen.
 
+v6 (2026-12-15) drops `examples/claude_harness.py`: the rollout is headless Claude Code through `bom mcp` with its shell off (WP-7 check 1), which exercises the same `reset`/`step` path an OpenEnv harness uses. The golden VM keeps the image's `lume` account for the take-home; the `backofficemac` account switch is later work.
+
 ## Context
 
 `docs/design/trd.md` and `docs/design/spec_0_0_1.md` settle *what* the take-home builds: a macOS computer-use RL environment with two Numbers tasks, graders with partial credit that catch reward hacking, and one demonstrated rollout. This spec is the smallest build that proves the MVP end to end: **a customer's harness calls `reset → step… → submit` over OpenEnv and gets a trustworthy reward from a real macOS VM.** It fixes the interfaces first, so a team of agents can build in parallel.
@@ -28,7 +30,7 @@ v5 (2026-12-15) changes how Numbers reaches the golden VM. Apple doesn't allow A
 
 ```
 customer harness ──OpenEnv WS──▶ server.py ─▶ MacEnv (env.py)    thin shell: reset / step / finish
-   (examples/claude_harness.py)                 ├─ tasks/<t>.py   make() · grade()          pure
+   (or a coding agent via bom mcp)              ├─ tasks/<t>.py   make() · grade()          pure
                                                 ├─ grading.py     judge() · score helpers   pure
                                                 ├─ episode.py     Episode log · state()     pure fold + append
                                                 ├─ sandbox.py  ── Lume HTTP + cua-spacesd gRPC ──▶ VM "bom-<episode>" (clone of golden, cua-spacesd inside)
@@ -75,7 +77,6 @@ src/backofficemac/
   tasks/invoice.py · tasks/fund_update.py   (module docstring = integration manifest, A4)
 tests/  test_graders.py · test_judge.py · test_contract.py · test_episode.py · test_env.py · test_boundaries.py · test_rubrics.py
 rubrics/  self.example.md (template, committed) · self.md and self.grades.jsonl (private, gitignored)
-examples/claude_harness.py
 results/  committed demo episodes + analysis.md (A5)
 docs/  docs.json + manual/ (customer site) · design/ (trd.md · implementation-spec.md · spike.md · writeup.md)
 ```
@@ -200,7 +201,7 @@ def finish(reason):
 | 2 Env + episode + CLI | `episode.py`, `env.py`, `server.py`, `cli.py`, `test_episode`, `test_env`, `test_boundaries` | `pytest` green |
 | 3 Sandbox spike (lead + human) | Lume install, golden image (Apple ID step), `sandbox.py`, `numbers.py`, `mail.py`, `bom install`, `docs/design/spike.md` | `bom install` prints "ready": Lume answers, the golden VM exists, and its Numbers round trip passes |
 | 4 Integration | merge, then a real VM | `bom episode invoice 0 --policy oracle` → 1.0; `--policy noop` → 0.0 |
-| 5 Harness + rollouts | `examples/claude_harness.py`, `results/`, `analysis.md` with ended reason × label × failed checks (A5) | 3 invoice runs + 1 fund_update run |
+| 5 Rollouts | `results/`, `analysis.md` with ended reason × label × failed checks (A5); the agent is headless Claude Code through `bom mcp` (WP-7 check 1), so there is no separate harness | 3 invoice runs + 1 fund_update run |
 | 6 Docs | `README` onboarding, `writeup.md` | a non-author follows the README |
 | 7 Agents over MCP | `bom mcp` (built), `bom prune` (built), a Claude Desktop extension, the manual's "Connect your agent" page for Claude Desktop, Claude Code, Codex and opencode | see the WP-7 checks below |
 
@@ -224,4 +225,4 @@ def finish(reason):
 1. `uv run pytest`: everything green with no VM. `uv run pytest -m vm` boots clones of `bom-base` and checks every C4 operation against a real guest.
 2. `uv run bom install`: Lume answers, the base and golden VMs exist, and a Numbers round trip passes. Fork+boot time comes from the first episode's `events.jsonl`.
 3. `bom episode invoice 0 --policy oracle` → 1.0; `--policy noop` → 0.0; the episode folder is complete.
-4. `bom serve` + `examples/claude_harness.py`: a real rollout with a reward that matches its transcript.
+4. WP-7 check 1: headless Claude Code with no shell drives `bom mcp`; each rollout's reward matches its transcript and `reward.json`.
