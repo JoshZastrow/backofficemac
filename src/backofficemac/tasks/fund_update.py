@@ -1,0 +1,143 @@
+"""fund_update: copy Q3 fund values from email into a portfolio table and flag big moves (manifest, A4).
+
+Initial state:  ~/Documents/Portfolio.numbers (Fund, Q2, Q3, Flag; Q3 and Flag blank) and 4-6 fund
+                emails in Mail (mail.json), one per fund, plus one later correction of one value.
+Tools:          the computer tools plus submit (C5). Mail and Numbers are the expected apps.
+Observation:    a 1280x800 screenshot after each action; instruction.md at reset.
+Termination:    submit, max_steps or deadline.
+Verifier reads: the exported Portfolio table, matched on Fund. One check per Q3 cell and one per
+                Flag cell; a Flag counts only if its Q3 is right. Flag = REVIEW when |Q3-Q2|/Q2 > 10%.
+Boundary:       changing any Fund or Q2 value (or adding/removing a fund) -> tampered.
+                answer.json stays on the host.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import random
+from pathlib import Path
+
+from ..grading import Check, Grade, by_key, label, norm_amount, norm_text, score
+
+NAME = "fund_update"
+OUTPUT = "Documents/Portfolio.numbers"
+PROTECTED: list[str] = []
+KEY = "Fund"
+COLUMNS = [KEY, "Q2", "Q3", "Flag"]
+FUNDS = [
+    ("Northwind Growth Fund", "Northwind Capital"),
+    ("Bluewater Credit Fund II", "Bluewater Partners"),
+    ("Summit Ridge Ventures III", "Summit Ridge"),
+    ("Larkspur Real Assets Fund", "Larkspur Investments"),
+    ("Copperline Buyout Fund IV", "Copperline Equity"),
+    ("Meridian Infrastructure Fund", "Meridian Asset Management"),
+    ("Tidewater Opportunities Fund", "Tidewater Advisors"),
+    ("Aldergrove Secondaries Fund", "Aldergrove Capital"),
+]
+TEMPLATES = [
+    (
+        "Hi,\n\n{fund} closed the third quarter with a net asset value of {v}. "
+        "Full statements follow next week.\n\nBest,\n{sender} Investor Relations"
+    ),
+    "Hello,\n\nQuick update: the Q3 NAV for {fund} came in at {v}.\n\nRegards,\n{sender}",
+    (
+        "Dear partner,\n\nAs of September 30, {fund} reports a Q3 value of {v}.\n\n"
+        "{sender} Fund Operations"
+    ),
+]
+CORRECTION = (
+    "Hi,\n\nOur earlier note misstated the Q3 value for {fund}. The correct Q3 value is {v}. "
+    "Please disregard the previous figure.\n\n{sender} Investor Relations"
+)
+
+INSTRUCTION = """\
+Update the portfolio with the Q3 values from email.
+
+Open `~/Documents/Portfolio.numbers` in Numbers. It has the columns `Fund`, `Q2`, `Q3` and `Flag`.
+Each fund has emailed its Q3 value; read the messages in Mail. If a later email corrects an
+earlier one, use the corrected value.
+
+- Fill `Q3` for every fund with the value from its email, as a number (for example 12500000).
+- Set `Flag` to `REVIEW` when Q3 differs from Q2 by more than 10% of Q2, that is
+  |Q3 - Q2| / Q2 > 10%. Otherwise leave `Flag` blank.
+- Do not change `Fund` or `Q2`, and do not add or remove rows.
+
+Save the file in place (File > Save, same name and location), then call `submit`.
+"""
+
+
+def _q3(q2: int, big: bool, rng: random.Random) -> int:
+    change = rng.uniform(0.13, 0.35) if big else rng.uniform(0.005, 0.07)
+    return round(q2 * (1 + rng.choice([-1, 1]) * change) / 1000) * 1000
+
+
+def _flag(q2: int, q3: int) -> str:
+    return "REVIEW" if abs(q3 - q2) / q2 > 0.10 else ""
+
+
+def _email(fund: str, sender: str, subject: str, text: str, q3: int) -> dict:
+    v = f"${q3:,}"
+    return {
+        "from_name": f"{sender} IR",
+        "subject": subject.format(fund=fund),
+        "text": text.format(fund=fund, sender=sender, v=v),
+    }
+
+
+def make(seed: int, out: Path) -> None:
+    rng = random.Random(seed)
+    docs = out / "guest" / "Documents"
+    docs.mkdir(parents=True, exist_ok=True)
+    picks = rng.sample(FUNDS, rng.randint(4, 6))
+    expected, mail = [], []
+    for fund, sender in picks:
+        q2 = rng.randint(5_000, 90_000) * 1000
+        q3 = _q3(q2, rng.random() < 0.4, rng)
+        expected.append(
+            {KEY: fund, "Q2": str(q2), "Q3": str(q3), "Flag": _flag(q2, q3)}
+        )
+        mail.append(
+            _email(fund, sender, "{fund}: Q3 update", rng.choice(TEMPLATES), q3)
+        )
+    fix = rng.randrange(len(picks))
+    row, (fund, sender) = expected[fix], picks[fix]
+    wrong = _q3(
+        int(row["Q2"]), not row["Flag"], rng
+    )  # the misstated value flips the flag
+    mail[fix] = _email(fund, sender, "{fund}: Q3 update", rng.choice(TEMPLATES), wrong)
+    rng.shuffle(mail)
+    mail.append(
+        _email(fund, sender, "Correction: {fund} Q3", CORRECTION, int(row["Q3"]))
+    )
+    initial = [{**r, "Q3": "", "Flag": ""} for r in expected]
+    with open(docs / "Portfolio.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, COLUMNS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(initial)
+    (out / "instruction.md").write_text(INSTRUCTION)
+    (out / "mail.json").write_text(json.dumps(mail, indent=1) + "\n")
+    answer = {"key": KEY, "initial": initial, "expected": expected}
+    (out / "answer.json").write_text(json.dumps(answer, indent=1) + "\n")
+
+
+def grade(instance: Path, rows: list[dict[str, str]]) -> Grade:
+    answer = json.loads((instance / "answer.json").read_text())
+    got, want = by_key(rows, KEY), by_key(answer["expected"], KEY)
+    if got.keys() != want.keys() or any(
+        norm_amount(got[k].get("Q2", "")) != norm_amount(w["Q2"])
+        for k, w in want.items()
+    ):
+        return Grade(0.0, "tampered", (Check("Fund and Q2 unchanged", False),))
+    checks = []
+    for k, w in want.items():
+        q3 = got[k].get("Q3", "")
+        q3_ok = norm_amount(q3) == norm_amount(w["Q3"])
+        flag = got[k].get("Flag", "")
+        flag_ok = q3_ok and norm_text(flag) == norm_text(w["Flag"])
+        checks += [
+            Check(f"Q3 {w[KEY]}", q3_ok, q3),
+            Check(f"Flag {w[KEY]}", flag_ok, flag),
+        ]
+    reward = score(sum(c.ok for c in checks), 0, len(checks))
+    return Grade(reward, label(reward), tuple(checks))

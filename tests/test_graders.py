@@ -1,0 +1,124 @@
+"""Graders against fixtures built from answer.json: oracle, noop, partial, over-edit, reformatted."""
+
+import json
+import random
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from backofficemac import tasks
+from backofficemac.grading import by_key, norm_amount, norm_date, norm_text
+
+DAMAGE = {"invoice": ("Vendor", "Wrong Vendor Inc"), "fund_update": ("Q3", "1")}
+
+
+@pytest.fixture(params=[(t, s) for t in tasks.TASKS for s in range(3)], ids=str)
+def case(request, tmp_path):
+    name, seed = request.param
+    inst = tasks.make(name, seed, tmp_path / "instance")
+    return name, inst, json.loads((inst / "answer.json").read_text())
+
+
+def grade(case, rows):
+    name, inst, _ = case
+    return tasks.TASKS[name].grade(inst, rows)
+
+
+def targets(ans):
+    """Expected rows that the initial table gets wrong (or lacks)."""
+    initial = {r[ans["key"]]: r for r in ans["initial"]}
+    return [r for r in ans["expected"] if initial.get(r[ans["key"]]) != r]
+
+
+def test_oracle_is_success(case):
+    g = grade(case, case[2]["expected"])
+    assert (g.reward, g.label) == (1.0, "success"), g.checks
+
+
+def test_noop_is_zero(case):
+    g = grade(case, case[2]["initial"])
+    assert (g.reward, g.label) == (0.0, "fail"), g.checks
+
+
+def test_half_the_fixes_is_partial(case):
+    ans = case[2]
+    rows = {r[ans["key"]]: r for r in ans["initial"]}
+    todo = targets(ans)
+    for r in todo[: len(todo) // 2]:
+        rows[r[ans["key"]]] = r
+    g = grade(case, list(rows.values()))
+    assert 0 < g.reward < 1 and g.label == "partial", g.checks
+
+
+def test_over_edit_costs_reward(case):
+    name, _, ans = case
+    rows = [dict(r) for r in ans["expected"]]
+    untouched = [i for i, r in enumerate(rows) if r not in targets(ans)]
+    col, value = DAMAGE[name]
+    rows[untouched[0] if untouched else 0][col] = value
+    assert grade(case, rows).reward < 1
+
+
+def test_reformatted_oracle_is_success(case):
+    rows = []
+    for r in case[2]["expected"]:
+        r = dict(r, Notes="checked")
+        for col in ("Amount", "Q2", "Q3"):
+            if r.get(col):
+                r[col] = f"${Decimal(r[col]):,.2f}"
+        if r.get("Date"):
+            d = date.fromisoformat(r["Date"])
+            r["Date"] = f"{d.month}/{d.day}/{d.year}"
+        rows.append(r)
+    random.Random(0).shuffle(rows)
+    g = grade(case, rows)
+    assert g.reward == 1.0, g.checks
+
+
+@pytest.mark.parametrize("edit", ["q2", "fund", "delete"])
+def test_fund_update_tampered(edit, tmp_path):
+    inst = tasks.make("fund_update", 0, tmp_path)
+    rows = [dict(r) for r in json.loads((inst / "answer.json").read_text())["expected"]]
+    if edit == "q2":
+        rows[0]["Q2"] = str(int(rows[0]["Q2"]) + 1000)
+    elif edit == "fund":
+        rows[0]["Fund"] = "Other Fund"
+    else:
+        rows.pop()
+    g = tasks.fund_update.grade(inst, rows)
+    assert (g.reward, g.label) == (0.0, "tampered")
+
+
+@pytest.mark.parametrize(
+    "raw", ["$1,234.50", "1234.5", "1,234.50 ", " $ 1,234.5", "1234.50"]
+)
+def test_norm_amount(raw):
+    assert norm_amount(raw) == "1234.50"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "2026-03-04",
+        "3/4/2026",
+        "03/04/26",
+        "Mar 4, 2026",
+        "4 Mar 2026",
+        "March 4, 2026",
+    ],
+)
+def test_norm_date(raw):
+    assert norm_date(raw) == "2026-03-04"
+
+
+def test_norm_blank_and_text():
+    assert norm_amount("  ") == norm_date("") == ""
+    assert norm_text("  Acme   Office\tSupply ") == "acme office supply"
+
+
+def test_by_key_strips_headers_and_normalizes_keys():
+    rows = [{" Invoice # ": " INV-1 ", "Vendor ": "A"}, {"Invoice #": ""}]
+    assert by_key(rows, "Invoice #") == {
+        "inv-1": {"Invoice #": " INV-1 ", "Vendor": "A"}
+    }
