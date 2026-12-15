@@ -61,3 +61,14 @@ the judge reads a 2k-token overview and searches the repo with `sql` and `llm_qu
   170k tokens.
 - **Scores:** the weighted rewards differ by at most 0.05. Per criterion, most scores are equal and
   none differs by more than 0.25. One run each, so this is a first look, not a measure of noise.
+
+### Revision 1 (2026-12-15, commit 54bef70)
+
+The first comparison (commit bb6ef4d) gave FULL 0.912 and RLM 0.845: a 0.067 gap, over the 0.05
+expected. RLM's total prompt tokens were 10.6% of FULL's, and its largest request was 13.6k
+tokens. Two faults were found and fixed before this rerun. FULL cached only up to the first
+`</submission>`, which the repo's own code contains. RLM's store left out the tracked non-text
+files, so its rollout judge thought the screenshots were missing. This is the one revision the
+kill criterion allows. Expectations are unchanged: RLM's tokens are under half of FULL's, the
+rewards are within 0.05, and no criterion differs by more than 0.25. FULL's uncached input is now
+under 1% of its prompt tokens.
