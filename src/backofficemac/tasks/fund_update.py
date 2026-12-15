@@ -3,7 +3,7 @@
 Initial state:  ~/Documents/Portfolio.numbers (Fund, Q2, Q3, Flag; Q3 and Flag blank) and 4-6 fund
                 emails in Mail (mail.json), one per fund, plus one later correction of one value.
 Tools:          the computer tools plus submit (C5). Mail and Numbers are the expected apps.
-Observation:    a 1280x800 screenshot after each action; instruction.md at reset.
+Observation:    a 1024x768 screenshot after each action; instruction.md at reset.
 Termination:    submit, max_steps or deadline.
 Verifier reads: the exported Portfolio table, matched on Fund. One check per Q3 cell and one per
                 Flag cell; a Flag counts only if its Q3 is right. Flag = REVIEW when |Q3-Q2|/Q2 > 10%.

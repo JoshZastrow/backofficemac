@@ -7,7 +7,7 @@ macOS computer-use RL environments behind OpenEnv. The spec is `docs/implementat
 Sources: TaskMaster's runtime spec §8 (*The Art of Unix Programming* §3.1) and the global simplicity rules.
 
 1. **An Episode is a folder.** Everything that happened is a file in `runs/<episode>/`. Episode state is a pure fold over `events.jsonl`; there are no counters on objects.
-2. **Do one thing.** One job per module. Only `sandbox.py` imports `cua_sandbox`, and only `mail.py` imports `agentmail`.
+2. **Do one thing.** One job per module. Only `sandbox.py` talks to a VM, and only `mail.py` imports `agentmail`.
 3. **Pure core, thin shell.** `make`, `state` and `judge` are pure. `setup`, `act` and `collect` are the only effects. A reward path that needs a VM to test is a design bug.
 4. **Text is the record.** TOML for config, CSV for tables, JSONL for events, JSON for rewards. Binary files are side files referenced by path.
 5. **Two planes, never crossed.** The agent gets screenshots and input only. Shell and file copy belong to setup and grading. Answer keys never enter the VM.

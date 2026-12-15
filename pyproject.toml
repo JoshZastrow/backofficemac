@@ -8,9 +8,10 @@ authors = [
 ]
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "cua-sandbox>=0.10,<0.11",
     "fpdf2>=2.8",
+    "httpx>=0.27",
     "openenv>=1.0.0",
+    "websockets>=15",
 ]
 
 [project.scripts]

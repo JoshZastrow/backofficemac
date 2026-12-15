@@ -86,7 +86,7 @@ class MacEnv(MCPEnvironment):
 
         @mcp.tool
         async def screenshot() -> Image:
-            """Take a screenshot of the 1280x800 screen."""
+            """Take a screenshot of the screen (1024x768)."""
             return await env._shot()
 
         @mcp.tool

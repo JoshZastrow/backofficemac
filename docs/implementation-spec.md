@@ -9,7 +9,7 @@ v2 applies the TaskMaster review: R1–R3, C1–C5 and A1–A5. Each change is t
 ## Design rules (also in `CLAUDE.md`)
 
 1. **An Episode is a folder.** Everything that happened is a file in `runs/<episode>/`. Episode state is a pure fold over `events.jsonl` (C3).
-2. **Do one thing.** One job per module. Only `sandbox.py` imports `cua_sandbox`; only `mail.py` imports `agentmail`. A test enforces this (A3).
+2. **Do one thing.** One job per module. Only `sandbox.py` talks to a VM; only `mail.py` imports `agentmail`. A test enforces this (A3).
 3. **Pure core, thin shell.** Pure: `make` (seed → folder), `state` (events → State), `judge` (evidence → Grade). Effectful: `setup`, `act`, `collect`. Every reward path is testable without a VM (C2).
 4. **Text is the record.** TOML for config, CSV for tables, JSONL for events, JSON for rewards. PNGs are side files referenced by path.
 5. **Two planes, never crossed.** The agent plane is screenshots and input. The control plane is shell and file copy, used only by setup and collect. Answer keys never enter the VM.

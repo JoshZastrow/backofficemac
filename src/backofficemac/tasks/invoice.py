@@ -4,7 +4,7 @@ Initial state:  ~/Documents/Invoices/*.pdf (6-10 invoices, 2 layouts) and ~/Docu
                 (Invoice #, Vendor, Date, Amount, Status) with 3-5 injected errors: amount transposition,
                 wrong date, vendor misspelling, missing row, orphan row (no PDF).
 Tools:          the computer tools plus submit (C5). Preview and Numbers are the expected apps.
-Observation:    a 1280x800 screenshot after each action; instruction.md at reset.
+Observation:    a 1024x768 screenshot after each action; instruction.md at reset.
 Termination:    submit, max_steps or deadline.
 Verifier reads: the exported Ledger table, matched on Invoice #. One check per injected error;
                 every initially correct row that is damaged or deleted counts as wrong.

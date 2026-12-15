@@ -11,8 +11,8 @@ def importers(module: str) -> set[str]:
     return {p.name for p in PKG.rglob("*.py") if pat.search(p.read_text())}
 
 
-def test_only_sandbox_imports_cua():
-    assert importers("cua_sandbox") <= {"sandbox.py"}
+def test_only_sandbox_talks_to_the_vm():
+    assert importers("websockets") <= {"sandbox.py"}
 
 
 def test_only_mail_imports_agentmail():

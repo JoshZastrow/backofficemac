@@ -1,21 +1,27 @@
-"""Sandbox: Lume macOS VMs. The only module that imports cua_sandbox (contract C4).
+"""Sandbox: Lume macOS VMs. The only module that talks to a VM (contract C4).
 
-    sb = await provision(golden, name)    # clone the stopped golden VM, boot it, connect to cua-spacesd
+    sb = await provision(golden, name)    # clone the stopped golden VM, boot it, connect
     await sweep(keep) -> [deleted names]  # delete bom-* VMs where keep(name) is False
 
-Lifecycle goes through `lume serve` (http://localhost:7777); input, screenshots, shell and files go
-through cua-spacesd in the guest (port 3211). Remote paths are relative to the guest home.
+Lifecycle goes through `lume serve` (http://localhost:7777). Everything in the guest goes through the
+cua computer-server baked into ghcr.io/trycua/macos:15 (ws://<ip>:8000/ws, JSON {command, params}),
+which runs in the GUI session with screen-recording and accessibility already granted. Only MacEnv's
+agent tools call the input methods; `run`, `put` and `get` are the control plane.
+Remote paths are relative to the guest home.
 """
 
 from __future__ import annotations
 
 import asyncio
+import base64
+import json
+import shlex
 import time
 from pathlib import Path
 from typing import Callable
 
 import httpx
-from cua_sandbox import Sandbox
+import websockets
 
 LUME = "http://localhost:7777/lume"
 PREFIX = "bom-"
@@ -29,21 +35,23 @@ async def _lume(method: str, path: str, **body):
     return r.json() if r.content else None
 
 
-async def provision(golden: str, name: str, boot_s: float = 300) -> "MacSandbox":
+async def provision(
+    golden: str, name: str, boot_s: float = 300, display: bool = False
+) -> "MacSandbox":
     await _lume("POST", "/vms/clone", name=golden, newName=name)
-    await _lume("POST", f"/vms/{name}/run", noDisplay=True)
+    await _lume("POST", f"/vms/{name}/run", noDisplay=not display)
     until, error = time.monotonic() + boot_s, ""
     while time.monotonic() < until:
         ip = (await _lume("GET", f"/vms/{name}") or {}).get("ipAddress")
         if ip:
             try:
-                sb = await Sandbox.connect(
-                    url=f"http://{ip}:3211", telemetry_enabled=False
-                )
-                home = (await sb.shell.run("echo $HOME", timeout=10)).stdout.strip()
-                if home:
-                    return MacSandbox(name, sb, home)
-            except Exception as e:  # spacesd not up yet
+                ws = await websockets.connect(f"ws://{ip}:8000/ws", max_size=2**26)
+                sb = MacSandbox(name, ws)
+                code, home = await sb.run("echo $HOME", timeout=10)
+                if code == 0 and home.strip():
+                    sb.home = home.strip()
+                    return sb
+            except (OSError, websockets.WebSocketException) as e:  # not up yet
                 error = str(e)
         await asyncio.sleep(2)
     await _delete(name)
@@ -67,49 +75,69 @@ async def sweep(keep: Callable[[str], bool]) -> list[str]:
 
 
 class MacSandbox:
-    def __init__(self, name: str, sb, home: str) -> None:
-        self.name, self._sb, self._home = name, sb, home
+    def __init__(self, name: str, ws) -> None:
+        self.name, self.ws, self.home = name, ws, ""
 
-    def _abs(self, remote: str) -> str:
-        return f"{self._home}/{remote}"
+    async def _call(self, command: str, timeout: float = 60, /, **params) -> dict:
+        await self.ws.send(json.dumps({"command": command, "params": params}))
+        r = json.loads(await asyncio.wait_for(self.ws.recv(), timeout))
+        if not r.get("success"):
+            raise RuntimeError(f"{command}: {r.get('error')}")
+        return r
 
     async def screenshot(self) -> bytes:
-        return await self._sb.screenshot()
+        return base64.b64decode((await self._call("screenshot"))["image_data"])
 
     async def click(self, x: int, y: int, button: str = "left", count: int = 1) -> None:
-        m = self._sb.mouse
-        if count == 2:
-            await m.double_click(x, y)
-        elif button == "right":
-            await m.right_click(x, y)
-        else:
-            await m.click(x, y, button)
+        kind = "double_click" if count == 2 else f"{button}_click"
+        await self._call(kind, x=x, y=y)
 
     async def drag(self, x1: int, y1: int, x2: int, y2: int) -> None:
-        await self._sb.mouse.drag(x1, y1, x2, y2)
+        await self._call("move_cursor", x=x1, y=y1)
+        await self._call("drag_to", x=x2, y=y2)
 
     async def scroll(self, x: int, y: int, dx: int, dy: int) -> None:
-        await self._sb.mouse.scroll(x, y, dx, dy)
+        await self._call("move_cursor", x=x, y=y)
+        if dy:  # the guest server scrolls vertically only
+            await self._call("scroll_down" if dy > 0 else "scroll_up", clicks=abs(dy))
 
     async def type(self, text: str) -> None:
-        await self._sb.keyboard.type(text)
+        await self._call("type_text", text=text)
 
     async def key(self, keys: list[str]) -> None:
-        await self._sb.keyboard.keypress(keys)
+        keys = [k.lower() for k in keys]
+        if len(keys) == 1:
+            await self._call("press_key", key=keys[0])
+        else:
+            await self._call("hotkey", keys=keys)
 
     async def run(self, cmd: str, timeout: int = 60) -> tuple[int, str]:
-        r = await self._sb.shell.run(f'cd "$HOME" && {cmd}', timeout=timeout)
-        return r.returncode, r.stdout + r.stderr
+        wrapped = f'cd "$HOME" && {{ {cmd}\n}} 2>&1; echo "__rc=$?"'
+        out = (await self._call("run_command", timeout, command=wrapped))["stdout"]
+        out, _, rc = out.rpartition("__rc=")
+        return int(rc.strip() or 1), out
 
     async def put(self, local: Path, remote: str) -> None:
-        await self.run(f'mkdir -p "$(dirname "{self._abs(remote)}")"')
-        await self._sb.files.upload(local, self._abs(remote))
+        data = base64.b64encode(Path(local).read_bytes()).decode()
+        q = shlex.quote(remote)
+        code, out = await self.run(
+            f'mkdir -p "$(dirname {q})" && echo {data} | base64 -D > {q}'
+        )
+        if code:
+            raise RuntimeError(f"put {remote}: {out}")
 
     async def get(self, remote: str, local: Path) -> None:
-        await self._sb.files.download(self._abs(remote), local)
+        code, out = await self.run(f"base64 -i {shlex.quote(remote)}")
+        if code:
+            raise RuntimeError(f"get {remote}: {out}")
+        Path(local).write_bytes(base64.b64decode(out))
 
-    async def stop(self) -> None:
+    async def stop(self, keep: bool = False) -> None:
+        """Delete the VM; keep=True only shuts it down (the golden image)."""
         try:
-            await self._sb.disconnect()
+            await self.ws.close()
         finally:
-            await _delete(self.name)
+            if keep:
+                await _lume("POST", f"/vms/{self.name}/stop")
+            else:
+                await _delete(self.name)
