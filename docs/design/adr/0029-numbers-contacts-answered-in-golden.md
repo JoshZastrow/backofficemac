@@ -2,7 +2,7 @@
 id: adrs-adr0029
 title: 'ADR0029: The golden VM answers Numbers’ Contacts prompt'
 description: Architecture Decision Record (ADR) for answering Numbers' Contacts permission prompt once, by hand, in the golden image
-status: WIP
+status: Complete
 ---
 
 ## Context
@@ -12,7 +12,7 @@ In UAT 2 (episode `invoice-0-798ff663`), the agent opened `Ledger.numbers` and m
 What a clone of `bom-golden` showed (2026-12-15, Numbers 16.0, macOS 26.5):
 
 - The golden VM's user TCC database has no `kTCCServiceAddressBook` row for `com.apple.Numbers`. It does have the screen and automation approvals.
-- **The prompt shows up the first time Numbers opens any document**, even the CSV that setup seeds. In the probe it blocked `seed_table` itself, which failed with no output.
+- **The prompt shows up the first time Numbers saves a document or opens a `.numbers` file**, for example during setup's `seed_table` (open a CSV, save it as `.numbers`), which it blocked in the probe. Only opening a CSV doesn't trigger it (seen in the rebuild).
 - Its owner is UserNotificationCenter, which becomes the front app. cua-spacesd still refuses clicks over it, because it sees Numbers' window under the point (the same as the screen-access prompt in ADR0015).
 - **Space answers it, because Don't Allow has the focus.** TCC then records `kTCCServiceAddressBook | com.apple.Numbers | auth_value 0 (denied) | auth_reason 2 (user choice)`, and the prompt doesn't come back. After that, seed took 3.1 s, opening the document showed no prompt, and export took 3.8 s.
 - The control plane can read both TCC databases with `sqlite3`, so a check needs no agent and no screenshot.
@@ -20,7 +20,7 @@ What a clone of `bom-golden` showed (2026-12-15, Numbers 16.0, macOS 26.5):
 
 ## Decision
 
-The golden build opens a document (`bom/t.csv`) instead of the bare app, so the prompt shows up while the person is at the screen. `bom install`'s steps and the manual add: "When Numbers asks to access your Contacts, click Don't Allow." Before its round trip, the build checks TCC with `numbers.contacts_answered(sb)` and stops with "Run bom install again" if there's no decision. That deletes the half-built golden VM, as for any failed build. `pytest -m vm` gets `test_golden_has_answered_numbers_contacts_prompt`, so a golden image without the decision fails before any episode runs.
+After the person presses Return, the golden build saves a test document in Numbers, which brings up the prompt while the person is still at the window. `bom install` and the manual say: "When Numbers asks to access your Contacts, click Don't Allow." The build checks TCC with `numbers.contacts_answered(sb)` every 2 s for up to 5 minutes. Once there's a decision, it quits Numbers and runs its round trip on a fresh CSV. With no decision, it stops with "Run bom install again". That deletes the half-built golden VM, as for any failed build. `pytest -m vm` gets `test_golden_has_answered_numbers_contacts_prompt`, so a golden image without the decision fails before any episode runs.
 
 We chose Don't Allow because nothing in the tasks needs Contacts. A denial is also the privacy-preserving answer.
 
@@ -40,4 +40,9 @@ We rejected two alternatives:
 
 - `uv run pytest`: 158 passed, VM tests deselected. `tests/test_install.py` runs the build and install against fakes: an unanswered prompt stops the build and deletes the half-built golden VM, a passing build writes the marker, an unmarked golden VM is rebuilt after Return, and a current one is left alone.
 - Probe on a clone (above): the prompt reproduced, Space answered it, the TCC row appeared, and the prompt didn't come back for seed, open and export.
-- Not yet run: a golden rebuild with the new step, then `pytest -m vm` on it. Status stays WIP until both pass.
+- Golden rebuild, 2026-12-15, with the user at the window. It took three attempts, each with a lesson:
+  1. `open -b com.apple.Numbers` right after unpacking Numbers failed: Launch Services hadn't registered the app yet. The build now opens it by path.
+  2. Opening the CSV with the app didn't bring up the prompt, so the person never saw it. I then triggered it by hand (a save and a reopen) and deleted my extra file. The build's round trip then failed three times with "Can't get document 1" (-1728), and the half-built golden was deleted. My own steps in the VM most likely left Numbers in a bad state. That's why the build now triggers the prompt itself and waits for the answer.
+  3. As described above: the person clicked Allow (screen access) and Don't Allow (Contacts), install printed "ready", and `~/BackOfficeMac/bom-golden.build` reads 2.
+- `uv run pytest -m vm tests/test_vm.py` on the new golden: 9 passed in 153 s, including `test_golden_has_answered_numbers_contacts_prompt`.
+- The new golden's screen-access approval runs out 30 days after the build, around 2027-01-14 (ADR0015).

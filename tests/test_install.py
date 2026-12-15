@@ -47,17 +47,18 @@ def build(monkeypatch, tmp_path):
         monkeypatch.setattr(numbers, "seed_table", nothing)
         monkeypatch.setattr(numbers, "export_table", nothing)
         monkeypatch.setattr("builtins.input", lambda *a: "")
+        monkeypatch.setattr(cli.asyncio, "sleep", nothing)
         asyncio.run(cli.build_image("bom-base", "bom-golden"))
         return vm
 
     return run
 
 
-def test_build_opens_a_document_so_the_contacts_prompt_comes_while_a_person_is_there(
+def test_build_checks_contacts_then_keeps_the_golden_and_writes_its_marker(
     build,
 ):
     vm = build("1\n")
-    assert "open -b com.apple.Numbers bom/t.csv" in vm.cmds[0]
+    assert any("TCC.db" in c for c in vm.cmds)
     assert vm.kept is True
     assert cli.golden_marker("bom-golden").read_text() == f"{cli.GOLDEN_BUILD}\n"
 
