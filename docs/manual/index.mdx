@@ -52,7 +52,11 @@ This runs one task with the correct answer filled in. It takes about 2 minutes a
 
 ## Connect your agent
 
-Start the server with `bom serve`, then follow [Connect your agent](/manual/connect).
+- **A training harness**: run `bom serve` and connect over OpenEnv at `http://127.0.0.1:8000`.
+- **Claude Desktop**: install [the extension](https://backofficemac.mintlify.site/extension) and ask Claude to start the invoice task.
+- **Claude Code, Codex or opencode**: add `bom mcp` as an MCP server. The agent starts it itself.
+
+Each one, step by step: [Connect your agent](/manual/connect).
 
 ## If something goes wrong
 

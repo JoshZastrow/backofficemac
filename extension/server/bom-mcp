@@ -1,0 +1,3 @@
+#!/bin/sh
+# Claude Desktop does not get the Terminal's PATH. The installer puts bom in uv's tool folder.
+PATH="${XDG_BIN_HOME:-$HOME/.local/bin}:$PATH" exec bom mcp

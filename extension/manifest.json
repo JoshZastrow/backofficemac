@@ -1,0 +1,15 @@
+{
+  "manifest_version": "0.3",
+  "name": "backofficemac",
+  "display_name": "Back Office Mac",
+  "version": "0.1.0",
+  "description": "Back-office tasks in a fresh virtual Mac, graded when you submit.",
+  "author": {"name": "Josh Zastrow", "url": "https://github.com/JoshZastrow"},
+  "homepage": "https://backofficemac.mintlify.site",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/bom-mcp",
+    "mcp_config": {"command": "${__dirname}/server/bom-mcp", "args": []}
+  },
+  "compatibility": {"platforms": ["darwin"]}
+}

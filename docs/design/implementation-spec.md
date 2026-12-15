@@ -44,7 +44,7 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 | Email (fund_update) | none: email files | `make` writes each email (RFC 822, saved as `.txt`) to `guest/Documents/Mail/`, and the agent reads them with Quick Look or TextEdit. Mail on macOS 26 won't stay open without an account, and adding one needs a typed password (ADR0025) | `tasks/fund_update.py` |
 | Install | Homebrew, uv | `install.sh`: `uv tool install git+https://github.com/JoshZastrow/backofficemac` | `install.sh` |
 | Docs site | Mintlify | `docs/docs.json`, monorepo path `/docs` | `docs/` |
-| MCP for coding agents | FastMCP stdio server (`bom mcp`); Claude Desktop extension as an MCPB bundle (to build) | `start_task` + the environment's own tools, each run through `MacEnv.step_async` | `mcp.py` |
+| MCP for coding agents | FastMCP stdio server (`bom mcp`); Claude Desktop extension as an MCPB bundle (`extension/`) | `start_task` + the environment's own tools, each run through `MacEnv.step_async` | `mcp.py` |
 | Repo self-grading (not the environment) | Anthropic API, `claude-opus-5-5` | `anthropic` SDK, a dev dependency | `rubrics/judge.py` |
 
 ## Repo layout

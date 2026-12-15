@@ -22,6 +22,10 @@
     {
       "source": "/install",
       "destination": "https://raw.githubusercontent.com/JoshZastrow/backofficemac/main/install.sh"
+    },
+    {
+      "source": "/extension",
+      "destination": "https://github.com/JoshZastrow/backofficemac/raw/main/extension/backofficemac.mcpb"
     }
   ]
 }

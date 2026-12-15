@@ -103,3 +103,20 @@ def test_sigterm_still_releases_the_episode(tmp_path):
     p.wait(timeout=10)
     p.stdin.close()
     assert marker.read_text() == "released"
+
+
+def test_extension_bundle_matches_its_source():
+    """The committed Claude Desktop bundle is a build of extension/: repack it after an edit."""
+    import json
+    import tomllib
+    import zipfile
+    from pathlib import Path
+
+    root = Path(__file__).parents[1]
+    with zipfile.ZipFile(root / "extension/backofficemac.mcpb") as z:
+        assert sorted(z.namelist()) == ["manifest.json", "server/bom-mcp"]
+        for name in z.namelist():
+            assert z.read(name) == (root / "extension" / name).read_bytes(), f"{name}: repack the bundle"
+        assert z.getinfo("server/bom-mcp").external_attr >> 16 & 0o111, "the launcher must be executable"
+    version = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
+    assert json.loads((root / "extension/manifest.json").read_text())["version"] == version
