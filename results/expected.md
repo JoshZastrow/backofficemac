@@ -23,3 +23,16 @@ changed after a real run; a result that differs is reported as a deviation, not 
   analysis with its failed checks.
 - Masked episodes are not scored. Target: `masked_share` under 1% after one retry on a fresh clone.
   Three masks in a row with the same reason stop the run.
+
+## Addendum: partial and fund_update (2026-12-15, commit d4c521a)
+
+Written before any partial or fund_update episode below ran on a real VM. Runs: `invoice` partial
+on seeds 0–2; `fund_update` oracle, noop and partial on seeds 0–2; one VM at a time.
+
+- **partial** (`--policy partial`): the first half (rounded down, at least one) of the rows the
+  oracle changes. 0 < reward < 1, label `partial`, end reason `submitted`, not masked. Exact
+  rewards: `invoice` 1/3, 2/5, 2/4 and `fund_update` 2/5, 2/4, 2/4 for seeds 0, 1, 2. The failed
+  checks are the unfixed rows' `fix <kind> <invoice #>`, or `Q3 <fund>` and `Flag <fund>`.
+- **fund_update oracle**: as for invoice: 1.0, `success`, every check passing.
+- **fund_update noop**: 0.0, `fail`. Every `Q3 <fund>` check fails, and so does every
+  `Flag <fund>` check, because a Flag counts only next to a right Q3.
