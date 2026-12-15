@@ -23,4 +23,4 @@ We will build invoice reconciliation and the quarterly fund update. Both end in 
 - Sharing one app means less app variety than three different apps would give. We traded that for one grader we can trust.
 - AgentMail means an API key, and Mail takes a moment to pick up new messages.
 - We looked at a personal mailbox like iCloud, but that puts an Apple ID password in the VM and every customer would need their own. We also looked at fund notices as files in Preview. That drops email entirely, but then the agent never touches Mail.
-- Still open: `mail.py` isn't written, so a real fund update episode is masked today. The spike still has to measure how fast Mail shows a message and whether the sender's display name survives.
+- Still open: `mail.py` is built (ADR0018), but the current key can't delete messages or set the sender name, so a real fund update episode is still masked until the key gets those permissions. Mail in the VM reading the inbox, and how fast it shows new mail, are unchecked VM items.
