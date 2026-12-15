@@ -5,7 +5,7 @@ invoice seed 0 on the golden VM, and the Episode folder agrees with the client's
 
 The client runs without AGENTMAIL_API_KEY in its environment (the MCP server it starts inherits that
 environment; invoice needs no mail). Its stream-json transcript is saved as client.jsonl in the
-Episode folder.
+Episode folder, with the home folder written as ~.
 """
 
 import asyncio
@@ -75,6 +75,7 @@ def test_claude_code_without_a_shell_plays_invoice_0(tmp_path):
             "--verbose",
         ],
         env=env,
+        cwd=tmp_path,  # a neutral working folder: the transcript records it
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
@@ -93,7 +94,7 @@ def test_claude_code_without_a_shell_plays_invoice_0(tmp_path):
         1
     )
     ep = Episode(Path(load_config()["episode"]["runs"]).expanduser() / episode_id)
-    (ep.dir / "client.jsonl").write_text(proc.stdout)
+    (ep.dir / "client.jsonl").write_text(proc.stdout.replace(str(Path.home()), "~"))
 
     events = ep.events()
     assert [e["kind"] for e in events].count("ended") == 1 and events[-1][
