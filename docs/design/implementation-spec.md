@@ -110,7 +110,7 @@ The module docstring is the integration manifest (A4), using TaskMaster's `compo
 
 def judge(task, instance: Path, base: Baseline, sub: Submission) -> Grade:
     # first match wins
-    not sub.alive                     -> Grade(0, "sandbox_lost")
+    not sub.alive                     -> Grade(0, "sandbox_lost", [Check("sandbox alive", False, sub.error)])
     any protected hash changed/missing-> Grade(0, "tampered")
     sub.rows is None                  -> Grade(0, "fail", (Check("output readable", False, sub.error),))   # C1: not masked
     else                              -> task.grade(instance, sub.rows)
@@ -143,7 +143,7 @@ class MacSandbox:  name: str
   - `tool_result{ok, shot?, error?}`
   - `ended{reason}`, where reason ∈ `submitted | max_steps | deadline | sandbox_lost | masked`
 - `event()` refuses an unknown kind, missing data, and anything after `ended`.
-- `state(events) -> State(steps, deadline, max_steps, ended)` is a pure fold. `MacEnv` keeps no counters (C3).
+- `state(events) -> State(steps, deadline, max_steps, ended, digest)` is a pure fold. `MacEnv` keeps no counters (C3).
 
 ## MacEnv: a thin shell over pure functions
 
@@ -162,7 +162,7 @@ def step(call):
     return finish("submitted") if call.tool_name == "submit" else obs(png)
 
 def finish(reason):
-    sub   = collect(sb, task, export_table=numbers.export_table)   # alive? killall Numbers → export → get → hash
+    sub   = collect(sb, task, export_table=numbers.export_table)   # alive? hash protected files → export (export_table quits Numbers first) → get
     grade = judge(task, inst, base, sub)               # pure
     ep.reward(grade); ep.event("ended", reason=...); sb.stop()
 ```
@@ -208,7 +208,7 @@ def finish(reason):
 **WP-7 checks.** Run each on the real golden VM, task `invoice`, seed 0.
 1. **Claude Code, tools only:** `claude -p "Start the invoice task, seed 0, do it, then submit." --mcp-config <bom mcp> --strict-mcp-config --tools "" --allowedTools mcp__backofficemac`. Pass: the reply describes the real Numbers ledger from the screenshot, and its reward equals `reward.json` in `~/BackOfficeMac/runs/<episode>/`. `--tools ""` removes the shell, so the answer key is out of reach.
 2. **Claude Desktop extension:** double-click `backofficemac.mcpb`, then Install. Pass: Settings → Extensions lists Back Office Mac as enabled; in a new chat, "Start the invoice task with seed 0" shows the ledger screenshot within the client's time limit, "submit" returns a reward equal to `reward.json`, and `~/Library/Logs/Claude/` has no errors for the server. Quitting Claude Desktop mid-task leaves the Episode `masked` and no `bom-*` episode VM in `lume ls`.
-3. **opencode (and the Tinker harness on top of it):** add `"mcp": {"backofficemac": {"type": "local", "command": ["bom", "mcp"]}}` to `opencode.json`. Pass: the same as check 1.
+3. **opencode (and the Tinker harness on top of it):** add `"mcp": {"servers": {"backofficemac": {"type": "local", "command": ["bom", "mcp"]}}}` to `opencode.json` (older opencode reads the server directly under `"mcp"`). Pass: the same as check 1.
 4. **`bom prune`:** with a leftover episode VM, `bom prune` deletes it and keeps `bom-base` and `bom-golden`; `bom prune --all` asks first, then deletes all three.
 
 ## Spike risks (WP-3, recorded in `docs/design/spike.md`)
