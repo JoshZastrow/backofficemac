@@ -1,0 +1,25 @@
+"""Design rules 2 and 9: import boundaries, and the core package stays small."""
+
+import re
+from pathlib import Path
+
+PKG = Path(__file__).parents[1] / "src" / "backofficemac"
+
+
+def importers(module: str) -> set[str]:
+    pat = re.compile(rf"^\s*(import|from)\s+{module}\b", re.MULTILINE)
+    return {p.name for p in PKG.rglob("*.py") if pat.search(p.read_text())}
+
+
+def test_only_sandbox_imports_cua():
+    assert importers("cua_sandbox") <= {"sandbox.py"}
+
+
+def test_only_mail_imports_agentmail():
+    assert importers("agentmail") <= {"mail.py"}
+
+
+def test_core_is_at_most_800_lines():
+    core = [p for p in PKG.rglob("*.py") if "tasks" not in p.relative_to(PKG).parts]
+    lines = sum(1 for p in core for line in p.read_text().splitlines() if line.strip())
+    assert lines <= 800, lines
