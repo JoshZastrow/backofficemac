@@ -1,0 +1,47 @@
+{
+  "reward": 0.5,
+  "label": "partial",
+  "checks": [
+    {
+      "name": "Q3 Bluewater Credit Fund II",
+      "ok": true,
+      "detail": "37368000"
+    },
+    {
+      "name": "Flag Bluewater Credit Fund II",
+      "ok": true,
+      "detail": "REVIEW"
+    },
+    {
+      "name": "Q3 Northwind Growth Fund",
+      "ok": true,
+      "detail": "26957000"
+    },
+    {
+      "name": "Flag Northwind Growth Fund",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Q3 Summit Ridge Ventures III",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "Flag Summit Ridge Ventures III",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "Q3 Aldergrove Secondaries Fund",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "Flag Aldergrove Secondaries Fund",
+      "ok": false,
+      "detail": ""
+    }
+  ],
+  "digest": "1768714aaedd95699b8f96b6a44fb9cb9ad6ec81dc983a846824c22649f31d3d"
+}

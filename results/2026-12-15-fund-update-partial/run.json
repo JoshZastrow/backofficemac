@@ -1,0 +1,93 @@
+{
+  "commit": "9ef1b42",
+  "episodes": 12,
+  "counts": {
+    "noop": {
+      "submitted fail": "3/3"
+    },
+    "oracle": {
+      "submitted success": "3/3"
+    },
+    "partial": {
+      "submitted fail": "1/6",
+      "submitted partial": "5/6"
+    }
+  },
+  "failed_checks": {
+    "Q3 Summit Ridge Ventures III": 5,
+    "Flag Summit Ridge Ventures III": 5,
+    "Q3 Northwind Growth Fund": 4,
+    "Flag Northwind Growth Fund": 4,
+    "Q3 Larkspur Real Assets Fund": 4,
+    "Flag Larkspur Real Assets Fund": 4,
+    "Q3 Copperline Buyout Fund IV": 2,
+    "Flag Copperline Buyout Fund IV": 2,
+    "Q3 Bluewater Credit Fund II": 2,
+    "Flag Bluewater Credit Fund II": 2,
+    "Q3 Aldergrove Secondaries Fund": 2,
+    "Flag Aldergrove Secondaries Fund": 2,
+    "Q3 Tidewater Opportunities Fund": 1,
+    "Flag Tidewater Opportunities Fund": 1,
+    "fix amount INV-9376": 1,
+    "fix orphan INV-3281": 1,
+    "output readable": 1,
+    "fix date INV-6048": 1,
+    "fix orphan INV-8056": 1
+  },
+  "masked_share": 0.0,
+  "masked": {},
+  "timings": {
+    "provision_s": {
+      "n": 12,
+      "p50": 27.474,
+      "p95": 30.54
+    },
+    "setup_s": {
+      "n": 12,
+      "p50": 11.05,
+      "p95": 32.812
+    },
+    "agent_s": {
+      "n": 12,
+      "p50": 1.302,
+      "p95": 2.9
+    },
+    "collect_s": {
+      "n": 12,
+      "p50": 4.611,
+      "p95": 181.353
+    }
+  },
+  "instances": [
+    {
+      "task": "fund_update",
+      "seed": 0,
+      "digest": "1c3970200e237bd6840d1f6e95792a6186c3a1e3f573415f0874ec3544a2e04f"
+    },
+    {
+      "task": "fund_update",
+      "seed": 1,
+      "digest": "376843c5f881f58da8bccee6f6f51644e4d92c1b1d66df50d2b68961593bfc30"
+    },
+    {
+      "task": "fund_update",
+      "seed": 2,
+      "digest": "1768714aaedd95699b8f96b6a44fb9cb9ad6ec81dc983a846824c22649f31d3d"
+    },
+    {
+      "task": "invoice",
+      "seed": 0,
+      "digest": "d77ba774a0cedfaf9413afa01158a1d50f9645be8057dc8aba2e1ca138948e6d"
+    },
+    {
+      "task": "invoice",
+      "seed": 1,
+      "digest": "d4bc22c9613fed9fc9cb4dcf76c68d55c3bca04beb5c49fda8cd8b563e8b423d"
+    },
+    {
+      "task": "invoice",
+      "seed": 2,
+      "digest": "bcd5d94ecfd3137a219a5992b39b8a9237ba0e4674ee3171ebd024379930375a"
+    }
+  ]
+}
