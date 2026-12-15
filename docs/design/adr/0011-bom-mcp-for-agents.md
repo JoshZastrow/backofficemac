@@ -1,11 +1,21 @@
-# Coding agents connect through `bom mcp`
+---
+id: adrs-adr0011
+title: 'ADR0011: Coding agents connect through bom mcp'
+description: Architecture Decision Record (ADR) for letting Claude Desktop, Claude Code, Codex, opencode and Pi use the environment
+status: WIP
+---
 
-`bom mcp` is a local MCP server. Claude Desktop, Claude Code, Codex, opencode or Pi starts it. It has `start_task(task, seed)` and the environment's own tools. Each call goes through the same `reset` and `step` as OpenEnv, so the log, the limits and the grade are the same.
+## Context
 
-**Why not OpenEnv's own `/mcp` endpoint.** It does not answer the MCP `initialize` message. It runs tools without `step`, so there is no log and no grade. It cannot start a task, because OpenEnv reserves the name `reset`.
+People want to try the tasks with the agent they already have: Claude Desktop, Claude Code, Codex, opencode, Pi. All of them speak MCP. OpenEnv's server has an `/mcp` endpoint, but it doesn't work for them. It doesn't answer MCP's `initialize` handshake, so clients fail on connect. It runs tools without going through `step`, so there's no log and no grade. And it can't start a task, because OpenEnv reserves the name `reset`.
 
-**Trade-off.** An agent with a shell (for example Claude Code) can read the answer keys in `~/BackOfficeMac/runs`.
+## Decision
 
-**Mitigation.** For a score, start the agent with only these tools: `claude -p --tools ""`, or use Claude Desktop, which has no shell. A future fix: keep the answer keys where the agent's user account cannot read them.
+We will ship `bom mcp`, a local MCP server the agent starts itself. It offers `start_task(task, seed)` plus the environment's own tools, and every call goes through the same `reset` and `step` as an OpenEnv rollout, so the log, the limits and the grade are identical.
 
-**Verified.** Headless Claude Code with its built-in tools off started a task, clicked, saw the screenshot and got the grade. This test used the fake sandbox. A real VM test is still open.
+## Consequences
+
+- One small adapter covers every MCP-speaking agent.
+- An agent with a shell, like Claude Code, can read the answer keys in `~/BackOfficeMac/runs`. For a score that means something, start it with only these tools (`claude -p --tools ""`), or use Claude Desktop, which has no shell. The proper fix is to keep answer keys somewhere the agent's user account can't read.
+- Verified so far: headless Claude Code with its built-in tools off started a task, clicked, saw the screenshot and got the grade, but against the fake sandbox.
+- Still open: the real-VM test, and a Claude Desktop extension so nobody has to edit JSON.

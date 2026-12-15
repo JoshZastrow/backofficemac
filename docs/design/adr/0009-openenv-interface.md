@@ -1,16 +1,21 @@
-# OpenEnv interface with computer-use tool names
+---
+id: adrs-adr0009
+title: 'ADR0009: OpenEnv interface with computer-use tool names'
+description: Architecture Decision Record (ADR) for the interface a customer's harness uses
+status: Complete
+---
 
-The environment is an OpenEnv `MCPEnvironment`. A harness calls `reset(task, seed)` and `step(action)` over a WebSocket. The tool names are the same as the members of Anthropic's computer-use toolset, plus our own `submit`. One server runs one VM.
+## Context
 
-**Why.** The customer's harness can use the environment with no new protocol. A Claude harness maps each tool call to one step.
+The customer's RL stack has to plug in without learning a new protocol. OpenEnv already defines `reset` and `step` over a WebSocket and plugs into training frameworks. We also looked at cua-bench as the runner, but that would be a second task framework sitting next to OpenEnv. Writing our own protocol would just be more work for the customer, with nothing gained.
 
-**Considered options**
-- Our own protocol: more work for the customer, and no gain.
-- cua-bench as the runner: a second task framework next to OpenEnv.
+## Decision
 
-**Trade-offs**
-- We implement 9 of the toolset's 17 members.
-- A model that uses other tool names needs a mapping in its harness.
-- One VM for each server. 100 concurrent rollouts need about 100 servers on 50 or more hosts.
+We will make the environment an OpenEnv `MCPEnvironment`. The tool names match the members of Anthropic's computer-use toolset, plus our own `submit`. One server runs one VM.
 
-**Mitigation.** Coding agents connect through `bom mcp` (ADR 0011).
+## Consequences
+
+- A Claude harness maps each tool call straight to one step, with no translation.
+- We implement 9 of the toolset's 17 members, and a model with different tool names needs a small mapping in its harness.
+- One VM per server keeps each session simple. It also means 100 concurrent rollouts need about 100 servers across 50 or more hosts.
+- Coding agents that only speak MCP connect a different way, through `bom mcp` (ADR0011).

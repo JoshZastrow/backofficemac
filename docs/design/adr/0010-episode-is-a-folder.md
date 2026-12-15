@@ -1,9 +1,21 @@
-# An episode is a folder, and its state is a fold over its log
+---
+id: adrs-adr0010
+title: 'ADR0010: An episode is a folder, and its state is a fold over its log'
+description: Architecture Decision Record (ADR) for how an episode is recorded
+status: Complete
+---
 
-Each episode writes `runs/<episode>/`: `events.jsonl`, screenshots, the exported table and `reward.json`. The step count, the deadline and the end reason come from a fold over `events.jsonl`. The objects keep no counters.
+## Context
 
-**Why.** The record is complete and easy to read. A person can analyze an episode offline, and a test can replay the log.
+We wanted every episode fully inspectable after the fact, without trusting counters hidden inside objects. If the step count lives in memory and disagrees with the log, which one do you believe?
 
-**Trade-off.** Each step reads the log again. The work grows with the square of the step count. At 100 steps this is small compared to VM and model time. A replay of the log cannot restore a live Mac.
+## Decision
 
-**Mitigation.** The step limit is 100. If speed becomes a problem, keep the fold in memory and compare it to a replay in the tests.
+We will have each episode write `runs/<episode>/`: `events.jsonl`, the screenshots, the exported table and `reward.json`. The step count, the deadline and the end reason all come from a fold over `events.jsonl`. No object keeps its own counter.
+
+## Consequences
+
+- The record is complete and easy to read. You can analyze an episode offline, and tests can replay the log.
+- Each step re-reads the log, so the work grows with the square of the step count. At 100 steps that's nothing next to VM and model time, but it's there.
+- Replaying the log can't bring back a live Mac. It's a record, not a snapshot.
+- If speed ever matters, keep the fold in memory and check it against a replay in the tests.

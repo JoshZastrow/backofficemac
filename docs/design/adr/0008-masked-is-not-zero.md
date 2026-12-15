@@ -1,9 +1,21 @@
-# Masked is not zero
+---
+id: adrs-adr0008
+title: 'ADR0008: Masked is not zero'
+description: Architecture Decision Record (ADR) for how infrastructure failures are scored
+status: Complete
+---
 
-A failure that the agent cannot cause is masked: not scored, and not used for training. Examples: a host error, or a failure before the agent's first action. A failure in the VM after the agent acted scores 0.
+## Context
 
-**Why.** A score of 0 for an infrastructure failure teaches the policy something false. A failure that the agent can cause must cost it.
+Things break that have nothing to do with the agent: the host errors out, or a VM fails before the agent has even acted. If we score those as 0, we're teaching the policy that it did something wrong when it didn't. But failures the agent causes have to cost it.
 
-**Trade-off.** A policy could learn to cause a masked result.
+## Decision
 
-**Mitigation.** VM loss after the agent acted is `sandbox_lost` and scores 0, not masked. Each `reward.json` records the reason, so the mask rate can be monitored.
+We will mask failures the agent can't cause: they aren't scored and they're left out of training. That covers host errors and anything that fails before the agent's first action. Any failure inside the VM after the agent has acted scores 0.
+
+## Consequences
+
+- Training data isn't polluted by infrastructure noise.
+- The obvious exploit is a policy learning to cause a masked result, for example by crashing the VM.
+- That's why losing the VM after the agent acted counts as `sandbox_lost`, scored 0, not masked.
+- Every `reward.json` records the reason, so the mask rate is easy to watch. If it climbs, something's off.

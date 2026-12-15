@@ -1,18 +1,24 @@
-# Local macOS VMs: one golden VM, one clone per episode
+---
+id: adrs-adr0003
+title: 'ADR0003: Local macOS VMs, one golden VM, one clone per episode'
+description: Architecture Decision Record (ADR) for how episodes get a clean Mac
+status: WIP
+---
 
-Each episode runs in a new clone of a golden VM on the customer's Apple Silicon Mac. The clone is deleted after the episode. The golden VM is the macOS base image plus Numbers.
+## Context
 
-**Considered options**
-- Tart: licence terms, and no built-in screen and input service.
-- Cloud Macs (EC2 Mac): a 24-hour minimum charge for each host.
-- Containers: they cannot run macOS.
+Every episode needs a clean Mac, and nothing can leak from one episode into the next. Containers can't run macOS. Cloud Macs exist, but EC2 Mac bills a 24-hour minimum per host. Tart was the other local option, but its licence terms and the lack of a built-in screen and input service put us off. On top of that, Apple's licence allows two macOS VMs per host, and Numbers comes from the App Store, which needs a person to sign in once.
 
-**Trade-offs**
-- Apple's licence allows two macOS VMs on each host. So we scale by hosts, not by VMs.
-- A person must sign in to the App Store once to install Numbers in the golden VM.
-- The base image is a 24 GB download.
+## Decision
 
-**Mitigations**
-- `bom install` skips each step that is done, so an interrupted install continues.
-- A sweep deletes leftover episode VMs. It never deletes the base or golden VM. (An early version deleted the base VM. A test now prevents this.)
-- `bom prune` deletes leftovers. `bom prune --all` deletes everything, after a question.
+We will run Lume VMs on the customer's own Apple Silicon Mac. A person installs Numbers once into a golden VM. Every episode clones the golden VM and deletes the clone afterwards.
+
+## Consequences
+
+- Isolation is easy to reason about: every episode starts from the same image and leaves nothing behind.
+- We scale by adding hosts, not VMs. Two per host is a hard ceiling.
+- Someone has to do the App Store step by hand once, and the base image is a 24 GB download.
+- `bom install` skips anything already done, so an interrupted install picks up where it left off.
+- A sweep before each episode deletes leftover episode VMs, but never the base or golden VM. An early version did delete the base. That's fixed, and a test guards it now.
+- `bom prune` clears leftovers, and `bom prune --all` wipes everything after asking first.
+- Still open: the golden VM hasn't been rebuilt since the macOS 26 switch, and the planned `backofficemac` account isn't built yet.

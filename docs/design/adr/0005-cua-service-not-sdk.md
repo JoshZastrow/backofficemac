@@ -1,13 +1,21 @@
-# Control the VM through the image's CUA service
+---
+id: adrs-adr0005
+title: "ADR0005: Drive the VM through the image's CUA service"
+description: Architecture Decision Record (ADR) for how sandbox.py talks to the VM
+status: Complete
+---
 
-`sandbox.py` starts, clones and deletes VMs through the sandbox's local HTTP API. It sends screenshots, clicks, keys and shell commands through the CUA service in the base image, over a WebSocket.
+## Context
 
-**Why.** The CUA service runs in the VM's desktop session. It already has the macOS screen-recording and accessibility permissions, so no person must accept permission dialogs. Two small clients (HTTP and WebSocket) are enough.
+To take screenshots and send clicks inside macOS, a program needs screen-recording and accessibility permissions, and macOS only grants those through dialogs a person clicks. The base image ships with the CUA computer-server already running in the desktop session with both permissions granted. The CUA Python SDK wraps that service, but it adds a bigger dependency and one more layer.
 
-**Considered options**
-- The CUA Python SDK: a larger dependency and one more layer.
-- The sandbox's command line in a subprocess: slower, and harder to test.
+## Decision
 
-**Trade-off.** We depend on the service's JSON commands, which have no published version.
+We will talk to the VM directly. Lifecycle (clone, run, stop, delete) goes over Lume's local HTTP API. Everything inside the guest (screenshots, input, shell, file copy) goes over the computer-server's WebSocket.
 
-**Mitigation.** Only `sandbox.py` talks to the VM (contract C4). Tests use a fake sandbox that keeps files in a folder. The measured screen is 1024x768, and we do not scale coordinates.
+## Consequences
+
+- Nobody has to click permission dialogs, and two small clients (HTTP and WebSocket) are all the code we need.
+- The downside is that we depend on the service's JSON commands, which don't have a published version. An image update could break us.
+- We contain that risk: only `sandbox.py` talks to the VM (contract C4), and the tests use a fake sandbox backed by a folder.
+- The spike measured a 1024x768 screen, so we pass coordinates straight through with no scaling.

@@ -1,21 +1,26 @@
-# Two tasks that end in one Numbers table
+---
+id: adrs-adr0002
+title: 'ADR0002: Two tasks that end in one Numbers table'
+description: Architecture Decision Record (ADR) for choosing invoice reconciliation and the quarterly fund update
+status: WIP
+---
 
-We built two tasks: invoice reconciliation and quarterly fund update. Both are real private-equity back-office work. Both end in one Numbers table, so one export and one grader core serve both.
+## Context
 
-**Considered options**
-- KYC checklist in Reminders. We did not choose it. Realistic client files are difficult to make, and a grader for reminders is less exact.
+We needed two original tasks that look like real private-equity back-office work, with partial credit and seeds that actually change the problem. We had three candidates: invoice reconciliation, a quarterly fund update and a KYC checklist in Reminders. The KYC one was tempting because it only uses built-in apps, but realistic client files are painful to fake, and grading reminders is fuzzy.
 
-**Design choices**
-- A seeded generator makes the files and the answer key together, so they always agree.
-- Invoice: the seed changes the invoices, vendors, PDF layout and which 3 to 5 ledger rows are wrong.
-- Fund update: the seed changes the fund emails, and one email corrects another.
+## Decision
 
-**Email for the fund update task.** We use AgentMail. Each VM slot has one AgentMail inbox. Before each episode, `mail.py` deletes the old messages and sends the instance's fund emails to the inbox. Mail in the golden VM reads the inbox over IMAP. The inbox is added to Mail once, when the golden VM is built.
+We will build invoice reconciliation and the quarterly fund update. Both end in a single Numbers table, so one export path and one grader core serve both.
 
-**Considered options**
-- A personal mailbox (for example iCloud) over IMAP. It needs an Apple ID password in the VM, and each customer needs a mailbox of their own.
-- Fund notices as files, opened in Preview. This removes the email account, but the agent does not use Mail.
+- A seeded generator makes the files and the answer key together, so they can't disagree.
+- Invoice: the seed changes the invoices, vendors, PDF layout, and which 3 to 5 ledger rows are wrong.
+- Fund update: the seed changes the fund emails, and one email corrects an earlier one.
+- For email we will use AgentMail. Each VM slot gets one inbox. Before every episode `mail.py` clears it and sends that instance's emails, and Mail in the golden VM reads it over IMAP. The inbox is added to Mail once, when the golden VM is built.
 
-**Trade-off.** Two tasks in one app give less app variety. AgentMail needs an API key, and delivery to Mail takes time.
+## Consequences
 
-**Open item.** `mail.py` is not built yet, so a real fund update episode is masked. The spike must measure how fast Mail shows a new message, and whether a sender display name is kept.
+- Sharing one app means less app variety than three different apps would give. We traded that for one grader we can trust.
+- AgentMail means an API key, and Mail takes a moment to pick up new messages.
+- We looked at a personal mailbox like iCloud, but that puts an Apple ID password in the VM and every customer would need their own. We also looked at fund notices as files in Preview. That drops email entirely, but then the agent never touches Mail.
+- Still open: `mail.py` isn't written, so a real fund update episode is masked today. The spike still has to measure how fast Mail shows a message and whether the sender's display name survives.

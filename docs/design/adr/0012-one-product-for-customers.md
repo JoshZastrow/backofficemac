@@ -1,13 +1,22 @@
-# Customers see one product
+---
+id: adrs-adr0012
+title: 'ADR0012: Customers see one product'
+description: Architecture Decision Record (ADR) for how the product presents itself to customers
+status: WIP
+---
 
-A customer installs with one command and uses one command, `bom`. Text that a customer reads (the manual, the README, CLI output) does not name the vendors that we use. The VM account will be `backofficemac`, not the base image's `lume`.
+## Context
 
-**Why.** The customer must understand the product, not our supply chain. A short install is the first test of the product.
+A first-time customer, say a firm's general counsel trying this out, shouldn't need to learn our supply chain to run a task. The first real test of the product is how short the install is. We also thought about publishing to PyPI and about a separate `bom doctor` health check.
 
-**Considered options**
-- PyPI. We install from GitHub (`uv tool install git+…`) until the interface is stable. Then every install gets `main`, and we do not manage version numbers yet.
-- A separate `bom doctor` command. `bom install` does the same checks, and it can run again.
+## Decision
 
-**Trade-off.** A customer cannot easily see what runs below the product, so it is harder for them to find a fault.
+We will present one product. You install it with one command and use one command, `bom`. Anything a customer reads (the manual, the README, CLI output) doesn't name the vendors underneath. The VM account will be `backofficemac`, not the base image's `lume`.
 
-**Mitigation.** The implementation spec names every provider in its Providers table. The manual's troubleshooting section names the commands that repair a failed install.
+## Consequences
+
+- Setup is short, and the docs stay readable for non-engineers.
+- We install from GitHub (`uv tool install git+…`) instead of PyPI for now, so every install gets the latest `main` and we don't have to manage version numbers while the interface is still moving.
+- We dropped `bom doctor`, because `bom install` already runs the same checks and you can run it again any time.
+- The trade-off is that a customer can't easily see what's underneath, which makes faults harder for them to diagnose. Engineers still get the full picture: the implementation spec's Providers table names every vendor, and the manual's troubleshooting section names the commands that fix a broken install.
+- Still open: the `backofficemac` account switch in the golden build.

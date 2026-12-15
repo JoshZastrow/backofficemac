@@ -1,14 +1,21 @@
-# Grade the final table, with partial credit
+---
+id: adrs-adr0007
+title: 'ADR0007: Grade the final table, with partial credit'
+description: Architecture Decision Record (ADR) for how the graders score an episode
+status: WIP
+---
 
-The grader reads the Numbers table that the VM exports as CSV at the end. It matches rows by key and normalizes amounts, dates and text. The score is (correct changes − wrong changes) / required changes, limited to 0–1. A changed source file or a missing output gives 0, label `tampered`.
+## Context
 
-**Why.** Equal results get equal scores, whatever path the agent took. A change to every row does not pay, because wrong changes subtract.
+There are lots of valid ways to fix a ledger: menus, shortcuts, paste. We don't want to reward one path over another. We also need partial credit, or the policy gets no signal from half-done work. And we need edit-everything to not pay off. We considered grading the trajectory, using an LLM judge and plain pass/fail. Trajectory grading punishes valid alternative paths, an LLM judge isn't deterministic and costs money every episode, and pass/fail throws away the signal.
 
-**Considered options**
-- Grade the trajectory: it rewards one path and penalizes valid other paths.
-- An LLM judge: not deterministic, and it costs money for each episode.
-- Pass or fail only: no training signal from partial work.
+## Decision
 
-**Trade-off.** The grader gives no credit for good steps that do not change the final table.
+We will grade once, at the end, from the Numbers table exported as CSV. Rows are matched by key, and amounts, dates and text are normalized. The score is (correct changes − wrong changes) / required changes, clipped to 0–1. A changed source file or a missing output scores 0 with the label `tampered`.
 
-**Open fixes.** A review found two gaps: the invoice grader does not penalize added rows, and it does not reject two rows with the same key.
+## Consequences
+
+- The same result gets the same score, however the agent got there.
+- Changing every row doesn't pay, because the wrong changes subtract.
+- Good intermediate steps that don't change the final table earn nothing. That's the price of grading outcomes.
+- Still open: a review found two gaps. The invoice grader doesn't penalize rows the agent adds, and it doesn't reject two rows with the same key. Both need fixing before we trust it at scale.

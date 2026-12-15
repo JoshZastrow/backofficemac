@@ -1,11 +1,20 @@
-# The base image is macOS 26
+---
+id: adrs-adr0004
+title: 'ADR0004: The base image is macOS 26'
+description: Architecture Decision Record (ADR) for the macOS version inside the VM
+status: Complete
+---
 
-The VM runs macOS 26, because the App Store gives Numbers only to macOS 26 for a new Apple ID. A VM cannot run a newer macOS than its host, so the customer's Mac must have macOS 26 or later.
+## Context
 
-**Considered options**
-- macOS 15. It matched the first development Mac. The App Store gives the macOS 15 version of Numbers only to an Apple ID that already owns it.
-- macOS 27. No published base image with the CUA service exists yet.
+We started on macOS 15 because it matched the development Mac. Then we hit a wall: the App Store only offers the old macOS 15 build of Numbers to Apple IDs that already own it, so a fresh Apple ID can't install it. The base images come in 15 and 26, not 27 yet. And a VM can't run a newer macOS than its host.
 
-**Trade-off.** A customer on an older macOS must upgrade first. A company that controls OS upgrades can stop this.
+## Decision
 
-**Mitigation.** The manual and the hardware check on the site tell the customer before the install.
+We will use the macOS 26 base image, so the customer's Mac needs macOS 26 or later.
+
+## Consequences
+
+- A fresh Apple ID can install Numbers, which is exactly what a new customer has.
+- Anyone on an older macOS has to upgrade first, and a firm's IT department may hold upgrades back for months. That's a real adoption risk.
+- The manual and the hardware check on the docs site say this before anyone starts the install.
