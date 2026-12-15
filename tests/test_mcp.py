@@ -63,3 +63,32 @@ def test_a_disconnect_mid_task_masks_the_episode_and_frees_the_vm(tmp_path):
     rig = session(tmp_path, body)
     assert rig.ended() == "masked" and "masked" in rig.reward()
     assert not rig.sb.dir.exists()
+
+
+STUB_SERVER = """
+import sys, backofficemac.mcp as m
+async def fake_release(e):
+    open(sys.argv[1], "w").write("released")
+m.release = fake_release
+class E:
+    class mcp_server:
+        @staticmethod
+        async def list_tools(): return []
+m.serve(E())
+"""
+
+
+def test_sigterm_still_releases_the_episode(tmp_path):
+    """Claude Code stops its MCP servers with SIGTERM, not only by closing stdin (UAT 2, ADR0028)."""
+    import signal, subprocess, sys, time
+
+    marker = tmp_path / "released"
+    p = subprocess.Popen(
+        [sys.executable, "-c", STUB_SERVER, str(marker)],
+        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    time.sleep(3)  # let it reach run_async
+    p.send_signal(signal.SIGTERM)
+    p.wait(timeout=10)
+    p.stdin.close()
+    assert marker.read_text() == "released"

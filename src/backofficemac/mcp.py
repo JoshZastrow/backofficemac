@@ -16,6 +16,8 @@ give the agent only these tools (e.g. `claude -p --tools ""`, or Claude Desktop,
 from __future__ import annotations
 
 import asyncio
+import os
+import signal
 from typing import Any
 
 from fastmcp import FastMCP
@@ -117,9 +119,25 @@ def serve(env: MacEnv | None = None) -> None:
     async def main():
         e = env or MacEnv()
         mcp = await build(e)
+        # Clients stop a stdio server by closing stdin or by SIGTERM. The stdin reader blocks in a
+        # thread, so on a signal release the Episode from the loop, then exit. One release serves both.
+        loop, done = asyncio.get_running_loop(), []
+
+        def once() -> asyncio.Future:
+            done or done.append(asyncio.ensure_future(release(e)))
+            return done[0]
+
+        async def on_signal():
+            try:
+                await once()
+            finally:
+                os._exit(0)
+
+        for sig in (signal.SIGTERM, signal.SIGHUP):
+            loop.add_signal_handler(sig, lambda: loop.create_task(on_signal()))
         try:
             await mcp.run_async(transport="stdio", show_banner=False)
         finally:
-            await release(e)
+            await once()
 
     asyncio.run(main())

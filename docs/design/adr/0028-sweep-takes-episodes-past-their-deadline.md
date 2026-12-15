@@ -21,7 +21,7 @@ We didn't make `bom mcp` mask on exit instead. We don't yet know how the client 
 
 - A dead client's VM is freed at most `deadline_s` (1200 s) after its Episode started, by the next `bom prune` or the next reset's sweep.
 - The orphaned Episode still has no `ended` event and no `reward.json`. `bom report` counts it as `running none`, which is honest: nobody graded it.
-- Masking on client exit stays open (WP-7 check 2 expects it).
+- Masking on client exit: now found and fixed. `bom mcp` already released the Episode when the client closed stdin, but SIGTERM killed it before `release()` ran, and the stdin reader thread kept a cancelled server alive. On SIGTERM or SIGHUP it now masks the Episode from the event loop, then exits (`test_sigterm_still_releases_the_episode`). The deadline rule stays as the backstop for a client killed with SIGKILL.
 
 ## Verification
 
