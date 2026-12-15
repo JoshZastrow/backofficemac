@@ -3,7 +3,8 @@
 bom make TASK SEED OUT                       # an instance folder
 bom episode TASK SEED --policy oracle|noop   # one Episode in-process; prints reward.json and reward
 bom serve                                    # the OpenEnv server on 127.0.0.1:8000
-bom cleanup                                  # delete VMs whose Episode has ended
+bom mcp                                      # the environment as a local MCP server (Claude Desktop, Claude Code, Codex, opencode)
+bom prune [--all [-f]]                       # delete leftover episode VMs; --all also the base and golden VMs
 bom install                                  # Lume, its service, the base and golden VMs; rerun to resume
 bom evaluate self [--trend | --why NAME]     # grade this checkout against rubrics/self.md
 """
@@ -22,9 +23,8 @@ from pathlib import Path
 from openenv.core.env_server.mcp_types import CallToolAction
 
 from . import numbers, sandbox
-from .env import MacEnv, live, load_config
+from .env import MacEnv, keeper, load_config
 
-BASE = "bom-base"
 IMAGE_STEPS = """
 A Mac window just opened. In that window:
   1. Open App Store, sign in with your Apple ID, and install Numbers.
@@ -54,7 +54,7 @@ async def build_image(base: str, golden: str) -> None:
         await sb.stop(keep=ok)  # a golden VM exists only once it works
 
 
-def install(golden: str) -> None:
+def install(base: str, golden: str) -> None:
     """Every step is skipped once done, so a failed install is finished by running it again."""
     if not shutil.which("brew"):
         raise SystemExit("Homebrew is missing: install it from https://brew.sh, then run bom install again.")
@@ -70,11 +70,11 @@ def install(golden: str) -> None:
             if time.monotonic() > until:
                 raise SystemExit("The VM service did not start: run bom install again.")
             time.sleep(2)
-    if BASE not in asyncio.run(sandbox.vms()):
+    if base not in asyncio.run(sandbox.vms()):
         print("Downloading macOS (about 24 GB, once).")
-        subprocess.run(["lume", "pull", "macos:26", BASE], check=True)
+        subprocess.run(["lume", "pull", "macos:26", base], check=True)
     if golden not in asyncio.run(sandbox.vms()):
-        asyncio.run(build_image(BASE, golden))
+        asyncio.run(build_image(base, golden))
     print("Back Office Mac is ready. Start the agent server with: bom serve")
 
 
@@ -124,7 +124,10 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("seed", type=int)
     e.add_argument("--policy", choices=["oracle", "noop"], default="noop")
     sub.add_parser("serve")
-    sub.add_parser("cleanup")
+    pr = sub.add_parser("prune", help="delete leftover episode VMs")
+    pr.add_argument("--all", action="store_true", help="also delete the base and golden VMs (bom install rebuilds them)")
+    pr.add_argument("-f", "--force", action="store_true", help="do not ask before --all")
+    sub.add_parser("mcp", help="serve the environment to an MCP client over stdio")
     sub.add_parser("install")
     ev = sub.add_parser("evaluate").add_subparsers(dest="what", required=True).add_parser("self")
     ev.add_argument("--trend", action="store_true", help="every logged grading, oldest first")
@@ -151,14 +154,20 @@ def main(argv: list[str] | None = None) -> None:
     elif a.cmd == "evaluate":
         evaluate_self(a.trend, a.why)
     elif a.cmd == "install":
-        install(load_config()["sandbox"]["golden"])
-    elif a.cmd == "cleanup":
-        cfg = load_config()
-        golden, runs = cfg["sandbox"]["golden"], Path(cfg["episode"]["runs"])
-        print(
-            *asyncio.run(sandbox.sweep(lambda vm: vm == golden or live(runs, vm))),
-            sep="\n",
-        )
+        cfg = load_config()["sandbox"]
+        install(cfg["base"], cfg["golden"])
+    elif a.cmd == "prune":
+        keep = keeper(load_config())
+        if a.all:
+            ask = "Delete every Back Office Mac VM, including the 24 GB macOS image? [y/N] "
+            if not (a.force or input(ask).strip().lower() == "y"):
+                return
+            keep = lambda vm: False
+        print(*asyncio.run(sandbox.sweep(keep)), sep="\n")
+    elif a.cmd == "mcp":
+        from .mcp_server import serve
+
+        serve()
 
 
 if __name__ == "__main__":

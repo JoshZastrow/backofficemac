@@ -45,6 +45,13 @@ def load_config(path: str = "environment.toml") -> dict:
     return tomllib.loads(p.read_text())
 
 
+def keeper(config: dict):
+    """What a sweep keeps: the base and golden images, and the VM of a live Episode."""
+    images = {config["sandbox"]["base"], config["sandbox"]["golden"]}
+    runs = Path(config["episode"]["runs"]).expanduser()
+    return lambda vm: vm in images or live(runs, vm)
+
+
 def live(runs: Path, vm: str) -> bool:
     """A VM belongs to a live Episode: its folder exists and has not ended."""
     ep = Path(runs) / vm.removeprefix("bom-")
@@ -78,7 +85,7 @@ class MacEnv(MCPEnvironment):
         self.make = make or (lambda *a: task_pkg.make(*a))  # looked up when called
         self.provision, self.sweep, self.seed_mail = provision, sweep, seed_mail
         self.seed_table, self.export_table = seed_table, export_table
-        self.runs = Path(self.config["episode"]["runs"])
+        self.runs = Path(self.config["episode"]["runs"]).expanduser()
         self.ep = self.sb = self.task = self.inst = self.base = self.last_shot = None
         self.digest = ""
         super().__init__(self._tools())
@@ -178,7 +185,7 @@ class MacEnv(MCPEnvironment):
         self.digest = ""
         cfg, golden = self.config["episode"], self.config["sandbox"]["golden"]
         try:
-            await self.sweep(lambda vm: vm == golden or live(self.runs, vm))
+            await self.sweep(keeper(self.config))
             self.task, self.inst = self.tasks[task], self.ep.dir / "instance"
             self.make(task, seed, self.inst)
             self.digest = json.loads((self.inst / "meta.json").read_text())["digest"]

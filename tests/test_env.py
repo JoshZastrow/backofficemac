@@ -122,7 +122,7 @@ class Rig:
         self.vms, self.loops, self.kept = tmp / "vms", set(), []
         self.vms.mkdir()
         config = {
-            "sandbox": {"golden": "bom-golden"},
+            "sandbox": {"base": "bom-base", "golden": "bom-golden"},
             "episode": {
                 "max_steps": max_steps,
                 "deadline_s": deadline_s,
@@ -336,13 +336,13 @@ def test_masked_when_mail_has_no_seeder(tmp_path):
     assert r.ended() == "masked" and not r.sb.dir.exists()
 
 
-def test_sweep_keeps_golden_and_live_episodes(tmp_path):
+def test_sweep_keeps_base_golden_and_live_episodes(tmp_path):
     r = Rig(tmp_path)
     run(run_episode(r.env, "fake", 0, "noop"))  # ended
     done = r.env.ep.id
     run(r.env.reset_async(task="fake", seed=1))  # live
     keep = r.kept[-1]
-    assert keep("bom-golden") and keep(f"bom-{r.env.ep.id}")
+    assert keep("bom-base") and keep("bom-golden") and keep(f"bom-{r.env.ep.id}")
     assert not keep(f"bom-{done}") and not keep("bom-unknown")
 
 
