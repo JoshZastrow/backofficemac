@@ -30,3 +30,4 @@
 | [0026](0026-apps-seeded-only-in-the-golden-image.md) | Apps are seeded once, by hand, into the golden image | WIP | before 2027-01-14 (screen access expires) |
 | [0027](0027-judge-reading-limit.md) | The self-grader reads the whole repo | Pending | the judge's input passes 200,000 tokens |
 | [0028](0028-sweep-takes-episodes-past-their-deadline.md) | The sweep takes the VM of an Episode past its deadline | Complete | VMs still leak after the SIGTERM fix |
+| [0029](0029-numbers-contacts-answered-in-golden.md) | The golden VM answers Numbers' Contacts prompt | WIP | a new app or document type raises another prompt |
