@@ -119,7 +119,7 @@ FAKE = types.SimpleNamespace(
 
 class Rig:
     def __init__(self, tmp: Path, max_steps=10, deadline_s=600, provision=None):
-        self.vms, self.loops, self.kept = tmp / "vms", set(), []
+        self.vms, self.loops, self.kept, self.mailed = tmp / "vms", set(), [], []
         self.vms.mkdir()
         config = {
             "sandbox": {"base": "bom-base", "golden": "bom-golden"},
@@ -128,7 +128,7 @@ class Rig:
                 "deadline_s": deadline_s,
                 "runs": str(tmp / "runs"),
             },
-            "mail": {"inbox": ""},
+            "mail": {"inbox": "slot@example.com"},
         }
         self.env = MacEnv(
             config,
@@ -138,6 +138,7 @@ class Rig:
             sweep=self.sweep,
             seed_table=seed_table,
             export_table=export_table,
+            seed_mail=self.seed_mail,
         )
 
     async def provision(self, golden, name):
@@ -145,6 +146,9 @@ class Rig:
         self.loops.add(id(asyncio.get_running_loop()))
         self.sb.dir.mkdir()
         return self.sb
+
+    async def seed_mail(self, inbox, emails):
+        self.mailed.append((inbox, emails))
 
     async def sweep(self, keep):
         self.kept.append(keep)
@@ -324,13 +328,24 @@ def test_masked_on_a_provision_exception(tmp_path):
     assert r.ended() == "masked"
 
 
-def test_masked_when_mail_has_no_seeder(tmp_path):
-    def make_with_mail(task, seed, out):
-        make(task, seed, out)
-        (out / "mail.json").write_text("[]")
+def make_with_mail(task, seed, out):
+    make(task, seed, out)
+    (out / "mail.json").write_text('[{"from_name": "A", "subject": "s", "text": "t"}]')
 
+
+def test_mail_json_is_seeded_into_the_configured_inbox(tmp_path):
     r = Rig(tmp_path)
     r.env.make = make_with_mail
+    run(r.env.reset_async(task="fake", seed=0))
+    assert r.mailed == [("slot@example.com", [{"from_name": "A", "subject": "s", "text": "t"}])]
+
+
+def test_masked_when_seeding_mail_fails(tmp_path):
+    async def broken(inbox, emails):
+        raise RuntimeError("AgentMail said no")
+
+    r = Rig(tmp_path)
+    r.env.make, r.env.seed_mail = make_with_mail, broken
     with pytest.raises(RuntimeError):
         run(r.env.reset_async(task="fake", seed=0))
     assert r.ended() == "masked" and not r.sb.dir.exists()
