@@ -65,7 +65,7 @@ We chose not to copy five things:
   - The cap became 36,000 judge-visible characters (PDFs and PNGs excluded).
 - Real VMs, second run (2026-12-15): `bom episode --policy partial` (the first half of the oracle's row changes) and fund_update, pre-registered at 9ef1b42. fund_update oracle 3/3 at 1.0, noop 3/3 at 0, partial 3/3 between 0 and 1; invoice partial 2/3 `partial`. `results/2026-12-15-fund-update-partial/` holds run.json and one partial Episode, so success, partial, fail and tampered each have a committed real-VM Episode; masked has none.
   - The third invoice partial scored 0: a screenshot during collect shows Numbers' Contacts prompt blocking the export. That is the golden image's defect (ADR0029).
+- Golden build 2 (2026-12-15, pre-registered at a58226c): `bom report` now records `golden` as `build N @ <marker time>`, read at report time. Partial 0.4, tamper `tampered`, oracle 1.0, and every collect ≤ 5.5 s; setup stays bimodal (a cold Numbers launch, not Contacts). Six Claude Code runs on invoice and fund_update seeds 0–2 all scored 1.0 (`results/2026-12-15-agent-sweep/`).
 - Still open:
-  - The golden digest: nothing records it yet.
   - Teardown and wall time are printed by `bom episode`, not recorded in `run.json`.
   - Masking a guest prompt the agent didn't cause (the Contacts prompt) and masking on client exit. ADR0028 covers the VM such an exit leaves behind.

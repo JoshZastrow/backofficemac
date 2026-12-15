@@ -1,0 +1,81 @@
+{
+  "commit": "0710c11",
+  "golden": "build 2 @ 2026-12-15T19:03:50+00:00",
+  "episodes": 9,
+  "counts": {
+    "agent": {
+      "submitted success": "6/6"
+    },
+    "oracle": {
+      "submitted success": "1/1"
+    },
+    "partial": {
+      "submitted partial": "1/1"
+    },
+    "tamper": {
+      "submitted tampered": "1/1"
+    }
+  },
+  "failed_checks": {
+    "unchanged Documents/Invoices/INV-1663.pdf": 1,
+    "fix vendor INV-9117": 1,
+    "fix orphan INV-8993": 1,
+    "fix orphan INV-7386": 1
+  },
+  "masked_share": 0.0,
+  "masked": {},
+  "timings": {
+    "provision_s": {
+      "n": 9,
+      "p50": 28.008,
+      "p95": 37.265
+    },
+    "setup_s": {
+      "n": 9,
+      "p50": 30.743,
+      "p95": 35.148
+    },
+    "agent_s": {
+      "n": 9,
+      "p50": 59.565,
+      "p95": 178.667
+    },
+    "collect_s": {
+      "n": 9,
+      "p50": 4.736,
+      "p95": 5.496
+    }
+  },
+  "instances": [
+    {
+      "task": "fund_update",
+      "seed": 0,
+      "digest": "1c3970200e237bd6840d1f6e95792a6186c3a1e3f573415f0874ec3544a2e04f"
+    },
+    {
+      "task": "fund_update",
+      "seed": 1,
+      "digest": "376843c5f881f58da8bccee6f6f51644e4d92c1b1d66df50d2b68961593bfc30"
+    },
+    {
+      "task": "fund_update",
+      "seed": 2,
+      "digest": "1768714aaedd95699b8f96b6a44fb9cb9ad6ec81dc983a846824c22649f31d3d"
+    },
+    {
+      "task": "invoice",
+      "seed": 0,
+      "digest": "d77ba774a0cedfaf9413afa01158a1d50f9645be8057dc8aba2e1ca138948e6d"
+    },
+    {
+      "task": "invoice",
+      "seed": 1,
+      "digest": "d4bc22c9613fed9fc9cb4dcf76c68d55c3bca04beb5c49fda8cd8b563e8b423d"
+    },
+    {
+      "task": "invoice",
+      "seed": 2,
+      "digest": "bcd5d94ecfd3137a219a5992b39b8a9237ba0e4674ee3171ebd024379930375a"
+    }
+  ]
+}

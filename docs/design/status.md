@@ -1,6 +1,6 @@
 # Status
 
-As of commit `6759413`, 2026-12-15. "Verified" means a test or a run we can point to. The fast suite gives 154 passed and 9 VM tests deselected (`uv run pytest`, run at this commit).
+As of commit `0710c11`, 2026-12-15. "Verified" means a test or a run we can point to. The fast suite gives 160 passed and 10 VM tests deselected (`uv run pytest`, run at this commit).
 
 | Component | State | Evidence | How the rest gets done |
 |---|---|---|---|
@@ -9,15 +9,15 @@ As of commit `6759413`, 2026-12-15. "Verified" means a test or a run we can poin
 | `sandbox.py` on cua-spacesd | Works. 8 of 8 VM tests pass on `bom-golden`, twice. | `test_sandbox`, `test_vm`; ADR0005, ADR0016, ADR0026 | — |
 | Per-VM token | Works, verified. | `test_sandbox`, `test_vm`; ADR0013 | — |
 | Foreground clicks | Works on a VM. A click is still refused when a system prompt or another app is in front (UAT 2, UAT 3). | `test_vm`; ADR0014; `results/analysis.md` | See the Contacts prompt row. |
-| Golden build (Numbers copied from host) | Built once, 2026-12-15, with a person at the VM. Its screen access expires on 2027-01-14. | `cli.py install`; ADR0015, ADR0017, ADR0026 | Rebuild before 2027-01-14. Record the image tag (ADR0026). |
-| Numbers seed/export (AppleScript) | Works on macOS 26.5. Setup is bimodal: a first Numbers launch after boot often doesn't answer, and the retry costs about 22 s. Both tamper collects were slow (181 s and 131 s); cause not proven. | `numbers.py`; `results/analysis.md` | — |
+| Golden build (Numbers copied from host) | Build 2 (Contacts answered, ADR0029), 2026-12-15, with a person at the VM; `bom report` records it as `golden`. Its screen access expires on 2027-01-14. | `cli.py install`; ADR0015, ADR0017, ADR0026 | Rebuild before 2027-01-14. Record the image tag (ADR0026). |
+| Numbers seed/export (AppleScript) | Works on macOS 26.5. Collect is fixed by golden build 2: at most 5.5 s in 9 Episodes (four took 129–181 s before, behind the Contacts prompt). Setup is still bimodal (about 8 s or 31 s): Numbers' first launch after boot is slow, in one attempt, with no prompt (A22). | `numbers.py`; `results/analysis.md` | Find what the cold launch waits on. |
 | Real-VM episodes (WP-4) | Done for invoice: 19 Episodes. Oracle 11/11 at 1.0, noop 3/3 at 0, tamper 2/2 `tampered`, 0 masked. Matches `expected.md`. | run.json, `results/expected.md`, `results/analysis.md` | fund_update into `results/` (first row). |
 | fund_update emails | Works. The emails are `.txt` files in `~/Documents/Mail`. No account, no key. AgentMail is gone. | `tasks/fund_update.py`, `test_fund_update_emails_are_text_files_with_the_correction_last`; ADR0025 | Limit: the task no longer uses Mail (ADR0025). |
 | `bom mcp` | Works on real VMs (3 Claude Code runs). Masks the Episode when the client closes stdin, and now on SIGTERM or SIGHUP too. | `test_mcp`, `test_sigterm_still_releases_the_episode`; ADR0011, ADR0028 | The signal fix is tested without a VM only. A client killed with SIGKILL is left to the sweep (next row). |
 | Sweep of unended Episodes | Works: an Episode past its deadline is not live, so `bom prune` takes its VM. Verified on UAT 2's leftover. | `test_sweep_takes_the_vm_of_an_unended_episode_past_its_deadline`; ADR0028 | — |
-| Claude Code rollout | Done: 3 runs on invoice 0 through `bom mcp`, `--tools ""`. 2 of 3 scored 1.0 and match `reward.json`. 1 never ended (Contacts prompt). | `tests/test_uat.py`; `results/analysis.md` | opencode wasn't run (not installed). |
-| `results/` and failure analysis | Done for invoice. | `results/2026-12-15-invoice/`, `results/analysis.md`, `test_results.py`; ADR0024 | Still open (ADR0024): the golden digest isn't recorded, and teardown and wall time aren't in run.json. |
-| Numbers Contacts prompt | **Open.** Opening the ledger raised "Numbers would like to access your Contacts" in UAT 2. No click reached it, and no rule masks it. | `results/analysis.md`; ADR0024 | ADR0029 is being written. |
+| Claude Code rollout | Done: 9 runs through `bom mcp`, `--tools ""`. Before golden build 2, invoice 0: 2 of 3 at 1.0, 1 never ended (Contacts prompt). On build 2, invoice and fund_update seeds 0–2: 6 of 6 at 1.0, $4.37 in all. | `tests/test_uat.py` (`BOM_UAT`); `results/analysis.md` | opencode wasn't run (not installed). |
+| `results/` and failure analysis | Done for invoice. | `results/2026-12-15-invoice/`, `results/analysis.md`, `test_results.py`; ADR0024 | Still open (ADR0024): teardown and wall time aren't in run.json. The golden is recorded as `build N @ <time>`, read when `bom report` runs. |
+| Numbers Contacts prompt | Fixed: golden build 2 answers it (ADR0029). No prompt in 9 Episodes on it, agents included. | `results/2026-12-15-agent-sweep/run.json`; ADR0029 | — |
 | Screen-prompt masking | Not built. No reliable signal yet. | ADR0015, ADR0026 | Until then the guard is rebuilding the golden image before its approval expires. |
 | Scaling measurements (WP-3d) | Measured on one host: boot, setup, agent, collect, teardown, 2 VMs at once, mask rate. | `docs/design/spike.md`, run.json | Unmeasured: clone disk use, and whether a stopped clone holds a slot. |
 | Scaling design | Written, inputs measured. Router and registry distribution not built. | scaling.md; ADR0021 | — |
@@ -34,11 +34,11 @@ As of commit `6759413`, 2026-12-15. "Verified" means a test or a run we can poin
 | Numbers archive | about 850 MB | ADR0017 |
 | VM test run | about 3 min, 8 tests | ADR0016 |
 | Clone → first frame (`provision_s`) | 28.1 / 30.9 s p50/p95, one at a time; 56 s when two boot together | spike.md |
-| Setup (`setup_s`) | 6.4–9.2 s or 28.9–32.0 s (two clusters) | spike.md |
+| Setup (`setup_s`) | 6.4–9.2 s or 28.9–32.0 s (two clusters); on golden build 2, 7.9–9.0 s or 30.7–35.1 s | spike.md, `results/analysis.md` |
 | Episode wall time | 71.2 / 74.2 s p50/p95, 12 oracle/noop; capped at 1200 s by `environment.toml` | spike.md |
-| Agent time, Claude Code | 77.5 / 111.6 s p50/p95, 3 runs | spike.md |
+| Agent time, Claude Code | 77.5 / 111.6 s p50/p95, 3 runs; 66 / 179 s, 6 runs on golden build 2 (client wall 112–232 s) | spike.md, `results/analysis.md` |
 | Teardown | 7.5 / 8.3 s p50/p95 (n=13) | spike.md |
 | Two VMs on one host | 1.35× one slot | spike.md |
-| Mask rate | 0 of 19 | run.json |
+| Mask rate | 0 of 40 | run.json (all three) |
 | PNG size per step | about 320 KB with Numbers open, about 1 MB on the desktop | scaling.md |
 | Golden image screen access | 30 days; today's image expires 2027-01-14 | ADR0015, ADR0026 |

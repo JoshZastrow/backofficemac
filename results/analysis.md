@@ -1,6 +1,6 @@
 # Analysis: real VMs (2026-12-15)
 
-Run `2026-12-15-invoice/`: 19 Episodes, one Mac, one golden image. Code at 48da1f3 for every Episode except UAT 3, which ran at b77b800; the only change between them is the sweep's deadline rule. Golden digest: not recorded. Checked against `expected.md`.
+Run `2026-12-15-invoice/`: 19 Episodes, one Mac, one golden image. Code 48da1f3 (UAT 3: b77b800, the sweep's deadline rule only). Golden: not recorded. Checked against `expected.md`.
 
 - E3: `uv run bom episode invoice SEED --policy oracle` (×3) and `noop`, seeds 0–2, one at a time; `tamper` on seed 0, twice; 2 oracles started together.
 - E4: `uv run pytest -m vm tests/test_uat.py -x`, 3 runs (Claude Code, `--tools ""`, through `bom mcp`).
@@ -31,7 +31,7 @@ From `bom episode`: teardown 7.5 / 8.3 (n=13); wall 71.2 / 74.2 one at a time. T
 
 ## Committed
 
-Oracle `invoice-0-d6df007d`, noop `invoice-0-35b6eb72`, tamper `invoice-0-69a102dc` (no `out.csv`: its export failed) and agent `invoice-0-595cbf6b`: `events.jsonl`, `reward.json`, `out.csv`. `instance/` is rebuilt from task and seed by `test_results.py`. The agent's `client.jsonl` keeps tool calls, text results and the result line. The other agents: one shot each.
+Oracle `invoice-0-d6df007d`, noop `invoice-0-35b6eb72`, tamper `invoice-0-69a102dc` (no `out.csv`: its export failed) and agent `invoice-0-595cbf6b`: `events.jsonl`, `reward.json`, `out.csv`. `test_results.py` rebuilds `instance/`. The agent's `client.jsonl` keeps tool calls, text results and the result line.
 
 ## Agent episodes
 
@@ -48,14 +48,12 @@ Oracle `invoice-0-d6df007d`, noop `invoice-0-35b6eb72`, tamper `invoice-0-69a102
 ## Flakiness and oddities
 
 - No oracle scored below 1.0.
-- **setup_s has two clusters:** 6.4–9.2 s (8 of 19) and 28.9–32.0 s (11 of 19). The ~22 s gap is one failed Numbers seed attempt (`numbers.py` waits 20 s, kills Numbers and retries).
+- **setup_s has two clusters:** 6.4–9.2 s (8 of 19) and 28.9–32.0 s (11 of 19): a cold Numbers launch (agent-sweep run below).
 - **Both tamper collects were slow:**
   - 181 s (failed at `sb.run`'s 180 s limit) and 131 s; the other 17 took at most 6.8 s. Labels were right: hashes are judged first.
   - Cause: the Contacts prompt blocks the export's AppleScript, shown in the run below.
 
-## Prune (WP-7 check 4)
-
-`bom prune` deleted a stopped leftover clone and kept bom-base and bom-golden. It kept UAT 2's VM, whose Episode never ended, until b77b800 (an Episode past its deadline is not live); then it deleted it.
+**Prune (WP-7 check 4):** `bom prune` deleted a stopped leftover clone and kept bom-base and bom-golden; it took UAT 2's unended VM once past its deadline (b77b800).
 
 **Reading:** On real VMs the grader scores exactly as pre-registered: 11/11 oracles 1.0, 3/3 noops 0, 2/2 tampers caught, none masked. A model with no shell solved invoice 0 in 2 of 3 runs, and each reward matches its transcript.
 
@@ -82,4 +80,26 @@ Seconds p50/p95 (n=12): provision 27.5/30.5, setup 11.1/32.8, collect 4.6/181.4.
 
 ## Every outcome on a real VM
 
-**success**: oracle `2026-12-15-invoice/invoice-0-d6df007d`. **partial**: `2026-12-15-fund-update-partial/fund_update-2-88f44c52`, 0.5. **fail**: noop `2026-12-15-invoice/invoice-0-35b6eb72`. **tampered**: `2026-12-15-invoice/invoice-0-69a102dc`. Each re-judges in `test_results.py`. **masked**: none so far in 31 recorded Episodes; only tests show it (`test_env.py`, `test_results.py`).
+Committed, re-judged by `test_results.py`: success `invoice-0-d6df007d`, partial `fund_update-2-88f44c52`, fail `invoice-0-35b6eb72`, tampered `invoice-0-69a102dc`. Masked: none in 40 Episodes; only tests show it.
+
+## Run `2026-12-15-agent-sweep/` (code 0710c11, golden build 2)
+
+Pre-registered at a58226c. `bom episode` invoice 1 partial, invoice 0 tamper, fund_update 1 oracle; then `BOM_UAT="invoice:0 ... fund_update:2" pytest -m vm tests/test_uat.py`; one VM at a time. run.json's `golden` is read at report time, not per Episode.
+
+**Contacts fix.** Partial 0.4 `partial`, tamper 0 `tampered`, oracle 1.0, as expected. collect_s p50/p95 before 4.6/181 (31 Episodes; four took 129–181 s), after 4.7/5.5 (9). **Deviation: setup_s is not fixed.** Before 28.9/32.0 and 11.1/32.8, after 30.7/35.1, still two clusters (7.9–9.0 s ×5, 30.7–35.1 s ×4); all three policy runs exceeded 15 s. On a golden clone, Numbers' first open-and-save after boot took 24.4 s in one attempt, no prompt; the second 2.8 s. So the slow cluster is a cold Numbers launch, not Contacts and not a retry.
+
+| task | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| invoice | 1.0, 39, $0.72, 140 s | 1.0, 44, $0.75, 169 s | 1.0, 69, $1.37, 232 s |
+| fund_update | 1.0, 29, $0.53, 112 s | 1.0, 25, $0.43, 147 s | 1.0, 33, $0.57, 125 s |
+
+Reward, tool calls, client cost and wall time. Agents 6/6 `success`, one `ended` each, `masked_share` 0.0, $4.37 in all; agent_s 66/179.
+
+- 3 clicks refused with Quick Look in front (invoice 0, 2); the agents used keys.
+- invoice 2 (69 calls): arrows didn't page Quick Look, so it read a slideshow; typing into a date cell appended, so it retyped it.
+- fund_update 0 called `zoom`, which the server lacks. Claude Code refused it locally, so 29 of 30 calls were logged and test_uat failed its count. The test now skips client-refused calls (0710c11).
+- No agent folder committed: one needs ~14,000 characters (budget).
+
+**Reading:** With Contacts answered, collect takes 5 s and policies score as pre-registered. A model with no shell solved all 6 cells on the first try.
+
+**Limit:** One run per cell, one model, one host. Setup still has a ~22 s cold-launch cluster.
