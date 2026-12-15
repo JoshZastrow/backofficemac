@@ -7,6 +7,7 @@ bom mcp                                      # the environment as a local MCP se
 bom prune [--all [-f]]                       # delete leftover episode VMs; --all also the base and golden VMs
 bom install                                  # Lume, its service, the base and golden VMs; rerun to resume
 bom evaluate self [--trend | --why NAME]     # grade this checkout against rubrics/self.md
+bom report RUN_DIR... [-o FILE]              # counts, masked share and timings of the episodes under RUN_DIRs, as JSON
 """
 
 from __future__ import annotations
@@ -96,7 +97,7 @@ def install(base: str, golden: str) -> None:
 
 async def run_episode(env: MacEnv, task: str, seed: int, policy: str):
     """oracle works the control plane only: it seeds answer.json's expected rows onto OUTPUT."""
-    await env.reset_async(task=task, seed=seed)
+    await env.reset_async(task=task, seed=seed, policy=policy)
     if policy == "oracle":
         rows = json.loads((env.inst / "answer.json").read_text())["expected"]
         local = env.ep.dir / "oracle.csv"
@@ -148,6 +149,9 @@ def main(argv: list[str] | None = None) -> None:
     ev = sub.add_parser("evaluate").add_subparsers(dest="what", required=True).add_parser("self")
     ev.add_argument("--trend", action="store_true", help="every logged grading, oldest first")
     ev.add_argument("--why", metavar="CRITERION", help="the judge's latest reasoning for one criterion")
+    rp = sub.add_parser("report", help="summarize episode folders as JSON")
+    rp.add_argument("dirs", nargs="+", type=Path, metavar="RUN_DIR")
+    rp.add_argument("-o", "--out", type=Path)
     a = p.parse_args(argv)
 
     if a.cmd == "make":
@@ -180,6 +184,16 @@ def main(argv: list[str] | None = None) -> None:
                 return
             keep = lambda vm: False
         print(*asyncio.run(sandbox.sweep(keep)), sep="\n")
+    elif a.cmd == "report":
+        from .report import report
+
+        git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+        eps = sorted({f.parent for d in a.dirs for f in d.glob("**/events.jsonl")})
+        out = json.dumps({"commit": git.stdout.strip() if git.returncode == 0 else "", **report(eps)}, indent=2)
+        if a.out:
+            a.out.write_text(out + "\n")
+        else:
+            print(out)
     elif a.cmd == "mcp":
         from .mcp import serve
 

@@ -23,19 +23,19 @@ Every line has `schema` (`bom.event/1`), `seq` (0, 1, 2, ...), `at` (Unix time i
 
 | `kind` | `data` |
 | --- | --- |
-| `episode_started` | `task`, `seed`, `digest`, `vm`, `deadline` (Unix time), `max_steps` |
+| `episode_started` | `task`, `seed`, `digest`, `vm`, `deadline` (Unix time), `max_steps`; `provision_s`, the seconds it took to start the VM, and `setup_s`, the seconds for the rest of the start (making the task and copying it in); `policy` when `bom episode --policy` ran it |
 | `tool_call` | `name`, `args`: every action the agent sent, `submit` included |
 | `tool_result` | `ok`; `shot`, the screenshot's path; `error` when the action failed |
-| `ended` | `reason`: `submitted`, `max_steps`, `deadline`, `sandbox_lost` or `masked` |
+| `ended` | `reason`: `submitted`, `max_steps`, `deadline`, `sandbox_lost` or `masked`. A graded end also has `collect_s`, the seconds to export the table and grade it, and `submission`: `alive`, `hashes` (the protected files' SHA-256) and `error`, which with `out.csv` is everything the grade was computed from |
 
 `ended` is always the last line. `submit` gets no `tool_result`: `ended` follows it. When a limit is reached, the next action is not run or logged, and the episode is graded as it stands. If the start fails, the log can hold only `ended` with `masked`. The `digest` identifies the generated task: the same task and seed give the same digest.
 
 ```json
-{"schema": "bom.event/1", "seq": 0, "at": 1797324002.21, "kind": "episode_started", "data": {"task": "invoice", "seed": 0, "digest": "7ab8c93d...", "vm": "bom-invoice-0-d863ef6e", "deadline": 1797325202.21, "max_steps": 100}}
+{"schema": "bom.event/1", "seq": 0, "at": 1797324002.21, "kind": "episode_started", "data": {"task": "invoice", "seed": 0, "digest": "7ab8c93d...", "vm": "bom-invoice-0-d863ef6e", "deadline": 1797325202.21, "max_steps": 100, "provision_s": 41.37, "setup_s": 18.52}}
 {"schema": "bom.event/1", "seq": 1, "at": 1797324009.84, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [512, 384]}}}
 {"schema": "bom.event/1", "seq": 2, "at": 1797324010.67, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0002.png"}}
 {"schema": "bom.event/1", "seq": 3, "at": 1797324011.02, "kind": "tool_call", "data": {"name": "submit", "args": {}}}
-{"schema": "bom.event/1", "seq": 4, "at": 1797324032.55, "kind": "ended", "data": {"reason": "submitted"}}
+{"schema": "bom.event/1", "seq": 4, "at": 1797324032.55, "kind": "ended", "data": {"reason": "submitted", "collect_s": 21.53, "submission": {"alive": true, "hashes": {"Documents/Invoices/INV-1663.pdf": "5f1c0e2a..."}, "error": ""}}}
 ```
 
 ## reward.json

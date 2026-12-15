@@ -184,12 +184,15 @@ class MacEnv(MCPEnvironment):
         self.sb = self.inst = self.base = None
         self.digest = ""
         cfg, golden = self.config["episode"], self.config["sandbox"]["golden"]
+        t0 = time.monotonic()
         try:
             await self.sweep(keeper(self.config))
             self.task, self.inst = self.tasks[task], self.ep.dir / "instance"
             self.make(task, seed, self.inst)
             self.digest = json.loads((self.inst / "meta.json").read_text())["digest"]
+            t1 = time.monotonic()
             self.sb = await self.provision(golden, f"bom-{self.ep.id}")
+            provision_s = time.monotonic() - t1
             await self._setup()
             guest = self.inst / "guest"  # PROTECTED holds guest paths or globs
             self.base = Baseline(
@@ -207,6 +210,9 @@ class MacEnv(MCPEnvironment):
                 vm=self.sb.name,
                 deadline=time.time() + cfg["deadline_s"],
                 max_steps=cfg["max_steps"],
+                provision_s=round(provision_s, 3),
+                setup_s=round(time.monotonic() - t0 - provision_s, 3),
+                **({"policy": kw["policy"]} if "policy" in kw else {}),  # set by a runner
             )
             obs = await super().step_async(
                 CallToolAction(tool_name="screenshot", arguments={})
@@ -263,11 +269,21 @@ class MacEnv(MCPEnvironment):
         return obs
 
     async def _finish(self, reason: str, tool_name: str) -> CallToolObservation:
+        t0 = time.monotonic()
         try:
             sub = await self._collect()
             grade = judge(self.task, self.inst, self.base, sub)
             self.ep.reward({**asdict(grade), "digest": self.digest})
-            self.ep.event("ended", reason=reason)
+            self.ep.event(  # the Submission minus its rows (out.csv), so judge can be rerun
+                "ended",
+                reason=reason,
+                collect_s=round(time.monotonic() - t0, 3),
+                submission={
+                    "alive": sub.alive,
+                    "hashes": sub.hashes,
+                    "error": sub.error,
+                },
+            )
         except Exception as e:
             await self._mask(f"finish: {type(e).__name__}: {e}")
             raise

@@ -1,0 +1,146 @@
+"""Committed evidence is checkable (Evidence plan E5): every Episode in results/ re-judges to its
+reward.json, and nothing in results/ leaks a home path, an email address or a key. With no episodes
+committed both pass vacuously; the fixture tests below prove each check fails on bad data."""
+
+import csv
+import json
+import os
+import re
+import shutil
+from dataclasses import asdict
+from hashlib import sha256
+from pathlib import Path
+
+import pytest
+from openenv.core.env_server.mcp_types import CallToolAction
+from test_env import Rig, run
+
+from backofficemac import tasks
+from backofficemac.cli import run_episode
+from backofficemac.episode import Episode
+from backofficemac.grading import Baseline, Submission, judge
+
+RESULTS = Path(__file__).parents[1] / "results"
+LEAKS = {
+    "home path": r"/Users/",
+    "email address": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
+    "API key": r"sk-ant",
+}
+
+
+def episodes(root: Path) -> list[Path]:
+    return sorted(p.parent for p in root.rglob("reward.json"))
+
+
+def regrade(d: Path) -> dict:
+    """What reward.json must say, rebuilt from the folder's other files: instance/, the Submission
+    recorded on `ended`, and out.csv."""
+    end = Episode(d).events()[-1]
+    assert end["kind"] == "ended", f"{d.name} has not ended"
+    meta = d / "instance/meta.json"
+    digest = json.loads(meta.read_text())["digest"] if meta.is_file() else ""
+    if end["data"]["reason"] == "masked":
+        return {
+            "masked": json.loads((d / "reward.json").read_text()).get("masked"),
+            "digest": digest,
+        }
+    inst = d / "instance"
+    task = tasks.TASKS[json.loads(meta.read_text())["task"]]
+    guest = inst / "guest"
+    base = Baseline(
+        {
+            f.relative_to(guest).as_posix(): sha256(f.read_bytes()).hexdigest()
+            for pattern in task.PROTECTED
+            for f in sorted(guest.glob(pattern))
+        }
+    )
+    s, rows = end["data"]["submission"], None
+    if s["alive"] and not s["error"]:
+        with (d / "out.csv").open(newline="", encoding="utf-8-sig") as f:
+            rows = list(csv.DictReader(f))
+    grade = judge(task, inst, base, Submission(rows=rows, **s))
+    return json.loads(json.dumps({**asdict(grade), "digest": digest}))
+
+
+def leaks(root: Path) -> list[str]:
+    pats = dict(LEAKS)
+    if key := os.environ.get("AGENTMAIL_API_KEY"):
+        pats["AgentMail key"] = re.escape(key)
+    found = []
+    for f in sorted(p for p in root.rglob("*") if p.is_file()):
+        try:
+            text = f.read_text()
+        except UnicodeDecodeError:  # screenshots and PDFs
+            continue
+        found += [
+            f"{f.relative_to(root)}: {name}"
+            for name, p in pats.items()
+            if re.search(p, text)
+        ]
+    return found
+
+
+def test_every_committed_episode_rejudges_to_its_reward():
+    for d in episodes(RESULTS):
+        assert regrade(d) == json.loads((d / "reward.json").read_text()), d.name
+
+
+def test_results_leak_nothing():
+    assert leaks(RESULTS) == []
+
+
+def real_rig(tmp_path) -> Rig:
+    r = Rig(tmp_path)
+    r.env.tasks, r.env.make = tasks.TASKS, tasks.make
+    return r
+
+
+def test_regrade_matches_real_episodes_and_catches_edits(tmp_path):
+    r = real_rig(tmp_path)
+    run(run_episode(r.env, "invoice", 0, "oracle"))
+    oracle = r.env.ep.dir
+
+    async def tamper():
+        await r.env.reset_async(task="invoice", seed=1)
+        next((r.sb.dir / "Documents/Invoices").glob("*.pdf")).write_bytes(b"edited")
+        await r.env.step_async(CallToolAction(tool_name="submit", arguments={}))
+
+    run(tamper())
+    tampered = r.env.ep.dir
+    async def broken(golden, name):
+        raise OSError("the VM service is down")
+
+    r.env.provision = broken  # a host failure at reset: masked
+    with pytest.raises(OSError):
+        run(r.env.reset_async(task="invoice", seed=2))
+    masked = r.env.ep.dir
+    for d, label in ((oracle, "success"), (tampered, "tampered"), (masked, None)):
+        stored = json.loads((d / "reward.json").read_text())
+        assert stored.get("label") == label and regrade(d) == stored
+
+    edited = tmp_path / "edited"
+    shutil.copytree(oracle, edited)
+    reward = json.loads((edited / "reward.json").read_text())
+    (edited / "reward.json").write_text(json.dumps({**reward, "reward": 0.5}))
+    assert regrade(edited) != json.loads((edited / "reward.json").read_text())
+    (edited / "reward.json").write_text(json.dumps(reward))
+    rows = (edited / "out.csv").read_text().splitlines()
+    (edited / "out.csv").write_text("\n".join(rows[:-1]) + "\n")  # one row fewer
+    assert regrade(edited)["reward"] < 1.0 and regrade(edited) != reward
+
+
+def test_leak_scan_catches_each_kind(tmp_path, monkeypatch):
+    monkeypatch.setenv("AGENTMAIL_API_KEY", "am_secret_123")
+    (tmp_path / "ok.md").write_text("reward 1.0 at commit df3cf87\n")
+    (tmp_path / "shot.png").write_bytes(b"\x89PNG\xff\xfe/Users/x")  # not text: skipped
+    assert leaks(tmp_path) == []
+    (tmp_path / "a.json").write_text('{"cwd": "/Users/someone/x"}')
+    (tmp_path / "b.jsonl").write_text('{"to": "someone@example.com"}')
+    (tmp_path / "c.txt").write_text("sk-ant-api03-abc")
+    (tmp_path / "d.csv").write_text("key,am_secret_123\n")
+    assert leaks(tmp_path) == [
+        "a.json: home path",
+        "b.jsonl: email address",
+        "c.txt: API key",
+        "d.csv: AgentMail key",
+    ]
