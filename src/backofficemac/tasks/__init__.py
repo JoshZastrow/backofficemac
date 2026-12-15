@@ -1,4 +1,4 @@
-"""Task modules (contract C2 in docs/implementation-spec.md).
+"""Task modules (contract C2 in docs/design/implementation-spec.md).
 
 make(name, seed, out) -> out    # the task's make, then meta.json {"task", "seed", "digest"} (C1, A2)
 """

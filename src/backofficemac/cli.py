@@ -5,6 +5,7 @@ bom episode TASK SEED --policy oracle|noop   # one Episode in-process; prints re
 bom serve                                    # the OpenEnv server on 127.0.0.1:8000
 bom cleanup                                  # delete VMs whose Episode has ended
 bom install                                  # Lume, its service, the base and golden VMs; rerun to resume
+bom evaluate self [--trend | --why NAME]     # grade this checkout against rubrics/self.md
 """
 
 from __future__ import annotations
@@ -94,6 +95,23 @@ async def run_episode(env: MacEnv, task: str, seed: int, policy: str):
     return await env.step_async(CallToolAction(tool_name="submit", arguments={}))
 
 
+def evaluate_self(trend: bool, why: str | None) -> None:
+    """Grade this checkout with LLM judges against rubrics/self.md, or read back the grade log."""
+    from .rubrics import ClaudeClient, SelfGrader
+
+    grader = SelfGrader(Path.cwd())
+    if trend:
+        print(grader.log.trend())
+    elif why:
+        print(grader.log.why(why) or f"No logged reasoning for {why!r} yet.")
+    else:
+        try:
+            grader.rubric()  # fail fast, before any paid call, if the rubric is missing or malformed
+        except (FileNotFoundError, ValueError) as e:
+            raise SystemExit(str(e))
+        print(asyncio.run(grader.grade(ClaudeClient())).report())
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="bom")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -108,6 +126,9 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("serve")
     sub.add_parser("cleanup")
     sub.add_parser("install")
+    ev = sub.add_parser("evaluate").add_subparsers(dest="what", required=True).add_parser("self")
+    ev.add_argument("--trend", action="store_true", help="every logged grading, oldest first")
+    ev.add_argument("--why", metavar="CRITERION", help="the judge's latest reasoning for one criterion")
     a = p.parse_args(argv)
 
     if a.cmd == "make":
@@ -127,6 +148,8 @@ def main(argv: list[str] | None = None) -> None:
         import uvicorn
 
         uvicorn.run("backofficemac.server:app", host="127.0.0.1", port=8000)
+    elif a.cmd == "evaluate":
+        evaluate_self(a.trend, a.why)
     elif a.cmd == "install":
         install(load_config()["sandbox"]["golden"])
     elif a.cmd == "cleanup":

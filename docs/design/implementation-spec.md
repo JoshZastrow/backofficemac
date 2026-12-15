@@ -4,7 +4,7 @@ v2 applies the TaskMaster review: R1–R3, C1–C5 and A1–A5. Each change is t
 
 ## Context
 
-`docs/trd.md` and `docs/spec_0_0_1.md` settle *what* the take-home builds: a macOS computer-use RL environment with two Numbers tasks, graders with partial credit that catch reward hacking, and one demonstrated rollout. This spec is the smallest build that proves the MVP end to end: **a customer's harness calls `reset → step… → submit` over OpenEnv and gets a trustworthy reward from a real macOS VM.** It fixes the interfaces first, so a team of agents can build in parallel.
+`docs/design/trd.md` and `docs/design/spec_0_0_1.md` settle *what* the take-home builds: a macOS computer-use RL environment with two Numbers tasks, graders with partial credit that catch reward hacking, and one demonstrated rollout. This spec is the smallest build that proves the MVP end to end: **a customer's harness calls `reset → step… → submit` over OpenEnv and gets a trustworthy reward from a real macOS VM.** It fixes the interfaces first, so a team of agents can build in parallel.
 
 ## Design rules (also in `CLAUDE.md`)
 
@@ -49,7 +49,7 @@ src/backofficemac/
 tests/  test_graders.py · test_judge.py · test_contract.py · test_episode.py · test_env.py · test_boundaries.py
 examples/claude_harness.py
 results/  committed demo episodes + analysis.md (A5)
-docs/  trd.md · implementation-spec.md · spike.md · writeup.md
+docs/  docs.json + manual/ (customer site) · design/ (trd.md · implementation-spec.md · spike.md · writeup.md)
 ```
 
 ## Contracts

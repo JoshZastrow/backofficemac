@@ -1,5 +1,0 @@
-# Publish only the customer manual (docs/manual/); design docs stay in the repo.
-README.md
-docs/*.md
-src/
-tests/

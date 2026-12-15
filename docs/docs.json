@@ -10,7 +10,7 @@
       {
         "group": "Get started",
         "pages": [
-          "docs/manual/index"
+          "manual/index"
         ]
       }
     ]

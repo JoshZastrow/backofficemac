@@ -1,6 +1,6 @@
 # Back Office Mac
 
-macOS computer-use RL environments behind OpenEnv. The spec is `docs/implementation-spec.md`; read it before you change code.
+macOS computer-use RL environments behind OpenEnv. The spec is `docs/design/implementation-spec.md`; read it before you change code.
 
 ## Design rules
 
