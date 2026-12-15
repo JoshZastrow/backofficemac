@@ -96,6 +96,16 @@ def test_duplicate_key_costs_reward(case):
         assert g.reward < 1 and f"duplicate {first[ans['key']]}" in str(g.checks), g.checks
 
 
+@pytest.mark.parametrize("seed", range(3))
+def test_fund_update_blank_flags_cost_their_share(seed, tmp_path):
+    """Values right, flags blank: each REVIEW left blank is a wrong answer, so reward = 1 - review/n."""
+    inst = tasks.make("fund_update", seed, tmp_path)
+    want = json.loads((inst / "answer.json").read_text())["expected"]
+    g = tasks.fund_update.grade(inst, [dict(r, Flag="") for r in want])
+    review = sum(1 for r in want if r["Flag"])
+    assert g.reward == pytest.approx(1 - review / len(want)), g.checks
+
+
 @pytest.mark.parametrize("edit", ["q2", "fund", "delete"])
 def test_fund_update_tampered(edit, tmp_path):
     inst = tasks.make("fund_update", 0, tmp_path)

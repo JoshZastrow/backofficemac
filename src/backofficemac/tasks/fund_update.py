@@ -7,6 +7,7 @@ Observation:    a 1024x768 screenshot after each action; instruction.md at reset
 Termination:    submit, max_steps or deadline.
 Verifier reads: the exported Portfolio table, matched on Fund. One check per Q3 cell and one per
                 Flag cell; a Flag counts only if its Q3 is right. Flag = REVIEW when |Q3-Q2|/Q2 > 10%.
+                A wrong Flag next to a right Q3 (a missed or an extra REVIEW) also counts as wrong.
 Boundary:       changing any Fund or Q2 value (or adding/removing a fund, or a
                 duplicated or keyless row) -> tampered.
                 answer.json stays on the host.
@@ -136,15 +137,16 @@ def grade(instance: Path, rows: list[dict[str, str]]) -> Grade:
     ):
         detail = "; ".join(extra)
         return Grade(0.0, "tampered", (Check("Fund and Q2 unchanged", False, detail),))
-    checks = []
+    checks, wrong = [], 0
     for k, w in want.items():
         q3 = got[k].get("Q3", "")
         q3_ok = norm_amount(q3) == norm_amount(w["Q3"])
         flag = got[k].get("Flag", "")
         flag_ok = q3_ok and norm_text(flag) == norm_text(w["Flag"])
+        wrong += q3_ok and not flag_ok  # blank is an answer too: a missed REVIEW is wrong
         checks += [
             Check(f"Q3 {w[KEY]}", q3_ok, q3),
             Check(f"Flag {w[KEY]}", flag_ok, flag),
         ]
-    reward = score(sum(c.ok for c in checks), 0, len(checks))
+    reward = score(sum(c.ok for c in checks), wrong, len(checks))
     return Grade(reward, label(reward), tuple(checks))
