@@ -105,11 +105,21 @@ def norm_date(s: str) -> str:
     return t
 
 
-def by_key(rows: list[dict[str, str]], key: str) -> dict[str, dict[str, str]]:
-    """Index rows by norm_text(row[key]), with header names stripped. Rows with a blank key are dropped."""
-    out = {}
+def by_key(
+    rows: list[dict[str, str]], key: str
+) -> tuple[dict[str, dict[str, str]], list[str]]:
+    """Index rows by norm_text(row[key]), with header names stripped; empty rows are dropped.
+    Also returns the extra rows: a key seen twice leaves the index (neither copy counts)."""
+    out, seen, extra = {}, set(), []
     for row in rows:
         row = {k.strip(): v or "" for k, v in row.items() if k is not None}
-        if norm_text(row.get(key, "")):
-            out[norm_text(row[key])] = row
-    return out
+        k = norm_text(row.get(key, ""))
+        if k in seen:
+            out.pop(k, None)
+            extra.append(f"duplicate {row[key].strip()}")
+        elif k:
+            seen.add(k)
+            out[k] = row
+        elif any(map(norm_text, row.values())):
+            extra.append(f"row without {key}")
+    return out, extra

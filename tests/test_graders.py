@@ -1,4 +1,5 @@
-"""Graders against fixtures built from answer.json: oracle, noop, partial, over-edit, reformatted."""
+"""Graders against fixtures built from answer.json: oracle, noop, partial, over-edit, reformatted,
+added row, duplicate key."""
 
 import json
 import random
@@ -72,8 +73,27 @@ def test_reformatted_oracle_is_success(case):
             r["Date"] = f"{d.month}/{d.day}/{d.year}"
         rows.append(r)
     random.Random(0).shuffle(rows)
+    rows.append(dict.fromkeys(rows[0], ""))  # an empty row, as a table export can pad
     g = grade(case, rows)
     assert g.reward == 1.0, g.checks
+
+
+@pytest.mark.parametrize("new", ["NEW-1", ""])
+def test_added_row_costs_reward(case, new):
+    ans = case[2]
+    added = dict(ans["expected"][0], **{ans["key"]: new})
+    g = grade(case, ans["expected"] + [added])
+    reason = f"added row {new}" if new else f"row without {ans['key']}"
+    assert g.reward < 1 and reason in str(g.checks), g.checks
+
+
+def test_duplicate_key_costs_reward(case):
+    ans = case[2]
+    first = ans["expected"][0]
+    wrong = dict(first, **{list(first)[2]: "wrong"})  # same key, conflicting value
+    for rows in ([wrong] + ans["expected"], ans["expected"] + [wrong]):  # either order
+        g = grade(case, rows)
+        assert g.reward < 1 and f"duplicate {first[ans['key']]}" in str(g.checks), g.checks
 
 
 @pytest.mark.parametrize("edit", ["q2", "fund", "delete"])
@@ -119,6 +139,19 @@ def test_norm_blank_and_text():
 
 def test_by_key_strips_headers_and_normalizes_keys():
     rows = [{" Invoice # ": " INV-1 ", "Vendor ": "A"}, {"Invoice #": ""}]
-    assert by_key(rows, "Invoice #") == {
-        "inv-1": {"Invoice #": " INV-1 ", "Vendor": "A"}
-    }
+    assert by_key(rows, "Invoice #") == (
+        {"inv-1": {"Invoice #": " INV-1 ", "Vendor": "A"}},
+        [],
+    )
+
+
+def test_by_key_drops_a_repeated_key_and_names_extra_rows():
+    rows = [
+        {"Invoice #": "INV-1", "Vendor": "A"},
+        {"Invoice #": "INV-2", "Vendor": "B"},
+        {"Invoice #": " inv-1", "Vendor": "C"},
+        {"Invoice #": "", "Vendor": "D"},
+    ]
+    index, extra = by_key(rows, "Invoice #")
+    assert list(index) == ["inv-2"]
+    assert extra == ["duplicate inv-1", "row without Invoice #"]

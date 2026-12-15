@@ -18,4 +18,4 @@ We will grade once, at the end, from the Numbers table exported as CSV. Rows are
 - The same result gets the same score, however the agent got there.
 - Changing every row doesn't pay, because the wrong changes subtract.
 - Good intermediate steps that don't change the final table earn nothing. That's the price of grading outcomes.
-- Still open: a review found two gaps. The invoice grader doesn't penalize rows the agent adds, and it doesn't reject two rows with the same key. Both need fixing before we trust it at scale.
+- A review found two gaps: the invoice grader didn't penalize rows the agent added, and two rows with the same key could both count. ADR0019 closes both.
