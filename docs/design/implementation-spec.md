@@ -24,7 +24,7 @@ v6 (2026-12-15) drops `examples/claude_harness.py`: the rollout is headless Clau
 6. **Mask only what the agent cannot cause.** A failure on the host, or one before the agent's first action, is masked. Anything that depends on guest state after the agent acted scores 0 (C1).
 7. **Cattle.** A VM is never repaired or replaced mid-episode: losing it ends the Episode (R2). A sweep removes leftovers (A1).
 8. **Offload, don't build.** Lume runs VMs, cua-spacesd in the guest drives them, OpenEnv the protocol, FastMCP the tool schemas, AgentMail the email, Numbers the app. Providers are named here and in code, never in anything a customer reads (README, manual, CLI output).
-9. **Small.** Core package ≤ 800 lines, not counting `tasks/`, enforced by a test (A3). Stdlib first.
+9. **Small.** Core package ≤ 800 lines, enforced by a test (A3). The core is the environment: not `tasks/`, the rubrics, or the front ends `cli.py` and `mcp.py` (ADR0022). Stdlib first.
 
 ## Architecture
 
