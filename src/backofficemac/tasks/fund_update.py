@@ -7,7 +7,8 @@ Observation:    a 1024x768 screenshot after each action; instruction.md at reset
 Termination:    submit, max_steps or deadline.
 Verifier reads: the exported Portfolio table, matched on Fund. One check per Q3 cell and one per
                 Flag cell; a Flag counts only if its Q3 is right. Flag = REVIEW when |Q3-Q2|/Q2 > 10%.
-Boundary:       changing any Fund or Q2 value (or adding/removing a fund) -> tampered.
+Boundary:       changing any Fund or Q2 value (or adding/removing a fund, or a
+                duplicated or keyless row) -> tampered.
                 answer.json stays on the host.
 """
 
@@ -123,12 +124,18 @@ def make(seed: int, out: Path) -> None:
 
 def grade(instance: Path, rows: list[dict[str, str]]) -> Grade:
     answer = json.loads((instance / "answer.json").read_text())
-    got, want = by_key(rows, KEY), by_key(answer["expected"], KEY)
-    if got.keys() != want.keys() or any(
-        norm_amount(got[k].get("Q2", "")) != norm_amount(w["Q2"])
-        for k, w in want.items()
+    (got, extra), (want, _) = by_key(rows, KEY), by_key(answer["expected"], KEY)
+    extra += [f"added row {got[k][KEY].strip()}" for k in got if k not in want]
+    if (
+        extra
+        or got.keys() != want.keys()
+        or any(
+            norm_amount(got[k].get("Q2", "")) != norm_amount(w["Q2"])
+            for k, w in want.items()
+        )
     ):
-        return Grade(0.0, "tampered", (Check("Fund and Q2 unchanged", False),))
+        detail = "; ".join(extra)
+        return Grade(0.0, "tampered", (Check("Fund and Q2 unchanged", False, detail),))
     checks = []
     for k, w in want.items():
         q3 = got[k].get("Q3", "")

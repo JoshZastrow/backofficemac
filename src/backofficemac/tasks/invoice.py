@@ -7,7 +7,8 @@ Tools:          the computer tools plus submit (C5). Preview and Numbers are the
 Observation:    a 1024x768 screenshot after each action; instruction.md at reset.
 Termination:    submit, max_steps or deadline.
 Verifier reads: the exported Ledger table, matched on Invoice #. One check per injected error;
-                every initially correct row that is damaged or deleted counts as wrong.
+                every initially correct row that is damaged or deleted counts as wrong, and so does
+                every added, duplicated or keyless row (a duplicated key counts for neither copy).
 Boundary:       the PDFs are PROTECTED (any change -> tampered). answer.json stays on the host.
 """
 
@@ -49,7 +50,7 @@ Open `~/Documents/Ledger.numbers` in Numbers and compare it with the PDF invoice
 - If an invoice has no row, add one with its `Invoice #`, `Vendor`, `Date`, `Amount` and `Status`
   (`Paid` or `Open`, as printed on the PDF).
 - If a row has no matching PDF, set its `Status` to `NO INVOICE`. Do not delete the row.
-- Leave correct rows alone. Do not edit, move or rename the PDFs.
+- Leave correct rows alone, and add no other rows. Do not edit, move or rename the PDFs.
 
 Save the file in place (File > Save, same name and location), then call `submit`.
 """
@@ -183,7 +184,7 @@ def _norm(row: dict[str, str]) -> tuple[str, ...]:
 
 def grade(instance: Path, rows: list[dict[str, str]]) -> Grade:
     answer = json.loads((instance / "answer.json").read_text())
-    got, want = by_key(rows, KEY), by_key(answer["expected"], KEY)
+    (got, extra), (want, _) = by_key(rows, KEY), by_key(answer["expected"], KEY)
 
     def ok(k: str) -> bool:
         return k in got and _norm(got[k]) == _norm(want[k])
@@ -192,5 +193,7 @@ def grade(instance: Path, rows: list[dict[str, str]]) -> Grade:
     checks = [Check(f"fix {e['kind']} {e['key']}", ok(k)) for k, e in errors.items()]
     kept = [k for k in want if k not in errors]
     damaged = [Check(f"keep {want[k][KEY]}", False) for k in kept if not ok(k)]
+    extra += [f"added row {got[k][KEY].strip()}" for k in got if k not in want]
+    damaged += [Check(e, False) for e in extra]
     reward = score(sum(c.ok for c in checks), len(damaged), len(checks))
     return Grade(reward, label(reward), tuple(checks + damaged))
