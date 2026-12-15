@@ -2,7 +2,7 @@
 id: adrs-adr0005
 title: "ADR0005: Talk to whatever helper the base image ships"
 description: Architecture Decision Record (ADR) for how sandbox.py reaches inside the VM, and how we got it wrong once
-status: WIP
+status: Complete
 ---
 
 ## Context
@@ -28,4 +28,4 @@ We will talk to whatever helper the base image ships, and only from `sandbox.py`
 - Now we depend on cua's SDK and on its token handshake. An SDK release can break us, so the version is pinned to 0.31.x.
 - The bigger lesson: **the base image decides which helper we talk to.** Any time the image changes, run the VM tests (`uv run pytest -m vm`) before anything else. They boot a clone and check that the helper answers, using a tiny TextEdit task that needs no Numbers.
 - The blast radius stays small: only `sandbox.py` talks to the VM (contract C4), and the fast tests use a fake sandbox backed by a folder. The `cua-spacesd` port changed that one file and nothing customer-facing.
-- Still open: the `cua-spacesd` port isn't on `main` yet, so `bom install` from `main` can't finish on macOS 26. Don't install Numbers until it lands.
+- The port is on `main` (commit `e47b6fb`). The decisions underneath it have their own ADRs: the token handoff (ADR0013), click delivery (ADR0014), the screen-access prompt (ADR0015) and the tests (ADR0016).
