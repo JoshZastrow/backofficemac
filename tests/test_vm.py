@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from backofficemac import sandbox
+from backofficemac import numbers, sandbox
 from backofficemac.env import MacEnv, load_config
 from backofficemac.grading import Grade
 
@@ -81,6 +81,12 @@ def test_provision_connects_with_the_vms_own_token(vm):
     sb, do = vm
     assert sb.home.startswith("/Users/")
     assert sb.name in do(sandbox.vms())
+
+
+def test_golden_has_answered_numbers_contacts_prompt(vm):
+    """ADR0029: unanswered, it covers the agent's first document and refuses its clicks."""
+    sb, do = vm
+    assert do(numbers.contacts_answered(sb))
 
 
 def test_run_returns_exit_code_and_merged_output(vm):

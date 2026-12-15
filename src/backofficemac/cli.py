@@ -31,7 +31,9 @@ from .env import MacEnv, keeper, load_config
 IMAGE_STEPS = """
 A Mac window just opened, with Numbers in it. In that window:
   1. Whenever a box asks to access your screen, click Allow. It can show up a little later.
-  2. In Numbers, click Continue on each welcome screen, then quit it (Command-Q).
+  2. In Numbers, click Continue on each welcome screen.
+  3. When Numbers asks to access your Contacts, click Don't Allow.
+  4. Quit Numbers (Command-Q). If it asks to save, don't save.
 If it asks for a password, type: lume
 Then come back here and press Return."""
 
@@ -54,14 +56,16 @@ async def build_image(base: str, golden: str) -> None:
         sb, ok = await sandbox.provision(base, golden, display=True, share=share), False
         try:
             cmd = 'ditto -x "/Volumes/My Shared Files/numbers/Numbers.cpio" /Applications/Numbers.app'
-            code, out = await sb.run(cmd + " && open /Applications/Numbers.app", timeout=600)
+            doc = "mkdir -p bom && printf 'a,b\\n1,2\\n' > bom/t.csv && open -b com.apple.Numbers bom/t.csv"
+            code, out = await sb.run(f"{cmd} && {doc}", timeout=600)  # a document: Numbers asks for Contacts
             if code:
                 raise SystemExit(f"Copying Numbers failed: {out.strip()}")
             await sb.screenshot()  # macOS asks to allow screen access now, while a person is there to click Allow
             print(IMAGE_STEPS)
             await asyncio.to_thread(input)
             print("Checking Numbers. If the Mac window asks to allow control of Numbers, click Allow.")
-            await sb.run("mkdir -p bom && printf 'a,b\\n1,2\\n' > bom/t.csv")
+            if not await numbers.contacts_answered(sb):
+                raise SystemExit("Numbers never got an answer about Contacts. Run bom install again.")
             await numbers.seed_table(sb, "bom/t.csv", "bom/t.numbers")
             await numbers.export_table(sb, "bom/t.numbers", "bom/t-out.csv")
             _, out = await sb.run("cat bom/t-out.csv; rm -rf bom; killall Numbers")
