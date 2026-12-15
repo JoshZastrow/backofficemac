@@ -1,18 +1,10 @@
 # Back Office Mac: breadboard implementation spec (v2, amended)
 
-v2 applies the TaskMaster review: R1–R3, C1–C5 and A1–A5. Each change is tagged where it lands.
-
-v3 (2026-12-14) matches the names in the code: `sandbox.py` drives the VM over Lume's HTTP API and the CUA computer-server inside it (see Providers), `bom install` replaces `bom image` and `bom doctor`, the base image is macOS 26, and screenshots are 1024x768 as measured. It also records the repo's own rubric grader (`bom evaluate self`), which is not part of the environment.
-
-v4 (2026-12-15) follows the macOS 26 image's guest service. That image ships cua-spacesd (gRPC on port 3211, through the `cua` Python SDK) in place of the computer-server (WebSocket on port 8000), which only the macOS 15 image has. `sandbox.py` changes transport and keeps C4 as it was: the same operations, the same signatures, positive `dy` still scrolls down, and `dx` now scrolls sideways too. cua-spacesd accepts no call from outside the VM without a bearer token, so `provision` gives each VM a fresh one at boot (see Providers). Measured on a macOS 26.5.2 VM: screenshots are 1024x768 PNG at scale 1.0, upload paths are relative to the guest home with parents created, and the key names `pageup`/`pagedown` are `page_up`/`page_down`. VM tests that need a real VM are opt-in: `uv run pytest -m vm`.
-
-v5 (2026-12-15) changes how Numbers reaches the golden VM. Apple doesn't allow App Store sign-in inside a macOS VM on Apple Silicon, so nobody can install Numbers there. `bom install` now copies the Numbers installed on the host into the golden VM through a second read-only shared folder, as one archive, because the shared folder garbles the symlinks inside app frameworks. `provision` takes an optional `share` folder for this. A copied Numbers 16.0 opens in a macOS 26.5 VM without an App Store sign-in (measured). The person building the golden VM clicks Allow on the screen-access prompt and Continue on Numbers' welcome screen.
-
-v6 (2026-12-15) drops `examples/claude_harness.py`: the rollout is headless Claude Code through `bom mcp` with its shell off (WP-7 check 1), which exercises the same `reset`/`step` path an OpenEnv harness uses. The golden VM keeps the image's `lume` account for the take-home; the `backofficemac` account switch is later work.
+Version 7. The change log (v2–v7) is in `spec-changelog.md`.
 
 ## Context
 
-`docs/design/trd.md` and `docs/design/spec_0_0_1.md` settle *what* the take-home builds: a macOS computer-use RL environment with two Numbers tasks, graders with partial credit that catch reward hacking, and one demonstrated rollout. This spec is the smallest build that proves the MVP end to end: **a customer's harness calls `reset → step… → submit` over OpenEnv and gets a trustworthy reward from a real macOS VM.** It fixes the interfaces first, so a team of agents can build in parallel.
+`docs/design/trd.md` settles *what* the take-home builds: a macOS computer-use RL environment with two Numbers tasks, graders with partial credit that catch reward hacking, and one demonstrated rollout. This spec is the smallest build that proves the MVP end to end: **a customer's harness calls `reset → step… → submit` over OpenEnv and gets a trustworthy reward from a real macOS VM.** It fixes the interfaces first, so a team of agents can build in parallel.
 
 ## Design rules (also in `CLAUDE.md`)
 
@@ -46,7 +38,7 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 |---|---|---|---|
 | Sandbox (VM lifecycle) | Cua Lume, Homebrew formula `lume`, run as a login service (`brew services start lume`) | HTTP `localhost:7777/lume`: `GET /vms`, `POST /vms/clone`, `POST /vms/{name}/run` (with `sharedDirectories` for the token), `POST /vms/{name}/stop`, `DELETE /vms/{name}`; `lume pull` for the base image | `sandbox.py`, `cli.py install` |
 | Base image | trycua `ghcr.io/trycua/macos:26`. It ships user `lume`, password `lume`, which the golden VM keeps for the take-home; moving to a `backofficemac` account is later work (status.md) | `lume pull macos:26 bom-base`, about 24 GB | `cli.py install` |
-| CUA service (guest input, shell and files) | trycua cua-spacesd 0.7, baked into the macOS 26 image and started at login by `/opt/cua/bin/start-spacesd.sh` | gRPC `<vm-ip>:3211` (`cua.env.v1`) through the `cua` SDK's `spacesd` client: `screenshot`, `click` / `double_click` / `right_click`, `drag`, `move_to` + `scroll`, `type_text`, `press` / `hotkey`, `sh`, `upload` / `download`. Bearer token per VM: `provision` writes a random token to a private host temp dir, shares it read-only into the guest as `setup/env-token`, and the start script installs it at boot, ahead of any token the golden image kept. The host deletes the file once connected and keeps the token only in memory | `sandbox.py` |
+| CUA service (guest input, shell and files) | trycua cua-spacesd 0.7, baked into the macOS 26 image and started at login by `/opt/cua/bin/start-spacesd.sh` | gRPC `<vm-ip>:3211` (`cua.env.v1`) through the `cua` SDK's `spacesd` client: `screenshot`, `click` / `double_click` / `right_click`, `drag`, `move_to` + `scroll`, `type_text`, `press` / `hotkey`, `sh`, `upload` / `download`. Bearer token per VM, handed over through a read-only share at boot (ADR0013) | `sandbox.py` |
 | Spreadsheet app | Apple Numbers from the App Store, installed on the host and copied into the golden VM by `bom install` (v5) | AppleScript via `osascript` in the guest | `numbers.py` |
 | Environment protocol | OpenEnv 1.x (`MCPEnvironment`, `create_app`) | WebSocket `reset` / `step`, served on `127.0.0.1:8000` | `env.py`, `server.py` |
 | Tool schemas | FastMCP (through OpenEnv) | `@mcp.tool` functions on `MacEnv` | `env.py` |
@@ -75,8 +67,8 @@ src/backofficemac/
   rubrics/     the repo's own LLM-judge grader for `bom evaluate self`; not part of the environment (a test keeps it out)
   tasks/__init__.py  TASKS = {"invoice": invoice, "fund_update": fund_update}
   tasks/invoice.py · tasks/fund_update.py   (module docstring = integration manifest, A4)
-tests/  test_graders.py · test_judge.py · test_contract.py · test_episode.py · test_env.py · test_boundaries.py · test_rubrics.py
-rubrics/  self.example.md (template, committed) · self.md and self.grades.jsonl (private, gitignored)
+tests/  one file per module, test_boundaries.py, and opt-in VM tests (`-m vm`)
+rubrics/  self.example.md (committed); self.md and its grade log are private
 results/  committed demo episodes + analysis.md (A5)
 docs/  docs.json + manual/ (customer site) · design/ (trd.md · implementation-spec.md · spike.md · writeup.md)
 ```
@@ -196,33 +188,43 @@ def finish(reason):
 
 | WP | Scope | Exit check |
 |---|---|---|
-| 0 Foundation (lead) | `CLAUDE.md`, `pyproject.toml`, `environment.toml`, the C3/C4 type stubs | merged on `prototype` before the others start |
-| 1 Tasks + grading | `grading.py`, `tasks/*`, `test_graders`, `test_judge`, `test_contract` | `pytest` green |
-| 2 Env + episode + CLI | `episode.py`, `env.py`, `server.py`, `cli.py`, `test_episode`, `test_env`, `test_boundaries` | `pytest` green |
-| 3 Sandbox spike (lead + human) | Lume install, golden image (Apple ID step), `sandbox.py`, `numbers.py`, `mail.py`, `bom install`, `docs/design/spike.md` | `bom install` prints "ready": Lume answers, the golden VM exists, and its Numbers round trip passes |
+| 0 Foundation (done) | `CLAUDE.md`, config, the C3/C4 stubs | merged first |
+| 1 Tasks + grading (done) | `grading.py`, `tasks/*` and their tests | `pytest` green |
+| 2 Env + episode + CLI (done) | `episode.py`, `env.py`, `server.py`, `cli.py` and their tests | `pytest` green |
+| 3 Sandbox spike (lead + human) | `sandbox.py`, `numbers.py`, `mail.py`, `bom install` (Numbers copied from the host, ADR0017), `spike.md` | `bom install` prints "ready" after a Numbers round trip; `pytest -m vm` green |
 | 4 Integration | merge, then a real VM | `bom episode invoice 0 --policy oracle` → 1.0; `--policy noop` → 0.0 |
-| 5 Rollouts | `results/`, `analysis.md` with ended reason × label × failed checks (A5); the agent is headless Claude Code through `bom mcp` (WP-7 check 1), so there is no separate harness | 3 invoice runs + 1 fund_update run |
+| 5 Rollouts | `results/` and `analysis.md` (Evidence plan); the agent is headless Claude Code through `bom mcp` | 3 invoice runs + 1 fund_update run |
 | 6 Docs | `README` onboarding, `writeup.md` | a non-author follows the README |
 | 7 Agents over MCP | `bom mcp` (built), `bom prune` (built), a Claude Desktop extension, the manual's "Connect your agent" page for Claude Desktop, Claude Code, Codex and opencode | see the WP-7 checks below |
 
 **WP-7 checks.** Run each on the real golden VM, task `invoice`, seed 0.
 1. **Claude Code, tools only:** `claude -p "Start the invoice task, seed 0, do it, then submit." --mcp-config <bom mcp> --strict-mcp-config --tools "" --allowedTools mcp__backofficemac`. Pass: the reply describes the real Numbers ledger from the screenshot, and its reward equals `reward.json` in `~/BackOfficeMac/runs/<episode>/`. `--tools ""` removes the shell, so the answer key is out of reach.
-2. **Claude Desktop extension:** double-click `backofficemac.mcpb`, then Install. Pass: Settings → Extensions lists Back Office Mac as enabled; in a new chat, "Start the invoice task with seed 0" shows the ledger screenshot within the client's time limit, "submit" returns a reward equal to `reward.json`, and `~/Library/Logs/Claude/` has no errors for the server. Quitting Claude Desktop mid-task leaves the Episode `masked` and no `bom-*` episode VM in `lume ls`.
+2. **Claude Desktop extension (optional):** install `backofficemac.mcpb` by double-click. Pass: it is listed as enabled; a chat starts invoice 0 and shows the ledger; "submit" returns the reward in `reward.json`; no server errors in `~/Library/Logs/Claude/`; quitting mid-task leaves the Episode `masked` and no episode VM.
 3. **opencode (and the Tinker harness on top of it):** add `"mcp": {"servers": {"backofficemac": {"type": "local", "command": ["bom", "mcp"]}}}` to `opencode.json` (older opencode reads the server directly under `"mcp"`). Pass: the same as check 1.
 4. **`bom prune`:** with a leftover episode VM, `bom prune` deletes it and keeps `bom-base` and `bom-golden`; `bom prune --all` asks first, then deletes all three.
 
-## Spike risks (WP-3, recorded in `docs/design/spike.md`)
+## Evidence plan (WP-4, WP-5, WP-7a; ADR0024)
 
-1. The path from golden to episode VM. Answered in `sandbox.py`: Lume HTTP clone + run with the token share, then cua-spacesd over gRPC (v4).
-2. Numbers launches without an App Store sign-in in the VM. Answered (v5): App Store sign-in doesn't work in a VM, and a copy of the host's Numbers runs. It needs macOS 26, so the base image is `ghcr.io/trycua/macos:26`.
-3. AppleScript CSV↔Numbers works via `shell.run` (Automation permission).
-4. AgentMail: the API shows a self-sent message as received 7–10 s after sending (2 sends). Clearing needs `message_delete`; sender names need `inbox_update` (a custom `From` header is dropped). Still to measure: how quickly Mail in the VM shows it.
-5. Screenshot size. Measured 1024x768 with no Retina scaling on the macOS 15 image, and again on macOS 26.5.2 (scale 1.0).
-6. Fork+boot time, and whether a stopped VM frees its slot.
+Evidence is made by code and checked by tests, never written by hand. Steps, in order:
+
+| Step | Work | Contract | Exit |
+|---|---|---|---|
+| E0 (no VM) | Timings on the record | `episode_started` gains `provision_s`, `setup_s`; `ended` gains `collect_s` (export + judge). Teardown is timed by the runner | `test_episode` / `test_env` green |
+| E1 (no VM) | `bom report RUN_DIR...` | pure `report(dirs) -> dict`: counts by policy × end reason × label × failed check as `k/n`; `masked_share` by reason; p50/p95 per phase; `bom` commit; golden digest. Writes `results/<run>/run.json` | a fixture-folder test |
+| E2 (no VM) | Write expectations first | `results/expected.md`: oracle 1.0 with every check passing; noop 0 with named checks failing, not masked; tamper 0 `tampered`; agent: no expectation on reward, one `ended` | committed before E3 |
+| E3 (VM) | WP-4 | oracle ×3 and noop per invoice seed 0–2, one tamper; then oracle at 2 VMs at once | `run.json` matches `expected.md`; any oracle < 1.0 is our flakiness and goes in the analysis |
+| E4 (VM) | WP-7a as a test | `tests/test_uat.py -m vm`: Claude Code `--tools ""` and opencode on invoice 0. Assert one `ended`; every `tool_call` name is in the MCP tool list; `instance/` unchanged; the client transcript's MCP calls = `tool_call` events; the client's environment has no `AGENTMAIL_API_KEY`. The transcript is saved as `client.jsonl` in the episode folder | green on the golden VM |
+| E5 | `results/` and `analysis.md` | per run: the command, commit and golden digest; the `k/n` table from `run.json`; p50/p95; a few lines per episode (actions, final shot, failed checks, anything odd in the log); a **Reading:** line and a **Limit:** line | `test_results.py`: re-judging every committed Submission equals its `reward.json`; a leak scan finds no home paths, emails or key values |
+
+Rules: mask reasons are a closed set; the runner (never `MacEnv`) retries a masked episode once on a fresh clone and reports `masked_share` before and after (target under 1%); after 3 masks in a row with the same reason the runner stops instead of masking a flood. `results/` holds only text plus the screenshots `analysis.md` cites, at most 25,000 characters of text in all.
+
+## Spike risks
+
+The spike's questions and their answers are in `spike.md` (WP-3, WP-3d).
 
 ## Verification
 
 1. `uv run pytest`: everything green with no VM. `uv run pytest -m vm` boots clones of `bom-base` and checks every C4 operation against a real guest.
-2. `uv run bom install`: Lume answers, the base and golden VMs exist, and a Numbers round trip passes. Fork+boot time comes from the first episode's `events.jsonl`.
-3. `bom episode invoice 0 --policy oracle` → 1.0; `--policy noop` → 0.0; the episode folder is complete.
+2. `uv run bom install`: the base and golden VMs exist and a Numbers round trip passes. Timings come from `bom report` (E1).
+3. Evidence plan E3–E5: `run.json` matches `results/expected.md`, and `test_results.py` re-judges every committed episode.
 4. WP-7 check 1: headless Claude Code with no shell drives `bom mcp`; each rollout's reward matches its transcript and `reward.json`.

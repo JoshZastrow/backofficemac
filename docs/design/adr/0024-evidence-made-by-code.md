@@ -1,0 +1,51 @@
+---
+id: adrs-adr0024
+title: 'ADR0024: Evidence is made by code and checked by tests (lessons from TaskMaster)'
+description: Architecture Decision Record (ADR) for how real-VM runs become committed, checkable evidence
+status: WIP
+---
+
+## Context
+
+The work left is mostly evidence: real-VM episodes (WP-4), a real-model rollout (WP-7a), timings for the scaling plan (WP-3d) and `results/` with an analysis (WP-5). Before building it we reviewed TaskMaster, an RL environment project by the same owner (its ADRs 0002, 0006 and 0007, its runtime spec, `acceptance/` and `runs/`). Our core design already matches where TaskMaster ended up: one sandbox per episode, an append-only event log as the only state, a pure grader on the host, labels never in the sandbox, and an outside protocol served by one thin adapter (our `bom mcp`; their OpenEnv adapter) that never re-implements the end rule.
+
+What TaskMaster does better is the evidence:
+
+- **Expectations are written before the run.** A run's `experiment.json` says "pre-registered before results", and its RESULT.md lists every deviation.
+- **Summaries are computed, never typed.** Each `run.json` has status counts, the unscored share and the records' digest. `acceptance/measure.py` turns record timestamps into p50 and p95, and its pass rules were fixed before any result.
+- **Time is split into parts before anyone optimizes it.** A 51.6 s attempt splits into 35.1 s of model time, 3.8 s container start, 8.0 s grader and 4.6 s bookkeeping.
+- **Write-ups are short and fixed in shape.** They give the command, then `k/n` counts, p50/p90, a "Reading:" line and a "Limit:" line.
+- **Acceptance is a test.** One task under two harnesses must give exactly one `ended`, only allowed tool names, an unchanged task tree, and calls in the client's transcript that match the log.
+- **Failures are a closed set, retried once, with a target.** Fewer than 1% unscored. A failure that hits every episode stops the run.
+
+We checked our own log against this. `episode_started` is written after the VM boots, so `events.jsonl` can't tell boot time from setup time today. The scaling plan assumed it could.
+
+## Decision
+
+We will produce evidence the way the spec's new Evidence plan (E0–E5) says:
+
+1. **Timings on the record.** `episode_started` carries `provision_s` and `setup_s`; `ended` carries `collect_s`.
+2. **`bom report`.** A pure fold from episode folders to `run.json`: counts by policy × end reason × label × failed check, the masked share by reason, p50/p95 per phase, the commit and the golden digest.
+3. **`results/expected.md`.** Committed before the first real run.
+4. **WP-7a as `tests/test_uat.py -m vm`.** It saves the client's transcript in the episode folder and checks that the agent's environment holds no AgentMail key.
+5. **`test_results.py`.** It re-judges every committed episode against its `reward.json`, then leak-scans `results/` for home paths, emails and key values.
+6. **Retries and stops belong to the runner.** It retries a masked episode once on a fresh clone and stops after 3 masks in a row with one reason. `MacEnv` stays as it is.
+7. **The per-host limit is found with the oracle.** Run at 1 VM, then 2.
+
+## Consequences
+
+- Every number a reviewer reads in `results/` can be traced to a file and recomputed by a test.
+- A little more code: about 15 lines in `env.py` and about 60 for `report`, both pure.
+- `results/` is capped at 25,000 characters of text, because a reader with a budget reads the repo.
+
+We chose not to copy five things:
+- Gitignoring all evidence, so that nobody else can check a result.
+- One-off shell scripts per run.
+- Vendor names in customer text.
+- A grading sidecar. TaskMaster built one and then removed it.
+- Marking a failure only by a missing reward. We keep `{"masked": reason}`.
+
+## Verification
+
+- Done: the review findings were checked against TaskMaster's files. The spec gained the Evidence plan (v7). Its change log moved to `spec-changelog.md` and its spike risks to `spike.md`, which keeps the spec under the 20,000 characters a reader takes from one file.
+- Pending: E0–E5 themselves. The status moves to Complete when `test_results.py` passes on committed real-VM runs.
