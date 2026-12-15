@@ -5,6 +5,8 @@ description: Architecture Decision Record (ADR) for what the core line limit mea
 status: Complete
 ---
 
+Update: ADR0025 removed `mail.py`, so it is no longer part of the core.
+
 ## Context
 
 Rule 9 caps the core at 800 non-blank lines, and a test enforces it. The point is to keep the part a reviewer has to trust small: the environment, its grading and its effects. On 2026-12-15 the cap broke at 809 lines. Nothing in the environment got bloated. Two honest changes landed together: the grader fixes for added and duplicate rows (ADR0019, +10 lines), and `bom install` growing real steps for the golden build (copying Numbers in, the screen-access prompt; ADR0015, ADR0017). `mail.py` still has to come, and it is core.

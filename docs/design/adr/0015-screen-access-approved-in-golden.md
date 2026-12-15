@@ -2,7 +2,7 @@
 id: adrs-adr0015
 title: 'ADR0015: A person approves screen access once, in the golden VM'
 description: Architecture Decision Record (ADR) for the macOS screen-access prompt that took the agent's input
-status: WIP
+status: Complete
 ---
 
 ## Context
