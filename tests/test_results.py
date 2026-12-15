@@ -71,8 +71,9 @@ def regrade(d: Path) -> dict:
 
 def leaks(root: Path) -> list[str]:
     pats = dict(LEAKS)
-    if key := os.environ.get("AGENTMAIL_API_KEY"):
-        pats["AgentMail key"] = re.escape(key)
+    for name, value in os.environ.items():  # the value of any key or token on this host
+        if name.endswith(("_API_KEY", "_TOKEN", "_SECRET")) and len(value) >= 12:
+            pats[f"{name} value"] = re.escape(value)
     found = []
     for f in sorted(p for p in root.rglob("*") if p.is_file()):
         try:
@@ -137,7 +138,7 @@ def test_regrade_matches_real_episodes_and_catches_edits(tmp_path):
 
 
 def test_leak_scan_catches_each_kind(tmp_path, monkeypatch):
-    monkeypatch.setenv("AGENTMAIL_API_KEY", "am_secret_123")
+    monkeypatch.setenv("SOME_API_KEY", "am_secret_123")
     (tmp_path / "ok.md").write_text("reward 1.0 at commit df3cf87, from ir@fund.example\n")
     (tmp_path / "shot.png").write_bytes(b"\x89PNG\xff\xfe/Users/x")  # not text: skipped
     assert leaks(tmp_path) == []
@@ -149,5 +150,5 @@ def test_leak_scan_catches_each_kind(tmp_path, monkeypatch):
         "a.json: home path",
         "b.jsonl: email address",
         "c.txt: API key",
-        "d.csv: AgentMail key",
+        "d.csv: SOME_API_KEY value",
     ]

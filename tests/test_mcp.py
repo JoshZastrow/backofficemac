@@ -70,6 +70,12 @@ import sys, backofficemac.mcp as m
 async def fake_release(e):
     open(sys.argv[1], "w").write("released")
 m.release = fake_release
+build = m.build
+async def ready_build(e):  # signal readiness: serve installs its handlers right after build
+    mcp = await build(e)
+    open(sys.argv[1] + ".ready", "w").close()
+    return mcp
+m.build = ready_build
 class E:
     class mcp_server:
         @staticmethod
@@ -87,7 +93,12 @@ def test_sigterm_still_releases_the_episode(tmp_path):
         [sys.executable, "-c", STUB_SERVER, str(marker)],
         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
-    time.sleep(3)  # let it reach run_async
+    ready = tmp_path / "released.ready"
+    for _ in range(300):  # imports can take seconds under load
+        if ready.exists():
+            break
+        time.sleep(0.1)
+    time.sleep(0.5)  # past the handler setup that follows build
     p.send_signal(signal.SIGTERM)
     p.wait(timeout=10)
     p.stdin.close()

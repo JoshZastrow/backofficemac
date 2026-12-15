@@ -3,14 +3,12 @@ invoice seed 0 on the golden VM, and the Episode folder agrees with the client's
 
     uv run pytest -m vm tests/test_uat.py     # needs bom-golden, `claude` on PATH, and a paid model call
 
-The client runs without AGENTMAIL_API_KEY in its environment (the MCP server it starts inherits that
-environment; invoice needs no mail). Its stream-json transcript is saved as client.jsonl in the
-Episode folder, with the home folder written as ~.
+Its stream-json transcript is saved as client.jsonl in the Episode folder, with the home folder
+written as ~.
 """
 
 import asyncio
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -57,7 +55,6 @@ def test_claude_code_without_a_shell_plays_invoice_0(tmp_path):
     config = tmp_path / "mcp.json"
     server = {"command": sys.executable, "args": ["-m", "backofficemac.cli", "mcp"]}
     config.write_text(json.dumps({"mcpServers": {"backofficemac": server}}))
-    env = {k: v for k, v in os.environ.items() if k != "AGENTMAIL_API_KEY"}
     proc = subprocess.run(
         [
             "claude",
@@ -74,7 +71,6 @@ def test_claude_code_without_a_shell_plays_invoice_0(tmp_path):
             "stream-json",
             "--verbose",
         ],
-        env=env,
         cwd=tmp_path,  # a neutral working folder: the transcript records it
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -85,8 +81,6 @@ def test_claude_code_without_a_shell_plays_invoice_0(tmp_path):
     lines = [json.loads(x) for x in proc.stdout.splitlines() if x.strip()]
     uses = list(blocks(lines, "assistant", "tool_use"))
     assert all(b["name"].startswith(PREFIX) for b in uses)  # no shell, no file tools
-    if key := os.environ.get("AGENTMAIL_API_KEY"):
-        assert key not in proc.stdout
     results = {b["tool_use_id"]: b for b in blocks(lines, "user", "tool_result")}
 
     start = next(b for b in uses if b["name"] == PREFIX + "start_task")

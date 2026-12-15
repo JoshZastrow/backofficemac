@@ -13,7 +13,7 @@ Sources: TaskMaster's runtime spec §8 (*The Art of Unix Programming* §3.1) and
 5. **Two planes, never crossed.** The agent gets screenshots and input only. Shell and file copy belong to setup and grading. Answer keys never enter the VM.
 6. **Mask only what the agent cannot cause.** Host failures are masked. Guest-state failures after the agent acted score 0.
 7. **Cattle.** Never repair a VM. Fork, use, delete; the sweep cleans up leftovers.
-8. **Offload, don't build.** Lume/cua, OpenEnv, FastMCP, AgentMail and Numbers do the heavy lifting. We own the interfaces.
+8. **Offload, don't build.** Lume/cua, OpenEnv, FastMCP and Numbers do the heavy lifting. We own the interfaces.
 9. **Small and surgical.** Core package ≤ 800 lines (tested). Stdlib first. No speculative features, no abstractions used only once. Match the existing style.
 
 ## Words
