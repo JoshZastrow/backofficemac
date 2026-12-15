@@ -41,7 +41,7 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 | Spreadsheet app | Apple Numbers from the App Store, installed on the host and copied into the golden VM by `bom install` (v5) | AppleScript via `osascript` in the guest | `numbers.py` |
 | Environment protocol | OpenEnv 1.x (`MCPEnvironment`, `create_app`) | WebSocket `reset` / `step`, served on `127.0.0.1:8000` | `env.py`, `server.py` |
 | Tool schemas | FastMCP (through OpenEnv) | `@mcp.tool` functions on `MacEnv` | `env.py` |
-| Email (fund_update) | none: `.eml` files | `make` writes each email to `guest/Documents/Mail/`, and the agent reads them with Finder's Quick Look. Mail on macOS 26 won't stay open without an account, and adding one needs a typed password (ADR0025) | `tasks/fund_update.py` |
+| Email (fund_update) | none: email files | `make` writes each email (RFC 822, saved as `.txt`) to `guest/Documents/Mail/`, and the agent reads them with Quick Look or TextEdit. Mail on macOS 26 won't stay open without an account, and adding one needs a typed password (ADR0025) | `tasks/fund_update.py` |
 | Install | Homebrew, uv | `install.sh`: `uv tool install git+https://github.com/JoshZastrow/backofficemac` | `install.sh` |
 | Docs site | Mintlify | `docs/docs.json`, monorepo path `/docs` | `docs/` |
 | MCP for coding agents | FastMCP stdio server (`bom mcp`); Claude Desktop extension as an MCPB bundle (to build) | `start_task` + the environment's own tools, each run through `MacEnv.step_async` | `mcp.py` |
@@ -167,7 +167,7 @@ def finish(reason):
   - Each seed injects 3–5 errors from {amount transposition, date, vendor misspelling, missing row, orphan row}. The orphan fix is `Status = NO INVOICE`.
   - Key: `Invoice #`. PROTECTED: the PDFs.
 - **fund_update**:
-  - `guest/Documents/Portfolio.csv` has the columns `Fund, Q2, Q3 (empty), Flag`. `guest/Documents/Mail/` holds 4–6 fund emails plus one later correction, as `.eml` files named in arrival order.
+  - `guest/Documents/Portfolio.csv` has the columns `Fund, Q2, Q3 (empty), Flag`. `guest/Documents/Mail/` holds 4–6 fund emails plus one later correction, as `.txt` email files named in arrival order.
   - The rule is `Flag = REVIEW` when |Q3−Q2|/Q2 > 10%.
   - Key: `Fund`. Changing a `Fund` or `Q2` cell returns the label `tampered`.
 

@@ -107,8 +107,8 @@ def test_fund_update_blank_flags_cost_their_share(seed, tmp_path):
 
 
 @pytest.mark.parametrize("seed", range(3))
-def test_fund_update_emails_are_eml_files_with_the_correction_last(seed, tmp_path):
-    """Each fund's value arrives as an .eml file the agent opens with Quick Look (ADR0025); the
+def test_fund_update_emails_are_text_files_with_the_correction_last(seed, tmp_path):
+    """Each fund's value arrives as an email saved as .txt, which Quick Look shows (ADR0025); the
     last one by date corrects one fund to its expected Q3."""
     from email import policy
     from email.parser import BytesParser
@@ -116,7 +116,7 @@ def test_fund_update_emails_are_eml_files_with_the_correction_last(seed, tmp_pat
 
     inst = tasks.make("fund_update", seed, tmp_path)
     want = json.loads((inst / "answer.json").read_text())["expected"]
-    files = sorted((inst / "guest/Documents/Mail").glob("*.eml"))
+    files = sorted((inst / "guest/Documents/Mail").glob("*.txt"))
     msgs = [BytesParser(policy=policy.default).parsebytes(f.read_bytes()) for f in files]
     assert len(msgs) == len(want) + 1 and not (inst / "mail.json").exists()
     dates = [parsedate_to_datetime(m["Date"]) for m in msgs]

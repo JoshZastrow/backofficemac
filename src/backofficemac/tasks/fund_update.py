@@ -1,7 +1,7 @@
 """fund_update: copy Q3 fund values from email into a portfolio table and flag big moves (manifest, A4).
 
 Initial state:  ~/Documents/Portfolio.numbers (Fund, Q2, Q3, Flag; Q3 and Flag blank) and 4-6 fund
-                fund emails as .eml files in ~/Documents/Mail, one per fund, plus one later correction
+                fund emails as text files in ~/Documents/Mail, one per fund, plus one later correction
                 of one value (ADR0025: Mail on macOS 26 won't stay open without an account).
 Tools:          the computer tools plus submit (C5). Finder (Quick Look) and Numbers are the expected apps.
 Observation:    a 1024x768 screenshot after each action; instruction.md at reset.
@@ -62,7 +62,7 @@ Update the portfolio with the Q3 values from email.
 
 Open `~/Documents/Portfolio.numbers` in Numbers. It has the columns `Fund`, `Q2`, `Q3` and `Flag`.
 Each fund has emailed its Q3 value. The emails are saved in `~/Documents/Mail`: select one in
-Finder and press Space to read it. If a later email corrects an earlier one, use the corrected value.
+Finder and press Space to read it, or open it in TextEdit. If a later email corrects an earlier one, use the corrected value.
 
 - Fill `Q3` for every fund with the value from its email, as a number (for example 12500000).
 - Set `Flag` to `REVIEW` when Q3 differs from Q2 by more than 10% of Q2, that is
@@ -128,7 +128,7 @@ def make(seed: int, out: Path) -> None:
     for i, m in enumerate(mail):  # in arrival order: the correction comes last
         m["Date"] = format_datetime(sent + timedelta(hours=5 * i))
         name = f"{i + 1:02} {m['Subject']}".replace(":", " -")
-        (box / f"{name}.eml").write_bytes(bytes(m))
+        (box / f"{name}.txt").write_bytes(bytes(m))  # .txt: Quick Look and TextEdit show it
     answer = {"key": KEY, "initial": initial, "expected": expected}
     (out / "answer.json").write_text(json.dumps(answer, indent=1) + "\n")
 
