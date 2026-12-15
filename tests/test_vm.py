@@ -99,6 +99,7 @@ def test_typing_and_a_shortcut_change_a_file_in_the_guest(vm):
     sb, do = vm
     do(sb.run(f'printf "" > note.txt && open -e note.txt && {FRONT}'))
     do(sb.click(400, 300))  # into the document window
+    do(sb.screenshot())  # look before typing, as an agent does: keys sent before the window has focus are lost
     do(sb.type(TEXT))
     do(sb.key(["cmd", "s"]))
     # The first save after a cold boot can take seconds: poll the file, don't sleep a fixed time.

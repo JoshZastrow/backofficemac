@@ -32,9 +32,9 @@ import { HardwareCheck } from "/snippets/hardware-check.jsx";
 4. Wait while it downloads macOS (about 24 GB, once). This takes 30 to 60 minutes.
 5. A new window opens with a virtual Mac inside it, with Numbers open. In that window:
    1. If it asks for a password, type `lume`.
-   2. If a box asks to let **Cua Spacesd** access your screen, click **Allow**. Episodes need it to see the screen.
-   3. In Numbers, click **Continue**, then quit it (Command-Q).
-6. Go back to Terminal and press **Return**. If the virtual Mac asks to let Python control Numbers, click **OK** in its window.
+   2. Whenever a box asks to access your screen, click **Allow**. It can show up a little later. Episodes need it to see the screen.
+   3. In Numbers, click **Continue** on each welcome screen, then quit it (Command-Q). The second one accepts the Numbers license.
+6. Go back to Terminal and press **Return**. If the virtual Mac asks to allow control of **Numbers**, click **Allow** in its window.
 
 You are done when Terminal says **Back Office Mac is ready.** Open a new Terminal window before you use the `bom` command.
 
@@ -48,39 +48,7 @@ This runs one task with the correct answer filled in. It takes about 2 minutes a
 
 ## Connect your agent
 
-Start the server and leave it running:
-
-```bash
-bom serve
-```
-
-Your agent connects to `http://127.0.0.1:8000`. It gets a screenshot after every action, and `submit` ends the task and returns a reward from 0 to 1.
-
-```python
-from openenv.core.mcp_client import MCPToolClient
-from openenv.core.env_server.mcp_types import CallToolAction
-
-async with MCPToolClient(base_url="http://127.0.0.1:8000") as env:
-    obs = (await env.reset(task="invoice", seed=0)).observation
-    print(obs.metadata["instruction"])
-    step = await env.step(CallToolAction(tool_name="left_click", arguments={"coordinate": [512, 384]}))
-    # ... more actions ...
-    step = await env.step(CallToolAction(tool_name="submit", arguments={}))
-    print(step.reward)
-```
-
-| Action | Arguments |
-| --- | --- |
-| `screenshot` | none |
-| `left_click`, `double_click`, `right_click` | `coordinate` [x, y] |
-| `left_click_drag` | `start_coordinate`, `coordinate` |
-| `scroll` | `coordinate`, `scroll_direction` (`up` or `down`), `scroll_amount` |
-| `type` | `text` |
-| `key` | `text`, such as `cmd+s` |
-| `wait` | `duration` in seconds |
-| `submit` | none: ends the task and scores it |
-
-The screen is 1024 × 768. A task ends after 100 actions or 20 minutes. Each run is saved in a `runs/` folder: every action, a screenshot after each one, and the score.
+Start the server with `bom serve`, then follow [Connect your agent](/manual/connect).
 
 ## If something goes wrong
 

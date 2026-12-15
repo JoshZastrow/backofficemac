@@ -9,26 +9,34 @@ from __future__ import annotations
 
 import shlex
 
-SEED = """on run argv
+# Numbers is sandboxed: it may only read files the user opened. An AppleScript `open` doesn't count
+# and is denied, but opening through Launch Services (`open -b`) does, so files go in that way and
+# the script works on the document that opened.
+WAIT = """on run argv
     tell application "Numbers"
-        set d to open (POSIX file (item 1 of argv))
-        save d in (POSIX file (item 2 of argv))
+        repeat 120 times
+            if (count documents) > 0 then exit repeat
+            delay 0.5
+        end repeat
+        set d to document 1
+"""
+
+SEED = WAIT + """        save d in (POSIX file (item 1 of argv))
         close d saving no
     end tell
 end run"""
 
-EXPORT = """on run argv
-    tell application "Numbers"
-        set d to open (POSIX file (item 1 of argv))
-        export d to (POSIX file (item 2 of argv)) as CSV
+EXPORT = WAIT + """        export d to (POSIX file (item 1 of argv)) as CSV
         close d saving no
     end tell
 end run"""
 
 
-async def _osascript(sb, script: str, *paths: str) -> None:
-    args = " ".join(f'"$HOME"/{shlex.quote(p)}' for p in paths)
-    code, out = await sb.run(f"osascript -e {shlex.quote(script)} {args}", timeout=120)
+async def _osascript(sb, script: str, src: str, dst: str) -> None:
+    src, dst = (f'"$HOME"/{shlex.quote(p)}' for p in (src, dst))
+    code, out = await sb.run(
+        f"open -b com.apple.Numbers {src} && osascript -e {shlex.quote(script)} {dst}", timeout=120
+    )
     if code != 0:
         raise RuntimeError(f"osascript failed ({code}): {out.strip()}")
 

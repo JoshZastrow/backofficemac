@@ -28,8 +28,8 @@ from .env import MacEnv, keeper, load_config
 
 IMAGE_STEPS = """
 A Mac window just opened, with Numbers in it. In that window:
-  1. If a box asks to let "Cua Spacesd" access your screen, click Allow.
-  2. In Numbers, click Continue, then quit it (Command-Q).
+  1. Whenever a box asks to access your screen, click Allow. It can show up a little later.
+  2. In Numbers, click Continue on each welcome screen, then quit it (Command-Q).
 If it asks for a password, type: lume
 Then come back here and press Return."""
 
@@ -58,7 +58,7 @@ async def build_image(base: str, golden: str) -> None:
             await sb.screenshot()  # macOS asks to allow screen access now, while a person is there to click Allow
             print(IMAGE_STEPS)
             await asyncio.to_thread(input)
-            print("Checking Numbers. If the Mac window asks to let Python control Numbers, click OK.")
+            print("Checking Numbers. If the Mac window asks to allow control of Numbers, click Allow.")
             await sb.run("mkdir -p bom && printf 'a,b\\n1,2\\n' > bom/t.csv")
             await numbers.seed_table(sb, "bom/t.csv", "bom/t.numbers")
             await numbers.export_table(sb, "bom/t.numbers", "bom/t-out.csv")
