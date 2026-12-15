@@ -1,6 +1,6 @@
 # Recursive judge: implementation spec
 
-Status: **proposed**, not built. The decision record is [ADR0030](adr/0030-recursive-judge.md). Nothing in this spec is approved to spend money until the decisions in §5 are made.
+Status: **repo side built and compared** (2026-12-15); trajectory side not built. The decision record is [ADR0030](adr/0030-recursive-judge.md), and its Verification section holds the numbers.
 
 ## 1. Goal
 
@@ -25,7 +25,7 @@ Each one is either measured (M) or still to check (C). A "C" assumption is check
 | RA4 | Most tool errors in the sweep are the environment's fault: 8 are `delivery failed: click` on the Quick Look panel. Rule 6 says they must not count against the agent. | M | – |
 | RA5 | Repeated identical calls are mostly legitimate (arrow-key paging): 1–6 per run. Telling a loop from paging needs a model, not a count. | M | P2 labels |
 | RA6 | SQLite in memory, from the standard library, has FTS5 and recursive queries, starts in milliseconds and is enough at under 10k nodes. | M (SQLite 3.50.4 under uv) | – |
-| RA7 | On `claude-opus-5-5`, programmatic tool calling lets code running in Anthropic's sandbox call our client tools, and the results return to the code, not to the context. | C | P0. Fallback: a plain tool loop with the same caps. |
+| RA7 | On `claude-sonnet-5-5`, programmatic tool calling lets code running in Anthropic's sandbox call our client tools, and the results return to the code, not to the context. | M (P0 spike, 2026-12-15) | – |
 | RA8 | Clearing old tool results (`context_management`) and a task budget work together with programmatic tool calling. | C | P0. Fallback: cap results harder and stop at a turn limit. |
 | RA9 | Below some input size, a full-context judge scores better than a recursive one (paper Obs. 3; a reproduction study, arXiv:2603.02615). | C (literature) | P4 reports the crossover |
 | RA10 | A recursive judge's cost has a heavy tail (paper Obs. 4). | C (literature) | P4 logs per-run cost and caps it |
@@ -88,18 +88,20 @@ Search is `nodes_fts MATCH`, and neighbours are a recursive query over `edges`. 
 
 Every item's text includes the rule that environment errors are never the agent's fault.
 
-## 5. Decisions for the user
+## 5. Decisions (made by the user, 2026-12-15)
 
-| ID | Decision | Options | Recommended |
-|---|---|---|---|
-| D1 | Engine | (a) programmatic tool calling, with code in Anthropic's sandbox; (b) the paper's `rlms` package, whose default REPL runs model code in our process | (a), keeping the paper's names (`llm_query`, overview as `context`) |
-| D2 | Where the trajectory score goes | (a) a diagnostic in `results/` and `analysis.md`; (b) a shaped training reward, `outcome − λ·(1 − process)` | (a). (b) changes ADR0007's final-state-only reward and needs its own ADR. |
-| D3 | Budget and sub-call model | P4 at about $40–80; sub-calls on Opus 5.5 low only, or add a Sonnet 5.5 arm | Opus only first; add Sonnet if sub-calls dominate the cost |
-| D4 | Keep `client.jsonl` for every agent run | (a) yes, so refused calls are observable in all runs; (b) only in UAT | (a), if the client can write it; otherwise refused calls stay UAT-only |
-| D5 | Scope of the first proof | (a) trajectories and the repo; (b) trajectories only, with ADR0027 B for the repo | (a): the repo is where the window limit bites today |
-| D6 | ADR0027 meanwhile | (a) adopt B now (whole repo, cached) and let this spec replace it if P4 passes; (b) wait | (a): it's small, and it is the kill-criterion fallback anyway |
+| ID | Decision | Chosen |
+|---|---|---|
+| D1 | Engine | Programmatic tool calling on the Claude API, keeping the paper's names (`llm_query`, the overview as `context`) |
+| D2 | Where the trajectory score goes | A diagnostic only. No training will happen, so ADR0007 is untouched. |
+| D3 | Budget and model | Keep costs down: Sonnet 5.5 for the root and the sub-calls |
+| D4 | Keep `client.jsonl` for every agent run | Yes, where the client can write it |
+| D5 | Scope of the first proof | One side-by-side `bom evaluate self`, whole repo against recursive, comparing scores and tokens. The mutants and length sets in §6 are dropped. |
+| D6 | ADR0027 meanwhile | Adopt B now |
 
 ## 6. Plan
+
+As planned before D5 narrowed the proof; P0, P1, P3 and a reduced P4 (the side-by-side) are done.
 
 Expectations go into `results/expected.md` before any paid run (ADR0024).
 

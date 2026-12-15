@@ -2,7 +2,7 @@
 id: adrs-adr0027
 title: 'ADR0027: The self-grader reads the whole repo, not the first 300,000 characters'
 description: Architecture Decision Record (ADR) for how much of the repo the self-grading judge reads, and how
-status: Pending
+status: Complete
 ---
 
 ## Context
@@ -55,8 +55,16 @@ Proposed:
 
 ## Verification
 
-Pending the user's decision:
-- the B change to `collect()` and `ClaudeClient`;
-- a test on the token count;
-- one regrade logged with the input size;
-- one run of C, whose notes are compared with B's.
+The user chose B on 2026-12-15 (commits 7933227 and 54bef70).
+- `collect()` has no total limit. A file over 20,000 characters is cut with a visible note: 2 files today.
+- `ClaudeClient` sends one zero-output request that writes the cache, then the 9 criteria read it.
+  The first try split the prompt at the first `</submission>`. The repo quotes that tag in its own
+  code, so 28% of the prompt went uncached. It now splits at the last one, and a test covers a
+  repo that quotes the tag.
+- `test_this_repo_fits_the_judge` fails past 200,000 tokens (2.5 characters each). Today the
+  repo is 424k characters, about 184k tokens measured.
+- The grade log now records token usage. At commit 9889d78 a grading took 4,054 uncached input
+  tokens, 183,749 written to the cache and 1,653,741 read from it: about $1.56 at list prices,
+  where the uncached 300k-character version cost about $4.30 in input.
+- The one-time search-tool judge (C) became ADR0030's recursive judge, compared in
+  `results/2026-12-15-judge-comparison/run.json`.

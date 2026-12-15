@@ -2,7 +2,7 @@
 id: adrs-adr0030
 title: 'ADR0030: A recursive judge searches the input instead of reading all of it'
 description: Architecture Decision Record (ADR) for a judge with a fixed-size context that searches a trajectory or the repo through tools and sub-calls
-status: Pending
+status: WIP
 ---
 
 ## Context
@@ -60,4 +60,39 @@ The spec, with assumptions, requirements and the step plan, is [recursive-judge-
 
 ## Verification
 
-Pending the user's decisions in the spec's §5. The plan, P0–P5, and its pass criteria are in the spec's §6 and its requirements RN1–RN4. None of it has run yet.
+The user decided on 2026-12-15: the Claude API engine with the paper's names; trajectory scores are a
+diagnostic only, with no training; a cheaper model, Sonnet 5.5; `client.jsonl` kept where the client
+can write it; and ADR0027 B adopted now. The proof is one side-by-side `bom evaluate self`.
+
+- **Spike (P0):** Sonnet 5.5's code called our `sql` tool. Every call was tagged as made by code,
+  and the answer (43 rows) was right. RA7 holds.
+- **Built:** `rubrics/store.py` (113 text files, 430 sections, 300-odd edges, the non-text files
+  listed; loads in about 3 s) and `rubrics/recursive.py`. The engine is an OpenEnv `LLMClient`, so
+  `Judge`, `WeightedSum` and the grade log are unchanged. Run it with `bom evaluate self --recursive`.
+  `tests/test_recursive.py` covers the store, read-only and capped `sql`, the tool loop, and the
+  turn limit, with a scripted fake API.
+- **Comparison** (`results/2026-12-15-judge-comparison/run.json`, pre-registered in
+  `results/expected.md`):
+
+  | Commit | Judge | Reward | Prompt tokens | Largest request | Token cost |
+  |---|---|---|---|---|---|
+  | bb6ef4d | whole repo, Opus 5.5 | 0.912 | 1,781,306 | 183,629 | $3.10 |
+  | bb6ef4d | recursive, Sonnet 5.5 | 0.845 | 188,107 | 13,628 | $0.34 |
+  | 9889d78 | whole repo, Opus 5.5 | 0.912 | 1,841,544 | 184,303 | $1.56 |
+  | 9889d78 | recursive, Sonnet 5.5 | 0.912 | 190,771 | 14,084 | $0.34 |
+
+  The first round missed the reward expectation by 0.017 (a 0.067 gap). Two faults explained most
+  of it: the store left out the screenshots, so the rollout judge thought they were missing, and a
+  caching fault inflated the whole-repo cost. Revision 1, the one revision the kill criterion
+  allows, met every expectation:
+  - equal rewards;
+  - 5 of 9 criteria equal and none more than 0.25 apart;
+  - 10.4% of the prompt tokens, with the largest request at 14k.
+
+**Still open:**
+- The four 0.25 differences cancel out in the weighted sum. With one run per side, that is a first
+  look, not a measure of noise. The whole-repo judge gave the same 9 scores in both rounds.
+- The recursive judge never called `llm_query`; reading slices with `sql` was enough at this size.
+- Each turn of the recursive loop writes a cache entry, and those writes are 82% of its token cost ($0.28 of $0.34).
+- Code execution container time isn't in the token cost.
+- The trajectory side isn't built yet: the episode store, `refused_tools` and the trajectory rubric.

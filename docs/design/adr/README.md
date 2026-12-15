@@ -28,7 +28,7 @@
 | [0024](0024-evidence-made-by-code.md) | Evidence is made by code and checked by tests | Complete | a result needs a number no test recomputes |
 | [0025](0025-task-emails-without-a-credential.md) | fund_update's emails are files in the VM | Complete | Mail runs without a typed password |
 | [0026](0026-apps-seeded-only-in-the-golden-image.md) | Apps are seeded once, by hand, into the golden image | WIP | before 2027-01-14 (screen access expires) |
-| [0027](0027-judge-reading-limit.md) | The self-grader reads the whole repo | Pending | the judge's input passes 200,000 tokens |
+| [0027](0027-judge-reading-limit.md) | The self-grader reads the whole repo | Complete | the judge's input passes 200,000 tokens |
 | [0028](0028-sweep-takes-episodes-past-their-deadline.md) | The sweep takes the VM of an Episode past its deadline | Complete | VMs still leak after the SIGTERM fix |
 | [0029](0029-numbers-contacts-answered-in-golden.md) | The golden VM answers Numbers' Contacts prompt | WIP | a new app or document type raises another prompt |
-| [0030](0030-recursive-judge.md) | A recursive judge searches the input instead of reading all of it | Pending | the judge input passes 200,000 tokens, or a trajectory score is wanted |
+| [0030](0030-recursive-judge.md) | A recursive judge searches the input instead of reading all of it | WIP | the judge input passes 200,000 tokens, or a trajectory score is wanted |
