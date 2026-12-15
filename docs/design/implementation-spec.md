@@ -2,6 +2,8 @@
 
 v2 applies the TaskMaster review: R1–R3, C1–C5 and A1–A5. Each change is tagged where it lands.
 
+v3 (2026-12-14) matches the names in the code: `sandbox.py` drives the VM over Lume's HTTP API and the CUA computer-server inside it (see Providers), `bom install` replaces `bom image` and `bom doctor`, the base image is macOS 26, and screenshots are 1024x768 as measured. It also records the repo's own rubric grader (`bom evaluate self`), which is not part of the environment.
+
 ## Context
 
 `docs/design/trd.md` and `docs/design/spec_0_0_1.md` settle *what* the take-home builds: a macOS computer-use RL environment with two Numbers tasks, graders with partial credit that catch reward hacking, and one demonstrated rollout. This spec is the smallest build that proves the MVP end to end: **a customer's harness calls `reset → step… → submit` over OpenEnv and gets a trustworthy reward from a real macOS VM.** It fixes the interfaces first, so a team of agents can build in parallel.
@@ -15,7 +17,7 @@ v2 applies the TaskMaster review: R1–R3, C1–C5 and A1–A5. Each change is t
 5. **Two planes, never crossed.** The agent plane is screenshots and input. The control plane is shell and file copy, used only by setup and collect. Answer keys never enter the VM.
 6. **Mask only what the agent cannot cause.** A failure on the host, or one before the agent's first action, is masked. Anything that depends on guest state after the agent acted scores 0 (C1).
 7. **Cattle.** A VM is never repaired or replaced mid-episode: losing it ends the Episode (R2). A sweep removes leftovers (A1).
-8. **Offload, don't build.** Lume/cua runs VMs, OpenEnv the protocol, FastMCP the tool schemas, AgentMail the email, Numbers the app.
+8. **Offload, don't build.** Lume runs VMs, the CUA computer-server drives them, OpenEnv the protocol, FastMCP the tool schemas, AgentMail the email, Numbers the app. Providers are named here and in code, never in anything a customer reads (README, manual, CLI output).
 9. **Small.** Core package ≤ 800 lines, not counting `tasks/`, enforced by a test (A3). Stdlib first.
 
 ## Architecture
@@ -25,28 +27,48 @@ customer harness ──OpenEnv WS──▶ server.py ─▶ MacEnv (env.py)    t
    (examples/claude_harness.py)                 ├─ tasks/<t>.py   make() · grade()          pure
                                                 ├─ grading.py     judge() · score helpers   pure
                                                 ├─ episode.py     Episode log · state()     pure fold + append
-                                                ├─ sandbox.py  ── cua-sandbox ──▶ Lume VM "bom-<episode>" (fork of golden)
+                                                ├─ sandbox.py  ── Sandbox HTTP (Lume) ──▶ VM "bom-<episode>" (clone of golden, CUA computer-server inside)
                                                 ├─ numbers.py     seed_table / export_table (AppleScript)
-                                                └─ mail.py     ── agentmail ──▶ slot inbox ◀─IMAP─ Mail.app
+                                                └─ mail.py     ── AgentMail ──▶ slot inbox ◀─IMAP─ Mail.app
 ```
+
+## Providers
+
+Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" instead.
+
+| Part | Provider | Interface we use | Where |
+|---|---|---|---|
+| Sandbox (VM lifecycle) | Cua Lume, Homebrew formula `lume`, run as a login service (`brew services start lume`) | HTTP `localhost:7777/lume`: `GET /vms`, `POST /vms/clone`, `POST /vms/{name}/run`, `POST /vms/{name}/stop`, `DELETE /vms/{name}`; `lume pull` for the base image | `sandbox.py`, `cli.py install` |
+| Base image | trycua `ghcr.io/trycua/macos:26` (user `lume`, password `lume`) | `lume pull macos:26 bom-base`, about 24 GB | `cli.py install` |
+| CUA service (guest input and shell) | trycua computer-server, baked into the base image | WebSocket `ws://<vm-ip>:8000/ws`, JSON `{command, params}` | `sandbox.py` |
+| Spreadsheet app | Apple Numbers from the App Store, installed by hand into the golden VM | AppleScript via `osascript` in the guest | `numbers.py` |
+| Environment protocol | OpenEnv 1.x (`MCPEnvironment`, `create_app`) | WebSocket `reset` / `step`, served on `127.0.0.1:8000` | `env.py`, `server.py` |
+| Tool schemas | FastMCP (through OpenEnv) | `@mcp.tool` functions on `MacEnv` | `env.py` |
+| Email (fund_update) | AgentMail, `agentmail` SDK | one slot inbox per server; Mail.app reads it over IMAP | `mail.py` (not built) |
+| Install | Homebrew, uv | `install.sh`: `uv tool install git+https://github.com/JoshZastrow/backofficemac` | `install.sh` |
+| Docs site | Mintlify | `docs/docs.json`, monorepo path `/docs` | `docs/` |
+| Repo self-grading (not the environment) | Anthropic API, `claude-opus-5-5` | `anthropic` SDK, a dev dependency | `rubrics/judge.py` |
 
 ## Repo layout
 
 ```
 CLAUDE.md                 design rules + glossary
-environment.toml          [sandbox] golden, cpu, memory · [episode] max_steps, deadline_s · [mail] inbox   (R3: no seeds here)
+install.sh                one-line installer: Homebrew, uv, `uv tool install` from GitHub, then `bom install`
 src/backofficemac/
-  sandbox.py   MacSandbox, provision(), sweep()                  (the only cua import)
+  environment.toml  [sandbox] golden, cpu, memory · [episode] max_steps, deadline_s · [mail] inbox   (R3: no seeds here; ./environment.toml overrides)
+  sandbox.py   MacSandbox, provision(), sweep(), vms(), up()     (the only module that talks to Lume or the CUA computer-server)
   numbers.py   seed_table(sb, csv_remote, dst) · export_table(sb, src, csv_remote)
   mail.py      seed(inbox, emails)
   episode.py   Episode(dir): event(kind, **data) · events() · shot(png) · reward(obj); state(events) -> State
   grading.py   Check, Grade, Baseline, Submission, judge(), score(), label(), norm_*(), by_key()
   env.py       MacEnv(MCPEnvironment) + setup() / act() / collect()
   server.py    app = create_app(MacEnv, CallToolAction, CallToolObservation, env_name="backofficemac")
-  cli.py       bom make | grade | episode | serve | cleanup | image | doctor   (thin dispatch only)
+  cli.py       bom make | episode | serve | cleanup | install | evaluate self   (thin dispatch only)
+  rubrics/     the repo's own LLM-judge grader for `bom evaluate self`; not part of the environment (a test keeps it out)
   tasks/__init__.py  TASKS = {"invoice": invoice, "fund_update": fund_update}
   tasks/invoice.py · tasks/fund_update.py   (module docstring = integration manifest, A4)
-tests/  test_graders.py · test_judge.py · test_contract.py · test_episode.py · test_env.py · test_boundaries.py
+tests/  test_graders.py · test_judge.py · test_contract.py · test_episode.py · test_env.py · test_boundaries.py · test_rubrics.py
+rubrics/  self.example.md (template, committed) · self.md and self.grades.jsonl (private, gitignored)
 examples/claude_harness.py
 results/  committed demo episodes + analysis.md (A5)
 docs/  docs.json + manual/ (customer site) · design/ (trd.md · implementation-spec.md · spike.md · writeup.md)
@@ -93,15 +115,15 @@ def judge(task, instance: Path, base: Baseline, sub: Submission) -> Grade:
 
 **C4. Sandbox** (`sandbox.py`, async):
 ```python
-async def provision(golden: str, name: str) -> MacSandbox    # fork stopped golden → start → connect
+async def provision(golden: str, name: str, display=False) -> MacSandbox   # clone stopped golden → run → connect
 async def sweep(keep: Callable[[str], bool]) -> list[str]   # delete bom-* VMs where keep(name) is False (A1)
 class MacSandbox:  name: str
-    async def screenshot(self) -> bytes                     # PNG, 1280x800
+    async def screenshot(self) -> bytes                     # PNG at the guest's screen size: 1024x768 measured (spike)
     async def click(self, x, y, button="left", count=1); drag(self, x1, y1, x2, y2); scroll(self, x, y, dx, dy)
-    async def type(self, text); key(self, keys: list[str])  # coords in 1280x800, scaled to the VM inside
+    async def type(self, text); key(self, keys: list[str])  # coords are screenshot pixels; no scaling
     async def run(self, cmd: str, timeout=60) -> tuple[int, str]
     async def put(self, local: Path, remote: str); get(self, remote: str, local: Path)
-    async def stop(self)                                    # destroy the clone
+    async def stop(self, keep=False)                        # delete the clone (keep=True only for the golden build)
 ```
 
 **C5. Agent tools** (FastMCP on `MacEnv`). Names mirror Anthropic's `computer_toolset_20260801` members: `screenshot`, `left_click`, `double_click`, `right_click`, `left_click_drag`, `scroll`, `type`, `key`, `wait`, plus our own `submit`. Each action returns the screenshot taken after it.
@@ -170,23 +192,23 @@ def finish(reason):
 | 0 Foundation (lead) | `CLAUDE.md`, `pyproject.toml`, `environment.toml`, the C3/C4 type stubs | merged on `prototype` before the others start |
 | 1 Tasks + grading | `grading.py`, `tasks/*`, `test_graders`, `test_judge`, `test_contract` | `pytest` green |
 | 2 Env + episode + CLI | `episode.py`, `env.py`, `server.py`, `cli.py`, `test_episode`, `test_env`, `test_boundaries` | `pytest` green |
-| 3 Sandbox spike (lead + human) | Lume install, golden image (Apple ID step), `sandbox.py`, `numbers.py`, `mail.py`, `bom image` / `bom doctor`, `docs/spike.md` | `bom doctor` green |
+| 3 Sandbox spike (lead + human) | Lume install, golden image (Apple ID step), `sandbox.py`, `numbers.py`, `mail.py`, `bom install`, `docs/design/spike.md` | `bom install` prints "ready": Lume answers, the golden VM exists, and its Numbers round trip passes |
 | 4 Integration | merge, then a real VM | `bom episode invoice 0 --policy oracle` → 1.0; `--policy noop` → 0.0 |
 | 5 Harness + rollouts | `examples/claude_harness.py`, `results/`, `analysis.md` with ended reason × label × failed checks (A5) | 3 invoice runs + 1 fund_update run |
 | 6 Docs | `README` onboarding, `writeup.md` | a non-author follows the README |
 
-## Spike risks (WP-3, recorded in `docs/spike.md`)
+## Spike risks (WP-3, recorded in `docs/design/spike.md`)
 
-1. The cua path from golden to episode VM (`fork` + `connect`, or the Lume CLI).
-2. Numbers launches after signing out of the App Store.
+1. The path from golden to episode VM. Answered in `sandbox.py`: Lume HTTP clone + run, then the CUA computer-server WebSocket.
+2. Numbers launches after signing out of the App Store. The App Store's Numbers needs macOS 26, so the base image is `ghcr.io/trycua/macos:26`.
 3. AppleScript CSV↔Numbers works via `shell.run` (Automation permission).
 4. AgentMail: clearing an inbox, sender display names, and how quickly Mail picks messages up.
-5. Screenshot scaling (Retina).
+5. Screenshot size. Measured 1024x768 on the macOS 15 image, with no Retina scaling; measure again on macOS 26.
 6. Fork+boot time, and whether a stopped VM frees its slot.
 
 ## Verification
 
 1. `uv run pytest`: everything green with no VM.
-2. `uv run bom doctor`: Lume, golden image, disk, a fork boots (timed), a Numbers round trip.
+2. `uv run bom install`: Lume answers, the base and golden VMs exist, and a Numbers round trip passes. Fork+boot time comes from the first episode's `events.jsonl`.
 3. `bom episode invoice 0 --policy oracle` → 1.0; `--policy noop` → 0.0; the episode folder is complete.
 4. `bom serve` + `examples/claude_harness.py`: a real rollout with a reward that matches its transcript.

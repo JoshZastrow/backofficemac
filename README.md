@@ -6,11 +6,18 @@ See [`docs/design/trd.md`](docs/design/trd.md) for the design outline.
 
 ## Prerequisites
 
-- Apple Silicon Mac (macOS 13+)
-- [uv](https://docs.astral.sh/uv/)
-- [Cua Lume](https://cua.ai) for macOS VMs: `curl -fsSL https://cua.ai/lume/install.sh | bash`
+- Apple Silicon Mac on macOS 26 or later (the VM runs macOS 26, and a VM cannot be newer than its host)
+- 16 GB of memory or more
 
-## Setup
+## Install
+
+```bash
+curl -fsSL https://backofficemac.mintlify.site/install | sh
+```
+
+This installs the `bom` command, then runs `bom install`, which sets up the macOS VM and Numbers. The guide is at https://backofficemac.mintlify.site/manual/index.
+
+## Develop
 
 ```bash
 uv sync
@@ -20,7 +27,8 @@ uv run pytest
 ## Layout
 
 ```
-docs/                 design docs (TRD, write-up)
+docs/                 customer manual (Mintlify) and design/ (TRD, spec)
+rubrics/              template for the repo's own rubric grader
 src/backofficemac/    environment, tasks, graders
 tests/
 ```
