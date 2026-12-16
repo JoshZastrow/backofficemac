@@ -30,14 +30,16 @@ They are common private-equity back-office jobs: match a ledger to its documents
 
 The grade reads only the final table. Menus, shortcuts and paste all score the same, so the reward pays for the result and not for a set of clicks. To get the result, the agent must do more than click:
 
-| Capability | invoice | fund_update |
-|---|---|---|
-| **Read across documents.** Find a value in a PDF or an email, and find its row in a table in a different app. | yes | yes |
-| **Edit cells precisely.** Change one cell, keep the others, and save the file in place. | yes | yes |
-| **Use restraint.** Leave correct rows and protected files alone. Each damaged correct row costs reward. | yes | yes (`Fund` and `Q2`) |
-| **Tell problems apart.** Choose the right fix for each error: correct a cell, add a row, or mark a row `NO INVOICE` and keep it. | yes | |
-| **Use the latest information.** A later email replaces an earlier value. | | yes |
-| **Do threshold arithmetic.** Compare the change from Q2 with 10% of Q2. | | yes |
+| Capability | invoice | invoice_hard | fund_update |
+|---|---|---|---|
+| **Read across documents.** Find a value in a PDF or an email, and find its row in a table in a different app. | yes | yes | yes |
+| **Edit cells precisely.** Change one cell, keep the others, and save the file in place. | yes | yes | yes |
+| **Use restraint.** Leave correct rows and protected files alone. Each damaged correct row costs reward. | yes | yes | yes (`Fund` and `Q2`) |
+| **Tell problems apart.** Choose the right fix for each error: correct a cell, add a row, or mark a row `NO INVOICE` and keep it. | yes | yes | |
+| **Read scans and multi-page documents.** Find values in an image with no text, and on a second page. | | yes | |
+| **Derive a value.** Add up lines and tax, convert currency at the printed rate, subtract each credit note once, count back from a due date. | | yes | |
+| **Use the latest information.** A later email replaces an earlier value. | | | yes |
+| **Do threshold arithmetic.** Compare the change from Q2 with 10% of Q2. | | | yes |
 
 ## How a seed changes an instance
 

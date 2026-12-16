@@ -19,6 +19,10 @@ Task name: `invoice`. The agent compares a ledger with the invoices it came from
 
 Correct each wrong `Vendor`, `Date` or `Amount` to match its PDF. Add a row for each invoice that has none. Set `Status` to `NO INVOICE` on each row that has no PDF, and keep that row. Leave correct rows alone. Do not change the PDFs. Save the file in place, then call `submit`.
 
+## What the agent must learn
+
+Read values in PDF invoices, match each to its ledger row, and choose the right fix: correct a cell, add a row, or mark an orphan row `NO INVOICE` and keep it. Leave correct rows alone. See [What an agent learns](/manual/use-cases/overview#what-an-agent-learns) for all tasks.
+
 ## How it is graded
 
 One check for each error. Each correct row that the agent damages or deletes costs 1, and so does each added, duplicated or keyless row. The reward is (checks passed − costs) / checks, from 0 to 1. A changed, moved or deleted PDF gives 0, `tampered`.

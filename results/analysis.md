@@ -1,5 +1,7 @@
 # Analysis: real VMs (2026-12-15)
 
+**Where the numbers come from.** Each number below is read from the named run's `run.json`. `test_results.py::test_run_numbers_come_from_committed_episodes` recomputes every `run.json` field from the committed Episode folders on every commit. Three early runs (`2026-12-15-invoice`, `-fund-update-partial`, `-agent-sweep`) count Episodes that were not committed, so for them only the agent numbers are recomputed. Prose numbers not in a `run.json` (the cost of a whole run, host memory from `host-samples.csv`) are sums or reads of committed files, named where they appear.
+
 Run `2026-12-15-invoice/`: 19 Episodes, one Mac, one golden image. Code 48da1f3 (UAT 3: b77b800, the sweep's deadline rule only). Golden: not recorded. Checked against `expected.md`.
 
 - E3: `uv run bom episode invoice SEED --policy oracle` (×3) and `noop`, seeds 0–2, one at a time; `tamper` on seed 0, twice; 2 oracles started together.

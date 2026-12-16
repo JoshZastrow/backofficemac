@@ -111,15 +111,25 @@ def test_superseded_episodes_no_longer_match_their_seed():
                 regrade(d)
 
 
-def test_agent_numbers_come_from_committed_transcripts():
-    """run.json's agent numbers (model, calls, turns, cost, seconds), which analysis.md quotes, are
-    what `uv run bom report results/<run>/` computes from the committed Episode folders alone."""
-    keys = ("models", "agent_cost_usd", "agents")
+# Runs from before results/ kept every Episode folder: their run.json counts Episodes that are not committed.
+PARTIAL = {"2026-12-15-agent-sweep", "2026-12-15-fund-update-partial", "2026-12-15-invoice"}
+
+
+def test_run_numbers_come_from_committed_episodes():
+    """Every number in run.json, which analysis.md quotes, is what `uv run bom report results/<run>/`
+    computes from the committed Episode folders alone. `commit` and `golden` name the machine at report
+    time. For the PARTIAL runs only the agent numbers (model, calls, turns, cost, seconds) are checked."""
     for f in sorted(RESULTS.glob("*/run.json")):
-        stored = json.loads(f.read_text())
-        if stored.get("agents"):
-            again = report(sorted(p.parent for p in f.parent.rglob("events.jsonl")))
-            assert {k: again[k] for k in keys} == {k: stored[k] for k in keys}, f.parent.name
+        stored, eps = json.loads(f.read_text()), sorted(p.parent for p in f.parent.rglob("events.jsonl"))
+        if not eps:
+            continue
+        again = report(eps)
+        if f.parent.name in PARTIAL:
+            assert stored["episodes"] > len(eps), f"{f.parent.name}: every Episode is committed now; drop it from PARTIAL"
+            keys = ("models", "agent_cost_usd", "agents")
+        else:
+            keys = (set(stored) | set(again)) - {"commit", "golden"}
+        assert {k: again.get(k) for k in keys} == {k: stored.get(k) for k in keys}, f.parent.name
 
 
 def test_results_leak_nothing():

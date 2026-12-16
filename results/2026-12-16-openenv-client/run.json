@@ -8,6 +8,7 @@
     }
   },
   "failed_checks": {},
+  "failed_why": {},
   "masked_share": 0.0,
   "masked": {},
   "timings": {
@@ -33,6 +34,33 @@
     }
   },
   "instances": [],
+  "rewards": {
+    "agent invoice": {
+      "n": 1,
+      "mean": 1.0,
+      "std": 0.0
+    }
+  },
+  "pass_at_k": {
+    "invoice 0": {
+      "n": 1,
+      "mean": 1.0,
+      "std": 0.0,
+      "c": 1,
+      "pass@1": 1.0
+    }
+  },
+  "versions": {
+    "version 0.1.0": 1
+  },
+  "limits": {
+    "max_steps 100, deadline_s 1200": 1
+  },
+  "concurrency": {
+    "max": 1,
+    "groups": [],
+    "episodes_per_hour": 0
+  },
   "out_of_scope": {
     "transcripts": "1/1",
     "episodes": {},
@@ -64,8 +92,5 @@
       "duration_s": 172.132,
       "agent_s": 161.268
     }
-  },
-  "limits": {
-    "max_steps 100, deadline_s 1200": 1
   }
 }
