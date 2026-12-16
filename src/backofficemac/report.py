@@ -1,7 +1,7 @@
 """report: a pure fold from Episode folders to a run summary (Evidence plan E1, ADR0024).
 
 report(dirs) -> {episodes, counts, failed_checks, failed_why, masked_share, masked, timings, instances, rewards,
-                 pass_at_k, versions, concurrency, out_of_scope, models, agent_cost_usd, agents}
+                 pass_at_k, versions, limits, concurrency, out_of_scope, models, agent_cost_usd, agents}
 counts[policy]["<end reason> <label>"] = "k/n", n being that policy's episodes ("agent" when the log
 names no policy; label "masked" for a masked one). Timings are p50/p95 seconds per phase: provision,
 setup, agent (episode_started to the last action) and collect (export + judge). An Episode with a
@@ -9,7 +9,8 @@ transcript.jsonl (an agent client's, reduced by `transcript`) adds its model, ca
 turns, cost, client seconds and agent_s to `agents`, and its model to `models` (episodes per model).
 failed_why counts each failed check's detail (invoice_hard names the misreading). rewards["<policy> <task>"] = n, mean and std of the scored rewards. pass_at_k["<task> <seed>"] is for
 agents: n samples, c of them success (reward 1), the mean reward, and the unbiased pass@k for k = 1..n.
-versions counts the code version and golden build named by each episode_started. concurrency groups
+versions counts the code version and golden build named by each episode_started; limits counts each
+episode's step limit and time limit. concurrency groups
 episodes whose logs overlap: the most at once, each group's size and wall time, and episodes per hour.
 """
 
@@ -125,7 +126,7 @@ def out_of_scope(t: list[dict], events: list[dict], end: dict, reward: dict) -> 
 def report(dirs) -> dict:
     counts, failed, why, masked, instances = {}, Counter(), Counter(), Counter(), set()
     times = {k: [] for k in PHASES}
-    oos, eps, agents, scored, versions, spans = Counter(), {}, {}, {}, Counter(), []
+    oos, eps, agents, scored, versions, limits, spans = Counter(), {}, {}, {}, Counter(), Counter(), []
     for d in map(Path, dirs):
         events = Episode(d).events()
         started = next((e for e in events if e["kind"] == "episode_started"), None)
@@ -143,6 +144,8 @@ def report(dirs) -> dict:
         elif "reward" in reward and data:
             scored.setdefault((data.get("policy", "agent"), data["task"], data["seed"]), []).append(reward["reward"])
         versions.update(f"{k} {data[k]}" for k in ("version", "build") if data.get(k))
+        if data.get("max_steps"):
+            limits[f"max_steps {data['max_steps']}, deadline_s {round(data['deadline'] - started['at'])}"] += 1
         if (d / "instance/meta.json").is_file():
             m = json.loads((d / "instance/meta.json").read_text())
             instances.add((m["task"], m["seed"], m["digest"]))
@@ -187,6 +190,7 @@ def report(dirs) -> dict:
                                       for k in range(1, len(xs) + 1)}}
                       for (p, t, s), xs in sorted(scored.items()) if p == "agent"},
         "versions": dict(sorted(versions.items())),
+        "limits": dict(sorted(limits.items())),
         "concurrency": concurrency(spans),
         "out_of_scope": {"transcripts": f"{len(agents)}/{total}", "episodes": eps, "caused_by": CAUSED_BY,
                          **{k: {v: n for (j, v), n in sorted(oos.items()) if j == k} for k in KINDS}},

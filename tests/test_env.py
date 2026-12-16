@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import shutil
+import time
 import types
 from pathlib import Path
 
@@ -414,6 +415,25 @@ def test_wait_is_cut_to_the_maximum_and_the_deadline_is_checked_after_it(tmp_pat
     obs = run(go())
     assert slept == [env_mod.WAIT_MAX]
     assert obs.done and r.ended() == "deadline" and r.env.state.step_count == 1
+
+
+def test_the_deadline_interrupts_an_action_that_hangs(tmp_path, monkeypatch):
+    r = Rig(tmp_path, deadline_s=0.3)
+
+    async def go():
+        await r.env.reset_async(task="fake", seed=0)
+
+        async def hang(*a, **k):
+            await asyncio.sleep(60)
+
+        monkeypatch.setattr(r.sb, "click", hang)
+        return await r.env.step_async(call("left_click", coordinate=[1, 2]))
+
+    t0 = time.monotonic()
+    obs = run(go())
+    assert time.monotonic() - t0 < 10 and obs.done and r.ended() == "deadline"
+    (res,) = [e["data"] for e in r.env.ep.events() if e["kind"] == "tool_result"]
+    assert res == {"ok": False, "error": "interrupted at the deadline"}
 
 
 def test_deadline(tmp_path):

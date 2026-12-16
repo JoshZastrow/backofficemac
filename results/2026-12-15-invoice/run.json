@@ -136,5 +136,8 @@
       "duration_s": 171.096,
       "agent_s": 111.612
     }
+  },
+  "limits": {
+    "max_steps 100, deadline_s 1200": 6
   }
 }

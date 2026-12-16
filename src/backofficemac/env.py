@@ -320,7 +320,11 @@ class MacEnv(MCPEnvironment):
         if action.tool_name == "submit":
             return await self._finish("submitted", "submit")
         self.last_shot = None
-        obs = await super().step_async(action, timeout_s=timeout_s)
+        try:  # the deadline interrupts a long action, not only the next one
+            obs = await asyncio.wait_for(super().step_async(action, timeout_s=timeout_s), st.deadline - time.time())
+        except TimeoutError:
+            self.ep.event("tool_result", ok=False, error="interrupted at the deadline")
+            return await self._finish("deadline", action.tool_name)
         if obs.error and obs.error.error_type == ToolErrorType.TOOL_NOT_FOUND:
             names = ", ".join(self._get_server_tools(self.mcp_server))
             obs.error.message = f"unsupported action {action.tool_name!r}; supported: {names}"

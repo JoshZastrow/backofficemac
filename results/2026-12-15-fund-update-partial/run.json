@@ -110,5 +110,8 @@
   },
   "models": {},
   "agent_cost_usd": 0,
-  "agents": {}
+  "agents": {},
+  "limits": {
+    "max_steps 100, deadline_s 1200": 1
+  }
 }

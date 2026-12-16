@@ -84,6 +84,9 @@
     "version 0.2.0+476c4fa": 2,
     "version 0.2.0+94e6ecb-dirty": 4
   },
+  "limits": {
+    "max_steps 100, deadline_s 1200": 6
+  },
   "concurrency": {
     "max": 2,
     "groups": [
