@@ -98,3 +98,15 @@ def test_the_first_client_example_runs_as_printed(url, capsys):
     exec(first, {"__name__": "__main__"})
     out = capsys.readouterr().out.strip().splitlines()
     assert out[-1] == "0.0 fail" and out[0]
+
+
+def test_every_adr_names_its_evidence_and_the_named_tests_exist():
+    root = Path(__file__).parents[1]
+    rows = [r for r in (root / "docs/design/adr/README.md").read_text().splitlines() if re.match(r"\| \[\d{4}\]", r)]
+    tests = "".join(p.read_text() for p in (root / "tests").glob("test_*.py"))
+    assert len(rows) >= 32
+    for row in rows:
+        evidence = row.strip("|").split(" | ")[-1]
+        assert evidence.strip(), row
+        for name in re.findall(r"\b(test_\w+)\b", evidence):
+            assert f"def {name}" in tests or (root / "tests" / f"{name}.py").is_file(), name
