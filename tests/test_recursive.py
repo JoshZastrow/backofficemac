@@ -188,13 +188,9 @@ def test_a_paused_turn_with_tool_calls_gets_their_results():
     assert [b["tool_use_id"] for b in answered] == ["p1"]
 
 
-def test_tool_calls_end_the_assistant_turn_that_is_sent_back():
-    """With two code executions at once, a finished one's result can follow the pending tool call
-    (seen 2026-12-16); sent back in that order the API 400s, so the calls go last."""
-    mixed = lambda kw: reply([N(type="server_tool_use", id="s1"), N(type="tool_use", id="t1", name="sql", input={"query": "SELECT 1"}),
-                              N(type="code_execution_tool_result", tool_use_id="s2")], "tool_use", kw)
+def test_the_root_asks_for_one_tool_call_per_turn():
+    """Two code runs at once gave a turn the API rejects when sent back, in either block order (2026-12-16)."""
     final = lambda kw: reply([N(type="text", text="<score>1</score>")], "end_turn", kw)
-    rlm = rlm_with([mixed, final])
+    rlm = rlm_with([final])
     asyncio.run(rlm.complete("<submission>x</submission> grade"))
-    turn = [m for m in rlm._api.requests[-1]["messages"] if m["role"] == "assistant"][0]["content"]
-    assert [b.type for b in turn] == ["server_tool_use", "code_execution_tool_result", "tool_use"]
+    assert rlm._api.requests[0]["tool_choice"] == {"type": "auto", "disable_parallel_tool_use": True}

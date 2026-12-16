@@ -76,10 +76,8 @@ class RLM(LLMClient):
                 messages, self.effort, 16_000, TOOLS, container=container
             )
             container = r.container.id if r.container else container
+            messages.append({"role": "assistant", "content": r.content})
             calls = [b for b in r.content if b.type == "tool_use"]
-            # tool calls go last: a finished code run's result can follow them, and the API 400s on that order
-            rest = [b for b in r.content if b.type != "tool_use"]
-            messages.append({"role": "assistant", "content": rest + calls})
             if not calls:  # a paused turn can still carry tool calls: they need results first
                 if r.stop_reason == "pause_turn":
                     continue
@@ -129,7 +127,10 @@ class RLM(LLMClient):
             messages=messages,
             # the root's loop re-sends its history each turn, so cache it; a sub-call is read once
             **(
-                {"tools": tools, "cache_control": {"type": "ephemeral"}}
+                # one tool call per turn: with two code runs at once, one can finish while the other
+                # waits on our tool, and the API rejects that turn sent back in either order (2026-12-16)
+                {"tools": tools, "tool_choice": {"type": "auto", "disable_parallel_tool_use": True},
+                 "cache_control": {"type": "ephemeral"}}
                 if tools
                 else {}
             ),
