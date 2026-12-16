@@ -45,13 +45,14 @@ The brief isn't in the repo. The first version of this list was written without 
 - Each rollout is isolated from the others, and the same task and seed give the same start (reproducibility).
 - The environment fits the customer's infrastructure (customer integration).
 - At least two original tasks in native macOS apps, realistic work; at least one with multiple instances whose initial states differ meaningfully. (Three seeds per task is our choice.)
-- A reliable reward: graders with partial credit, tested on success, partial, failure and reward hacking.
+- A reliable reward: a grader per task with partial credit, shown on successful, partial and unsuccessful attempts. Reliability, alternative valid solutions, unintended changes to the environment and reward hacking are to be considered.
 - At least one end-to-end agent rollout, with failure analysis.
 - A credible architecture for 100+ concurrent rollouts.
+- Setup and usage docs; sample trajectories, grading results and analysis; unfinished parts documented with how the rest would be done.
 - A write-up that covers the requirements and assumptions, the architecture and key decisions, existing solutions and what was reused or built, scaling, and limitations and next steps.
 
 **From our TRD, not the brief:**
-- Handoff as repo, README, results folder and write-up (0001-macos-rl-environments.md §5).
+- The handoff's shape: one repo with a README, a results folder and the write-up (0001-macos-rl-environments.md §5).
 
 **We inferred:**
 - The framing in 0001-macos-rl-environments.md §1 ("long-running, permission-aware, background work") is our reading of the customer, not the brief's words.
