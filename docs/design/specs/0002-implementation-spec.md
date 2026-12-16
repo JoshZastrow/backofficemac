@@ -123,7 +123,7 @@ class MacSandbox:  name: str
     async def stop(self, keep=False)                        # delete the clone (keep=True only for the golden build)
 ```
 
-**C5. Agent tools** (FastMCP on `MacEnv`). Names mirror Anthropic's `computer_toolset_20260801` members: `screenshot`, `left_click`, `double_click`, `right_click`, `left_click_drag`, `scroll`, `type`, `key`, `wait`, plus our own `submit`. Each action returns the screenshot taken after it.
+**C5. Agent tools** (FastMCP on `MacEnv`). Names and arguments are Anthropic's `computer_toolset_20260801` members, so a harness forwards each `tool_use` block's `name` and `input` unchanged: `screenshot`, `zoom`, `left_click`, `right_click`, `middle_click`, `double_click`, `triple_click`, `left_click_drag`, `mouse_move`, `left_mouse_down`, `left_mouse_up`, `cursor_position`, `scroll`, `type`, `key`, `wait`, plus our own `submit`. A click or scroll without `coordinate` acts at the pointer; a click's or drag's `text` holds modifier keys (`super` is Command). Not implemented: `hold_key`, and `text` on `scroll` (the guest service's scroll takes no modifiers). An unknown name fails the step (`ok: false`) with a message that lists the supported names. Each action returns the screenshot taken after it; `zoom` returns its region scaled up to the screen size, and `cursor_position` returns text.
 
 **C6. Episode log** (`episode.py`; C4):
 - `events.jsonl` lines: `{"schema": "bom.event/1", "seq", "at", "kind", "data"}`.

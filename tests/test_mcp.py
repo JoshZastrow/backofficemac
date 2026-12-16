@@ -9,7 +9,11 @@ from test_env import Rig
 
 from backofficemac.mcp import build, release
 
-ENV_TOOLS = {"screenshot", "left_click", "double_click", "right_click", "left_click_drag", "scroll", "type", "key", "wait", "submit"}
+ENV_TOOLS = {
+    "screenshot", "zoom", "left_click", "right_click", "middle_click", "double_click", "triple_click",
+    "left_click_drag", "mouse_move", "left_mouse_down", "left_mouse_up", "cursor_position",
+    "scroll", "type", "key", "wait", "submit",
+}
 
 
 def session(tmp_path, body):
@@ -29,7 +33,7 @@ def test_lists_start_task_and_the_environment_tools(tmp_path):
     tools = session(tmp_path, body)
     assert set(tools) == ENV_TOOLS | {"start_task"}
     assert "grade" in tools["submit"].description and "step" not in tools["submit"].description
-    assert tools["left_click"].input_schema["required"] == ["coordinate"]
+    assert "required" not in tools["left_click"].input_schema  # coordinate defaults to the pointer
 
 
 def test_a_tool_before_start_task_says_what_to_do(tmp_path):

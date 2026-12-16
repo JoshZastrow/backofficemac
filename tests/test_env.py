@@ -1,8 +1,10 @@
 """MacEnv wiring with a folder-backed fake sandbox and plain-copy table functions (no VM)."""
 
 import asyncio
+import base64
 import csv
 import hashlib
+import io
 import json
 import shutil
 import types
@@ -27,6 +29,7 @@ class FolderSandbox:
 
     def __init__(self, dir: Path, loops: set):
         self.dir, self.name, self.loops, self.calls = dir, dir.name, loops, []
+        self.png, self.pointer = PNG, (512, 384)
 
     def _enter(self, call):
         self.loops.add(id(asyncio.get_running_loop()))
@@ -36,13 +39,20 @@ class FolderSandbox:
 
     async def screenshot(self):
         self._enter("screenshot")
-        return PNG
+        return self.png
 
-    async def click(self, x, y, button="left", count=1):
-        self._enter(("click", x, y, button, count))
+    async def click(self, x, y, button="left", count=1, chord=""):
+        self._enter(("click", x, y, button, count, chord))
 
-    async def drag(self, x1, y1, x2, y2):
-        self._enter(("drag", x1, y1, x2, y2))
+    async def drag(self, x1, y1, x2, y2, chord=""):
+        self._enter(("drag", x1, y1, x2, y2, chord))
+
+    async def move(self, x, y, action="move"):
+        self._enter((action, x, y))
+
+    async def cursor(self):
+        self._enter("cursor")
+        return self.pointer
 
     async def scroll(self, x, y, dx, dy):
         self._enter(("scroll", x, y, dx, dy))
@@ -50,8 +60,9 @@ class FolderSandbox:
     async def type(self, text):
         self._enter(("type", text))
 
-    async def key(self, keys):
-        self._enter(("key", keys))
+    async def key(self, keys, repeat=1):
+        for _ in range(repeat):
+            self._enter(("key", keys))
 
     async def run(self, cmd, timeout=60):
         self._enter(("run", cmd))
@@ -250,20 +261,9 @@ def test_actions_log_calls_and_shots(tmp_path):
         return names, obs
 
     names, obs = run(go())
-    assert names == {
-        "screenshot",
-        "left_click",
-        "double_click",
-        "right_click",
-        "left_click_drag",
-        "scroll",
-        "type",
-        "key",
-        "wait",
-        "submit",
-    }
+    assert names == TOOLSET | {"submit"}
     assert not obs.done and obs.result.content[0].mime_type == "image/png"
-    assert ("click", 10, 20, "left", 1) in r.sb.calls
+    assert ("click", 10, 20, "left", 1, "") in r.sb.calls
     assert ("scroll", 5, 5, 0, -3) in r.sb.calls
     assert ("key", ["cmd", "s"]) in r.sb.calls
     results = [e["data"] for e in r.env.ep.events() if e["kind"] == "tool_result"]
@@ -274,6 +274,86 @@ def test_actions_log_calls_and_shots(tmp_path):
     ]
     assert (r.env.ep.dir / "shots/0004.png").read_bytes() == PNG
     assert r.env.state.step_count == 3
+
+
+# The computer-use toolset's members, minus hold_key (not implemented: see the commit message).
+TOOLSET = {
+    "screenshot", "zoom", "left_click", "right_click", "middle_click", "double_click",
+    "triple_click", "left_click_drag", "mouse_move", "left_mouse_down", "left_mouse_up",
+    "cursor_position", "scroll", "type", "key", "wait",
+}
+
+
+def test_toolset_calls_pass_straight_through(tmp_path):
+    """Each member's documented input shape, as a harness forwards it from a tool_use block."""
+    r = Rig(tmp_path, max_steps=100)
+    calls = [
+        ("left_click", {"coordinate": [10, 20], "text": "shift"}, ("click", 10, 20, "left", 1, "shift")),
+        ("left_click", {}, ("click", 512, 384, "left", 1, "")),  # no coordinate: at the pointer
+        ("right_click", {"coordinate": [1, 2]}, ("click", 1, 2, "right", 1, "")),
+        ("middle_click", {"coordinate": [1, 2]}, ("click", 1, 2, "middle", 1, "")),
+        ("double_click", {"text": "super"}, ("click", 512, 384, "left", 2, "super")),
+        ("triple_click", {"coordinate": [3, 4]}, ("click", 3, 4, "left", 3, "")),
+        ("left_click_drag", {"start_coordinate": [1, 2], "coordinate": [3, 4], "text": "alt"},
+         ("drag", 1, 2, 3, 4, "alt")),
+        ("mouse_move", {"coordinate": [7, 8]}, ("move", 7, 8)),
+        ("left_mouse_down", {}, ("down", 512, 384)),
+        ("left_mouse_up", {}, ("up", 512, 384)),
+        ("scroll", {"scroll_direction": "down", "scroll_amount": 2}, ("scroll", 512, 384, 0, 2)),
+        ("key", {"text": "super+s"}, ("key", ["super", "s"])),
+        ("type", {"text": "hi"}, ("type", "hi")),
+    ]
+
+    async def go():
+        await r.env.reset_async(task="fake", seed=0)
+        for name, args, expected in calls:
+            n = len(r.sb.calls)
+            obs = await r.env.step_async(call(name, **args))
+            assert obs.error is None, (name, obs.error)
+            assert expected in r.sb.calls[n:], (name, r.sb.calls[n:])
+        n = len(r.sb.calls)
+        await r.env.step_async(call("key", text="Tab", repeat=4))
+        assert r.sb.calls[n:].count(("key", ["Tab"])) == 4
+        return await r.env.step_async(call("cursor_position"))
+
+    obs = run(go())
+    assert obs.result.content[0].text == "X=512, Y=384"
+
+
+def test_zoom_returns_the_region_scaled_to_the_screen(tmp_path):
+    from PIL import Image as Picture
+
+    r = Rig(tmp_path)
+
+    async def go():
+        await r.env.reset_async(task="fake", seed=0)
+        buf = io.BytesIO()
+        screen = Picture.new("RGB", (1024, 768), "white")
+        screen.paste((255, 0, 0), (0, 0, 256, 192))  # the region is all red
+        screen.save(buf, "PNG")
+        r.sb.png = buf.getvalue()
+        return await r.env.step_async(call("zoom", region=[0, 0, 256, 192]))
+
+    obs = run(go())
+    img = Picture.open(io.BytesIO(base64.b64decode(obs.result.content[0].data)))
+    assert img.size == (1024, 768) and img.getpixel((1000, 700)) == (255, 0, 0)
+    (result,) = [e["data"] for e in r.env.ep.events() if e["kind"] == "tool_result"]
+    assert result["ok"] and (r.env.ep.dir / result["shot"]).read_bytes() != r.sb.png
+
+
+def test_an_unsupported_action_is_logged_as_failed_and_names_the_supported_ones(tmp_path):
+    r = Rig(tmp_path)
+
+    async def go():
+        await r.env.reset_async(task="fake", seed=0)
+        return await r.env.step_async(call("hold_key", text="shift", duration=1))
+
+    obs = run(go())
+    assert not obs.done and "unsupported action 'hold_key'" in obs.error.message
+    assert all(name in obs.error.message for name in TOOLSET | {"submit"})
+    tool_call, result = r.env.ep.events()[-2:]
+    assert tool_call["kind"] == "tool_call" and tool_call["data"]["name"] == "hold_key"
+    assert result["kind"] == "tool_result" and result["data"]["ok"] is False
 
 
 def test_step_limit(tmp_path):

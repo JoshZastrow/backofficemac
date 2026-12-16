@@ -14,7 +14,7 @@ bom serve
 This serves OpenEnv at `http://127.0.0.1:8000`. One server drives one VM, so it takes one session at a time.
 
 - `reset` takes `task` and `seed`. Tasks are `invoice` and `fund_update`; each seed is a different variant, and the same seed always gives the same one. In `fund_update` the agent reads its emails as files in the virtual Mac's `Documents/Mail` folder.
-- `step` takes one tool call. The tools are `screenshot`, `left_click`, `double_click`, `right_click`, `left_click_drag`, `scroll`, `type`, `key`, `wait` and `submit`. The names match Anthropic's computer-use tool, so a Claude harness passes calls straight through. `list_tools()` gives the argument schemas.
+- `step` takes one tool call. The tools are `screenshot`, `zoom`, `left_click`, `right_click`, `middle_click`, `double_click`, `triple_click`, `left_click_drag`, `mouse_move`, `left_mouse_down`, `left_mouse_up`, `cursor_position`, `scroll`, `type`, `key`, `wait` and `submit`. Names and arguments match Anthropic's computer-use toolset (all members but `hold_key`), so a Claude harness passes calls straight through. `list_tools()` gives the argument schemas.
 - Every action returns a 1024 × 768 PNG screenshot. `done` becomes true after `submit`, or at 100 actions or 20 minutes. Then `reward` is set and `observation.metadata` has `reason`, `grade` and `episode_id`.
 
 ```python

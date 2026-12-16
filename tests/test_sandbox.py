@@ -64,10 +64,16 @@ FG = {"delivery": "DELIVERY_FOREGROUND"}
 @pytest.mark.parametrize(
     "method, args, action",
     [
-        ("click", (10, 20), {"click": {"position": {"x": 10, "y": 20}, "button": "MOUSE_BUTTON_LEFT", "count": 1}}),
-        ("click", (10, 20, "left", 2), {"click": {"position": {"x": 10, "y": 20}, "button": "MOUSE_BUTTON_LEFT", "count": 2}}),
-        ("click", (10, 20, "right"), {"click": {"position": {"x": 10, "y": 20}, "button": "MOUSE_BUTTON_RIGHT", "count": 1}}),
-        ("drag", (1, 2, 3, 4), {"drag": {"from": {"x": 1, "y": 2}, "to": {"x": 3, "y": 4}, "button": "MOUSE_BUTTON_LEFT"}}),
+        ("click", (10, 20), {"click": {"position": {"x": 10, "y": 20}, "button": "MOUSE_BUTTON_LEFT", "count": 1, "modifiers": []}}),
+        ("click", (10, 20, "left", 2), {"click": {"position": {"x": 10, "y": 20}, "button": "MOUSE_BUTTON_LEFT", "count": 2, "modifiers": []}}),
+        ("click", (10, 20, "right"), {"click": {"position": {"x": 10, "y": 20}, "button": "MOUSE_BUTTON_RIGHT", "count": 1, "modifiers": []}}),
+        ("click", (10, 20, "middle", 3, "super+Shift"), {"click": {"position": {"x": 10, "y": 20}, "button": "MOUSE_BUTTON_MIDDLE", "count": 3, "modifiers": ["KEY_META", "KEY_SHIFT"]}}),
+        ("click", (10, 20, "left", 1, "ctrl+alt+cmd"), {"click": {"position": {"x": 10, "y": 20}, "button": "MOUSE_BUTTON_LEFT", "count": 1, "modifiers": ["KEY_CONTROL", "KEY_ALT", "KEY_META"]}}),
+        ("drag", (1, 2, 3, 4), {"drag": {"from": {"x": 1, "y": 2}, "to": {"x": 3, "y": 4}, "button": "MOUSE_BUTTON_LEFT", "modifiers": []}}),
+        ("drag", (1, 2, 3, 4, "shift"), {"drag": {"from": {"x": 1, "y": 2}, "to": {"x": 3, "y": 4}, "button": "MOUSE_BUTTON_LEFT", "modifiers": ["KEY_SHIFT"]}}),
+        ("move", (5, 6), {"move": {"position": {"x": 5, "y": 6}}}),
+        ("move", (5, 6, "down"), {"down": {"position": {"x": 5, "y": 6}, "button": "MOUSE_BUTTON_LEFT"}}),
+        ("move", (5, 6, "up"), {"up": {"position": {"x": 5, "y": 6}, "button": "MOUSE_BUTTON_LEFT"}}),
         ("scroll", (500, 400, 0, 3), {"scroll": {"position": {"x": 500, "y": 400}, "deltaX": 0, "deltaY": 3}}),
         ("scroll", (500, 400, -2, 0), {"scroll": {"position": {"x": 500, "y": 400}, "deltaX": -2, "deltaY": 0}}),
     ],
@@ -87,12 +93,24 @@ def test_pointer_methods_send_one_foreground_pointer_request(method, args, actio
         ("key", (["Return"],), [("press", "return")]),
         ("key", (["PageDown"],), [("press", "page_down")]),
         ("key", (["cmd", "S"],), [("hotkey", ["cmd", "s"])]),
+        ("key", (["super", "s"],), [("hotkey", ["cmd", "s"])]),
+        ("key", (["Tab"], 3), [("press", "tab")] * 3),
     ],
 )
 def test_keyboard_methods_send_the_expected_guest_calls(method, args, expected):
     g = FakeGuest()
     act(getattr(MacSandbox("bom-x", g), method)(*args))
     assert g.calls == expected
+
+
+def test_cursor_returns_whole_pixels():
+    g = FakeGuest()
+
+    async def cursor_position():
+        return SimpleNamespace(x=511.6, y=384.0)
+
+    g.cursor_position = cursor_position
+    assert act(MacSandbox("bom-x", g).cursor()) == (512, 384)
 
 
 def test_screenshot_returns_the_png_bytes():

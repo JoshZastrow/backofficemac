@@ -30,11 +30,17 @@ PORT = 3211
 KEYS = {
     "pageup": "page_up",
     "pagedown": "page_down",
+    **dict.fromkeys(["super", "command", "meta"], "cmd"),
 }  # agent key names cua-spacesd spells differently
+MODS = {"ctrl": "KEY_CONTROL", **dict.fromkeys(["super", "cmd", "command"], "KEY_META")}
 
 
 def _pt(x: int, y: int) -> dict:
     return {"x": x, "y": y}
+
+
+def _mods(chord: str) -> list[str]:  # "ctrl+shift" -> cua.env.v1.Key names
+    return [MODS.get(k.lower(), f"KEY_{k.upper()}") for k in chord.split("+") if k]
 
 
 async def _lume(method: str, path: str, **body):
@@ -127,28 +133,40 @@ class MacSandbox:
         req = {"target": {"delivery": "DELIVERY_FOREGROUND"}, action: fields}
         await self.guest.pointer_json(json.dumps(req))
 
-    async def click(self, x: int, y: int, button: str = "left", count: int = 1) -> None:
+    async def click(self, x: int, y: int, button="left", count=1, chord: str = "") -> None:
         await self._pointer(
-            "click", position=_pt(x, y), button=f"MOUSE_BUTTON_{button.upper()}", count=count
+            "click", position=_pt(x, y), button=f"MOUSE_BUTTON_{button.upper()}", count=count,
+            modifiers=_mods(chord),
         )
 
-    async def drag(self, x1: int, y1: int, x2: int, y2: int) -> None:
+    async def drag(self, x1: int, y1: int, x2: int, y2: int, chord: str = "") -> None:
         await self._pointer(
-            "drag", **{"from": _pt(x1, y1)}, to=_pt(x2, y2), button="MOUSE_BUTTON_LEFT"
+            "drag", **{"from": _pt(x1, y1)}, to=_pt(x2, y2), button="MOUSE_BUTTON_LEFT",
+            modifiers=_mods(chord),
         )
 
     async def scroll(self, x: int, y: int, dx: int, dy: int) -> None:
         await self._pointer("scroll", position=_pt(x, y), deltaX=dx, deltaY=dy)  # +dy: down
 
+    async def move(self, x: int, y: int, action: str = "move") -> None:
+        """Move the pointer, or press ("down") or release ("up") the left button there."""
+        button = {} if action == "move" else {"button": "MOUSE_BUTTON_LEFT"}
+        await self._pointer(action, position=_pt(x, y), **button)
+
+    async def cursor(self) -> tuple[int, int]:
+        p = await self.guest.cursor_position()
+        return round(p.x), round(p.y)
+
     async def type(self, text: str) -> None:
         await self.guest.type_text(text)
 
-    async def key(self, keys: list[str]) -> None:
+    async def key(self, keys: list[str], repeat: int = 1) -> None:
         keys = [KEYS.get(k.lower(), k.lower()) for k in keys]
-        if len(keys) == 1:
-            await self.guest.press(keys[0])
-        else:
-            await self.guest.hotkey(keys)
+        for _ in range(repeat):
+            if len(keys) == 1:
+                await self.guest.press(keys[0])
+            else:
+                await self.guest.hotkey(keys)
 
     async def run(self, cmd: str, timeout: int = 60) -> tuple[int, str]:
         p = await self.guest.sh(f'cd "$HOME" && {{ {cmd}\n}} 2>&1', timeout * 1000)

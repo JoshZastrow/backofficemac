@@ -136,6 +136,7 @@ dependencies = [
     { name = "fpdf2" },
     { name = "httpx" },
     { name = "openenv" },
+    { name = "pillow" },
 ]
 
 [package.dev-dependencies]
@@ -150,6 +151,7 @@ requires-dist = [
     { name = "fpdf2", specifier = ">=2.8" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "openenv", specifier = ">=1.0.0" },
+    { name = "pillow", specifier = ">=11" },
 ]
 
 [package.metadata.requires-dev]

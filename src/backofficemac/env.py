@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import csv
+import io
 import json
 import shlex
 import time
@@ -25,8 +26,9 @@ from typing import Literal
 
 from fastmcp import FastMCP
 from fastmcp.utilities.types import Image
+from PIL import Image as Picture, ImageOps
 from openenv.core.env_server.mcp_environment import MCPEnvironment
-from openenv.core.env_server.mcp_types import CallToolAction, CallToolObservation
+from openenv.core.env_server.mcp_types import CallToolAction, CallToolObservation, ToolErrorType
 from openenv.core.env_server.types import State
 
 from . import numbers, sandbox
@@ -37,6 +39,9 @@ from .grading import Baseline, Submission, judge
 
 Direction = Literal["up", "down", "left", "right"]
 SCROLL = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
+HELD = "text: modifier keys held (shift, ctrl, alt, super, or a chord such as ctrl+shift)."
+CLICKS = {"left_click": ("left", 1), "right_click": ("right", 1), "middle_click": ("middle", 1),
+          "double_click": ("left", 2), "triple_click": ("left", 3)}  # name: (button, count)
 
 
 def load_config(path: str = "environment.toml") -> dict:
@@ -100,36 +105,55 @@ class MacEnv(MCPEnvironment):
             return await env._shot()
 
         @mcp.tool
-        async def left_click(coordinate: list[int]) -> Image:
-            """Click the left mouse button at [x, y]."""
-            return await env._shot(env.sb.click(*coordinate))
+        async def zoom(region: list[int]) -> Image:
+            """Region [x0, y0, x1, y1] of the screen, enlarged. Coordinates stay full-screen pixels."""
+            return await env._shot(region=region)
 
-        @mcp.tool
-        async def double_click(coordinate: list[int]) -> Image:
-            """Double-click at [x, y]."""
-            return await env._shot(env.sb.click(*coordinate, count=2))
+        def clicker(button: str, count: int):
+            async def click(coordinate: list[int] | None = None, text: str = "") -> Image:
+                x, y = coordinate or await env.sb.cursor()
+                return await env._shot(env.sb.click(x, y, button, count, text))
 
-        @mcp.tool
-        async def right_click(coordinate: list[int]) -> Image:
-            """Click the right mouse button at [x, y]."""
-            return await env._shot(env.sb.click(*coordinate, button="right"))
+            return click
+
+        for name, (button, count) in CLICKS.items():
+            what = f"{name.replace('_', ' ').capitalize()} at [x, y], or at the pointer if omitted."
+            mcp.tool(clicker(button, count), name=name, description=f"{what} {HELD}")
 
         @mcp.tool
         async def left_click_drag(
-            start_coordinate: list[int], coordinate: list[int]
+            start_coordinate: list[int], coordinate: list[int], text: str = ""
         ) -> Image:
-            """Press at start_coordinate, drag to coordinate, release."""
-            return await env._shot(env.sb.drag(*start_coordinate, *coordinate))
+            """Press at start_coordinate, drag to coordinate, release. text: modifier keys held."""
+            return await env._shot(env.sb.drag(*start_coordinate, *coordinate, text))
+
+        @mcp.tool
+        async def mouse_move(coordinate: list[int]) -> Image:
+            """Move the pointer to [x, y] without clicking."""
+            return await env._shot(env.sb.move(*coordinate))
+
+        def button(action: str):
+            async def press() -> Image:
+                return await env._shot(env.sb.move(*await env.sb.cursor(), action))
+
+            return press
+
+        mcp.tool(button("down"), name="left_mouse_down", description="Press the left button.")
+        mcp.tool(button("up"), name="left_mouse_up", description="Release the left button.")
+
+        @mcp.tool
+        async def cursor_position() -> str:
+            """The pointer's position in screenshot pixels."""
+            return "X={}, Y={}".format(*await env.sb.cursor())
 
         @mcp.tool
         async def scroll(
-            coordinate: list[int], scroll_direction: Direction, scroll_amount: int
+            scroll_direction: Direction, scroll_amount: int, coordinate: list[int] | None = None
         ) -> Image:
-            """Scroll at [x, y] by scroll_amount wheel clicks."""
+            """Scroll scroll_amount wheel clicks at [x, y], or at the pointer if omitted."""
+            x, y = coordinate or await env.sb.cursor()
             dx, dy = SCROLL[scroll_direction]
-            return await env._shot(
-                env.sb.scroll(*coordinate, dx * scroll_amount, dy * scroll_amount)
-            )
+            return await env._shot(env.sb.scroll(x, y, dx * scroll_amount, dy * scroll_amount))
 
         @mcp.tool(name="type")
         async def type_(text: str) -> Image:
@@ -137,9 +161,9 @@ class MacEnv(MCPEnvironment):
             return await env._shot(env.sb.type(text))
 
         @mcp.tool
-        async def key(text: str) -> Image:
-            """Press a key or chord, e.g. "Return" or "cmd+s"."""
-            return await env._shot(env.sb.key(text.split("+")))
+        async def key(text: str, repeat: int = 1) -> Image:
+            """Press a key or chord, e.g. "Return" or "super+s" (super is Command), repeat times."""
+            return await env._shot(env.sb.key(text.split("+"), repeat))
 
         @mcp.tool
         async def wait(duration: float) -> Image:
@@ -153,11 +177,15 @@ class MacEnv(MCPEnvironment):
 
         return mcp
 
-    async def _shot(self, action=None) -> Image:
-        """Run the action (a coroutine), then take the screenshot that is its observation."""
+    async def _shot(self, action=None, region=None) -> Image:
+        """Run the action (a coroutine), then take the screenshot (zoom: only region, scaled up)."""
         if action is not None:
             await action
         png = await self.sb.screenshot()
+        if region:
+            full, out = Picture.open(io.BytesIO(png)), io.BytesIO()
+            ImageOps.contain(full.crop(tuple(region)), full.size).save(out, "PNG")
+            png = out.getvalue()
         self.last_shot = self.ep.shot(png)
         return Image(data=png, format="png")
 
@@ -254,6 +282,9 @@ class MacEnv(MCPEnvironment):
             return await self._finish("submitted", "submit")
         self.last_shot = None
         obs = await super().step_async(action, timeout_s=timeout_s)
+        if obs.error and obs.error.error_type == ToolErrorType.TOOL_NOT_FOUND:
+            names = ", ".join(self._get_server_tools(self.mcp_server))
+            obs.error.message = f"unsupported action {action.tool_name!r}; supported: {names}"
         result = {"ok": obs.error is None}
         if self.last_shot:
             result["shot"] = self.last_shot
