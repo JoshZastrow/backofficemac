@@ -177,7 +177,7 @@ def step(call):
     if past(deadline): return finish("deadline")
     ep.event("tool_call"); png = act(sb, call); ep.event("tool_result")
     if call.tool_name == "submit": return finish("submitted")
-    if limit(st + this call): return finish(limit)     # max_steps on the last allowed call; deadline after a long one
+    if limit(st + this call): return finish(limit)     # max_steps on the last allowed call (a wait is not counted); deadline after a long one
     return obs(png)
 
 def close():                                           # OpenEnv: the session ended (WebSocket closed, or a stateless HTTP call)

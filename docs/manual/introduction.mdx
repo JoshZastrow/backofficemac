@@ -39,7 +39,7 @@ flowchart LR
 
 1. **Reset.** A fresh virtual Mac starts with the task's files, in about a minute. The agent gets the instruction and a screenshot.
 2. **Step.** The agent clicks, types, scrolls, and presses keys. Each action returns a new screenshot.
-3. **Submit.** The grader reads the table the agent saved and returns the reward. An attempt also ends after 100 actions (200 for `invoice_hard`) or 20 minutes.
+3. **Submit.** The grader reads the table the agent saved and returns the reward. An attempt also ends after 100 actions (200 for `invoice_hard`; a `wait` does not count) or 20 minutes.
 4. **Record.** The virtual Mac is deleted. Every action, screenshot, and score stays in a folder on your Mac.
 
 If your Mac fails during an attempt, the score is **masked**: left out of training, never counted as 0. See [Masked is not 0](/manual/records#masked-is-not-0).

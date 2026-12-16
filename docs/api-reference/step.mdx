@@ -3,7 +3,7 @@ title: "Step"
 description: "Run one action, or submit the task for grading."
 ---
 
-`step` runs one [action](/api-reference/actions) in the virtual Mac and returns a screenshot taken after it. Send `submit` to end the task and get the grade. The task also ends after 100 actions (200 for `invoice_hard`) or 20 minutes. `max_steps` on `episode_started` records the limit each episode had.
+`step` runs one [action](/api-reference/actions) in the virtual Mac and returns a screenshot taken after it. Send `submit` to end the task and get the grade. The task also ends after 100 actions (200 for `invoice_hard`) or 20 minutes. A `wait` does not count as an action toward that limit: we grade the result, not how fast the agent works. `max_steps` on `episode_started` records the limit each episode had.
 
 ## Parameters
 

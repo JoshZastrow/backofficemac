@@ -336,7 +336,7 @@ class MacEnv(MCPEnvironment):
         self.ep.event("tool_result", **result)
         if obs.error and not await alive(self.sb):
             return await self._finish("sandbox_lost", action.tool_name)
-        if st.steps + 1 >= st.max_steps:  # that was the last action allowed
+        if action.tool_name != "wait" and st.steps + 1 >= st.max_steps:  # the last action allowed; a wait is not one
             return await self._finish("max_steps", action.tool_name)
         if time.time() >= st.deadline:  # the action ran past the deadline
             return await self._finish("deadline", action.tool_name)

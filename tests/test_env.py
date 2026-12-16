@@ -412,6 +412,18 @@ def test_the_packaged_config_gives_invoice_hard_200_steps_and_the_others_100():
     assert cfg["max_steps"] == 100 and cfg["max_steps_for"] == {"invoice_hard": 200}
 
 
+def test_a_wait_does_not_count_toward_the_step_limit(tmp_path):
+    r = Rig(tmp_path, max_steps=2)
+
+    async def go():
+        await r.env.reset_async(task="fake", seed=0)
+        return [await r.env.step_async(call(name, **args)) for name, args in
+                [("wait", {"duration": 0}), ("screenshot", {}), ("wait", {"duration": 0}), ("screenshot", {})]]
+
+    assert [o.done for o in run(go())] == [False, False, False, True]
+    assert r.ended() == "max_steps" and r.env.state.step_count == 2
+
+
 def test_wait_is_cut_to_the_maximum_and_the_deadline_is_checked_after_it(tmp_path, monkeypatch):
     from backofficemac import env as env_mod
 
@@ -431,7 +443,7 @@ def test_wait_is_cut_to_the_maximum_and_the_deadline_is_checked_after_it(tmp_pat
 
     obs = run(go())
     assert slept == [env_mod.WAIT_MAX]
-    assert obs.done and r.ended() == "deadline" and r.env.state.step_count == 1
+    assert obs.done and r.ended() == "deadline" and r.env.state.step_count == 0  # a wait is not a step
 
 
 def test_the_deadline_interrupts_an_action_that_hangs(tmp_path, monkeypatch):

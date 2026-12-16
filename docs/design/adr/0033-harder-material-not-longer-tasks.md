@@ -65,14 +65,28 @@ re-judge by the digest of their instance, so the old task can't change.
 - **Revisit when:** agents saturate `invoice_hard` too (then add the "in thousands" scale and line items
   that must be filtered), or a customer supplies its own documents.
 
-## Revisited (2026-12-16): a step limit per task
+## Revisited (2026-12-16): the step limit counts useful actions only
 
 At 100 steps the reward measured speed through the user interface, not reading, so it was almost always 0:
-a weak learning signal. We considered three fixes: stop counting `wait` as a step (about a third of the
-steps), give `invoice_hard` its own limit, or both. We chose a per-task limit, `[episode.max_steps_for]`
-in `environment.toml`, with `invoice_hard = 200`. It keeps `wait` costing a step for every task, so an agent
-that waits too much still pays, and it changes nothing for `invoice` and `fund_update`. 200 steps at the
-measured 3.5 s each fit the 1200 s deadline. `max_steps` on `episode_started` records each episode's limit.
-Tested without a VM (`test_a_task_listed_in_max_steps_for_gets_its_own_step_limit`,
-`test_the_packaged_config_gives_invoice_hard_200_steps_and_the_others_100`). Not yet run with agents at 200
-steps; until it is, it is not known whether the reward then measures reading.
+a weak learning signal. About a third of the steps were `wait`.
+
+These tasks grade usefulness: is the ledger right at the end? How fast an agent works the interface is a
+separate problem, the harness's, and these tasks do not grade it. So the step limit should count only the
+actions that can change the result.
+
+We considered three fixes: stop counting `wait` as a step, give `invoice_hard` its own limit, or both. We do both:
+- **`wait` is not a step**, for every task. The fold that counts steps skips it (`episode.py`), and
+  `step_count` in OpenEnv's state does too. A wait is still cut to 10 s, and the 1200 s deadline still applies,
+  so an agent that waits forever still ends, at `deadline`.
+- **A step limit per task:** `[episode.max_steps_for]` in `environment.toml`, with `invoice_hard = 200`,
+  because its documents need more reading actions. `invoice` and `fund_update` keep 100. 200 steps at the
+  measured 3.5 s each fit the deadline.
+
+`max_steps` on `episode_started` records each episode's limit. Episodes before this change counted `wait`; their
+records keep their own `max_steps`, so a report can tell them apart by code version.
+
+Tested without a VM: `test_a_wait_does_not_count_toward_the_step_limit`,
+`test_a_task_listed_in_max_steps_for_gets_its_own_step_limit`,
+`test_the_packaged_config_gives_invoice_hard_200_steps_and_the_others_100`. Not yet run with agents; until it is,
+it is not known whether the reward then measures reading. The trade-off: a slow agent and a fast one now score
+the same if both finish before the deadline, so speed shows only in `agent_s` and cost, not in the reward.

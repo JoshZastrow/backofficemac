@@ -93,7 +93,7 @@ Forward each action's name and input unchanged, as `tool_name` and `arguments`. 
 | `scroll` | `scroll_direction` (`up`, `down`, `left` or `right`), `scroll_amount` (wheel clicks), `coordinate` (optional). No modifier keys |
 | `type` | `text` |
 | `key` | `text`: a key or chord, such as `Return` or `super+s`; `repeat` (optional) |
-| `wait` | `duration`: seconds, at most 10 |
+| `wait` | `duration`: seconds, at most 10; does not count toward the step limit |
 | `submit` | none. Ends the episode and grades it |
 
 - Coordinates are `[x, y]` pixels in the screenshot the environment returns: 1024 × 768, from the top left. `reset` gives the size in `observation.metadata["screen"]`. Nothing is scaled; if your model sees the screen at another size, scale its coordinates back to 1024 × 768. After `zoom`, coordinates are still full-screen pixels.
@@ -186,7 +186,7 @@ step.observation.error.error_type  # "tool_not_found"
 step.observation.error.message     # "unsupported action 'press'; supported: screenshot, zoom, left_click, ..."
 ```
 
-Arguments it cannot take come back the same way, as `invalid_args`. Either one counts as a step toward the 100. In [`run.json`](/manual/records#run-summary), `out_of_scope.unknown_tool` counts the unsupported actions by name, so you can see what your policy asked for that the environment lacks.
+Arguments it cannot take come back the same way, as `invalid_args`. Either one counts as a step toward the step limit. In [`run.json`](/manual/records#run-summary), `out_of_scope.unknown_tool` counts the unsupported actions by name, so you can see what your policy asked for that the environment lacks.
 
 #### Run the harness on another machine
 
