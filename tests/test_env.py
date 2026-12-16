@@ -16,7 +16,7 @@ from openenv.core.env_server.mcp_types import CallToolAction, ListToolsAction
 from PIL import Image as Picture
 
 from backofficemac.cli import run_episode
-from backofficemac.env import MacEnv, keeper
+from backofficemac.env import MacEnv, keeper, load_config
 from backofficemac.episode import Episode, state
 from backofficemac.grading import Grade
 
@@ -393,6 +393,23 @@ def test_step_limit_ends_on_the_last_allowed_action(tmp_path):
     assert [o.done for o in obs] == [False, True]
     assert r.ended() == "max_steps" and obs[-1].metadata["reason"] == "max_steps"
     assert r.env.state.step_count == 2
+
+
+def test_a_task_listed_in_max_steps_for_gets_its_own_step_limit(tmp_path):
+    r = Rig(tmp_path, max_steps=2)
+    r.env.config["episode"]["max_steps_for"] = {"fake": 3}
+
+    async def go():
+        await r.env.reset_async(task="fake", seed=0)
+        return [await r.env.step_async(call("screenshot")) for _ in range(3)]
+
+    assert [o.done for o in run(go())] == [False, False, True]
+    assert r.env.ep.events()[0]["data"]["max_steps"] == 3
+
+
+def test_the_packaged_config_gives_invoice_hard_200_steps_and_the_others_100():
+    cfg = load_config("no-such-file.toml")["episode"]
+    assert cfg["max_steps"] == 100 and cfg["max_steps_for"] == {"invoice_hard": 200}
 
 
 def test_wait_is_cut_to_the_maximum_and_the_deadline_is_checked_after_it(tmp_path, monkeypatch):

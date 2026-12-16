@@ -278,7 +278,7 @@ class MacEnv(MCPEnvironment):
                 build=golden_id(golden),
                 version=code_version(),
                 deadline=time.time() + cfg["deadline_s"],
-                max_steps=cfg["max_steps"],
+                max_steps=cfg.get("max_steps_for", {}).get(task, cfg["max_steps"]),
                 provision_s=round(provision_s, 3),
                 setup_s=round(time.monotonic() - t0 - provision_s, 3),
                 **({"policy": kw["policy"]} if "policy" in kw else {}),  # set by a runner

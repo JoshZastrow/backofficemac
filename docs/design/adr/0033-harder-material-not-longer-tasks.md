@@ -59,7 +59,20 @@ re-judge by the digest of their instance, so the old task can't change.
   below 14). A Pillow upgrade can change the digests of committed `invoice_hard` episodes.
 - The documents still look generated. Real scans (Kleister-Charity, DocILE) would test transfer, but only
   for evaluation until their licences are clear.
-- **Not proven yet:** that a frontier agent falls below 1.0. The agent runs are pre-registered in
-  `results/expected.md` and wait for approval.
+- **Proven, but by the step limit:** a frontier agent scored 0.095 mean over 7 runs (k = 3 on seeds 0–2,
+  `results/2026-12-16-invoice-hard-agents/`), and every run ran out of its 100 steps before it wrote most
+  rows. No failed check named a misreading.
 - **Revisit when:** agents saturate `invoice_hard` too (then add the "in thousands" scale and line items
   that must be filtered), or a customer supplies its own documents.
+
+## Revisited (2026-12-16): a step limit per task
+
+At 100 steps the reward measured speed through the user interface, not reading, so it was almost always 0:
+a weak learning signal. We considered three fixes: stop counting `wait` as a step (about a third of the
+steps), give `invoice_hard` its own limit, or both. We chose a per-task limit, `[episode.max_steps_for]`
+in `environment.toml`, with `invoice_hard = 200`. It keeps `wait` costing a step for every task, so an agent
+that waits too much still pays, and it changes nothing for `invoice` and `fund_update`. 200 steps at the
+measured 3.5 s each fit the 1200 s deadline. `max_steps` on `episode_started` records each episode's limit.
+Tested without a VM (`test_a_task_listed_in_max_steps_for_gets_its_own_step_limit`,
+`test_the_packaged_config_gives_invoice_hard_200_steps_and_the_others_100`). Not yet run with agents at 200
+steps; until it is, it is not known whether the reward then measures reading.

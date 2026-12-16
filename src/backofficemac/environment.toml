@@ -8,3 +8,6 @@ golden = "bom-golden"   # a stopped VM: base + Numbers (`bom install`); episodes
 max_steps = 100
 deadline_s = 1200
 runs = "~/BackOfficeMac/runs"   # episode folders go here, wherever the server starts
+
+[episode.max_steps_for]   # a task listed here gets its own step limit; the others get max_steps
+invoice_hard = 200        # agents used all 100 steps before editing most rows (results/analysis.md); 200 fits deadline_s

@@ -29,7 +29,7 @@ If an action fails and the virtual Mac has stopped answering, the task ends with
 | `reason` | Description |
 | --- | --- |
 | `submitted` | The agent sent `submit`. |
-| `max_steps` | The agent sent its 100th action. |
+| `max_steps` | The agent sent its last allowed action: the 100th, or the 200th for `invoice_hard`. |
 | `deadline` | 20 minutes passed. A long action is interrupted at the deadline. |
 | `sandbox_lost` | The virtual Mac stopped answering after the agent acted. |
 

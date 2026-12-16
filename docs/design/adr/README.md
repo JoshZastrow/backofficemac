@@ -44,7 +44,7 @@ Sizes are working days.
 
 | Item | From | Steps | Size |
 |---|---|---|---|---|
-| `invoice_hard` reward set by the step limit, not the reading | ADR0033, `results/analysis.md` (invoice-hard-agents) | Stop counting `wait` as a step, or give the task 200 steps; pre-register; run k = 3 on seeds 0–2 again | 0.5, about $8 of model calls (needs approval) |
+| `invoice_hard` reward set by the step limit, not the reading | ADR0033 (revisited), `results/analysis.md` (invoice-hard-agents) | Done: `invoice_hard` gets 200 steps. Next: pre-register, run k = 3 on seeds 0–2 at 200 steps | 0.5, about $10 of model calls (not approved yet) |
 | A dedicated `backofficemac` VM account | ADR0003, ADR0012 | Add the account in the golden build; log in to it in setup; rebuild the golden; rerun the VM tests | 1 |
 | Screen-prompt check that masks instead of scoring 0 | ADR0026, A20 | Detect the screen-recording prompt in the first screenshot; mask with reason `screen prompt`; a test with a recorded frame | 0.5 |
 | Foreground delivery: retry a refused click once | ADR0014; 15 refusals in `results/2026-12-16-invoice-hard-agents/` | On "not the app in front", activate the app and resend once; log it; count it in `tool_error` | 0.5 |

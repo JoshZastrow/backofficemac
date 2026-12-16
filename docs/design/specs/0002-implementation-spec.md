@@ -80,7 +80,7 @@ What we took from others and what we wrote. Providers above say how we call each
 CLAUDE.md                 design rules + glossary
 install.sh                one-line installer: Homebrew, uv, `uv tool install` of a release tag from GitHub, then `bom install`
 src/backofficemac/
-  environment.toml  [sandbox] golden · [episode] max_steps, deadline_s   (R3: no seeds here; ./environment.toml overrides)
+  environment.toml  [sandbox] golden · [episode] max_steps, deadline_s, max_steps_for (per task)   (R3: no seeds here; ./environment.toml overrides)
   sandbox.py   MacSandbox, provision(), sweep(), vms(), up()     (the only module that talks to Lume or cua-spacesd)
   numbers.py   seed_table(sb, csv_remote, dst) · export_table(sb, src, csv_remote)
   episode.py   Episode(dir): event(kind, **data) · events() · shot(png) · reward(obj); state(events) -> State
