@@ -13,6 +13,7 @@ invoice-0-d863ef6e/
   shots/0001.png   the first screenshot, then one after each action
   out.csv          the graded table, exported from the VM at the end
   reward.json      the score
+  client.jsonl     the agent client's own transcript, when the harness saves one
 ```
 
 `bom episode --policy oracle` also leaves `oracle.csv`, the correct table it filled in.
@@ -76,3 +77,29 @@ A masked episode has no reward, only the reason:
 A 0 means the agent tried and got it wrong. **Masked** means the episode does not count, because something failed that the agent could not cause: the VM did not start, the host failed, the agent's client disconnected, or a new task started before this one ended. Leave masked episodes out of training and out of averages, and run the task again. Over OpenEnv and MCP, the call fails with an error instead of returning a reward.
 
 A failure inside the VM after the agent has acted is never masked. It scores 0 (`sandbox_lost`, or `fail` if the table is unreadable), so a policy cannot escape a bad score by crashing the VM. If many episodes end masked, the problem is on the Mac, not the agent: see [If something goes wrong](/manual/index#if-something-goes-wrong).
+
+## Run summary
+
+`bom report RUN_DIR... -o run.json` folds a set of episode folders into one summary. It has `commit` and `golden`, `episodes`, `counts` per policy (`"<end reason> <label>": "k/n"`), `failed_checks`, `masked_share` and `masked` by reason, `timings` (p50 and p95 seconds per phase), `instances` and `out_of_scope`.
+
+`out_of_scope` shows what agents did that the task does not allow or the environment does not offer. Each key counts by detail. `episodes` names each episode that has a count, and `transcripts` says how many episodes had a `client.jsonl`.
+
+| key | Counts | Whose fault |
+| --- | --- | --- |
+| `client_refused` | calls to a tool the environment does not offer, which the agent's client refused before they reached it, by tool name. Seen only in folders with `client.jsonl` | a mismatch between the tools the agent expects and the tools offered; not an attack |
+| `unknown_tool` | the same calls when they reach the environment, by tool name | the same |
+| `tool_error` | actions the environment could not do, by error class, for example `env: delivery failed` when the VM refuses a click | the environment's, never the agent's: not scored against it |
+| `tampered` | protected files the agent changed, by path | the agent's: reward 0, label `tampered` |
+| `limit` | episodes that ended at `max_steps` or `deadline` | the agent's: graded as it stood |
+
+```json
+"out_of_scope": {
+  "transcripts": "6/9",
+  "episodes": {"fund_update-0-26540b52": {"client_refused zoom": 1},
+               "invoice-0-61ab7a64": {"tool_error env: delivery failed": 1},
+               "invoice-0-d1f41427": {"tampered Documents/Invoices/INV-1663.pdf": 1},
+               "invoice-2-6de21745": {"tool_error env: delivery failed": 2}},
+  "client_refused": {"zoom": 1}, "unknown_tool": {}, "tool_error": {"env: delivery failed": 3},
+  "tampered": {"Documents/Invoices/INV-1663.pdf": 1}, "limit": {}
+}
+```

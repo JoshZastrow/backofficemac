@@ -89,5 +89,14 @@
       "seed": 2,
       "digest": "bcd5d94ecfd3137a219a5992b39b8a9237ba0e4674ee3171ebd024379930375a"
     }
-  ]
+  ],
+  "out_of_scope": {
+    "transcripts": "0/12",
+    "episodes": {},
+    "client_refused": {},
+    "unknown_tool": {},
+    "tool_error": {},
+    "tampered": {},
+    "limit": {}
+  }
 }
