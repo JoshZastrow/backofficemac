@@ -75,3 +75,4 @@ Step-by-step setup for each: [Connect Your Agent](/manual/connect).
 | The install stopped | Run `bom install`. It picks up where it stopped. |
 | A run was interrupted | Run `bom prune` to delete leftover virtual Macs. |
 | The score says `masked` | Your Mac had a problem, not your agent. Run the task again. |
+| Your agent's start call times out, or it lists fewer tools than [Connect your agent](/manual/connect) shows | Your `bom` is older than this release. Run the install command above again: it updates `bom` and then runs `bom install`. `bom install` alone doesn't update `bom`. Then restart your agent. |

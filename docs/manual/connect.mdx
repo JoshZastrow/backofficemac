@@ -202,7 +202,7 @@ One server takes one episode at a time. To run two at once on one Mac, start a s
 
 ## A coding agent, over MCP
 
-`bom mcp` is a local MCP server that your agent starts itself. Any MCP client can use it if its model calls tools and reads images returned in tool results. It has `start_task(task, seed)` (about a minute) and the same tools as above. `submit` returns the reward and the checks that failed. If the agent quits mid-task, the episode is masked and its VM deleted.
+`bom mcp` is a local MCP server that your agent starts itself. Any MCP client can use it if its model calls tools and reads images returned in tool results. It has `start_task(task, seed)`, which is the same as `reset`: a fresh VM, the instruction and the first screenshot (about a minute). The other tools are the same as above. `submit` returns the reward and the checks that failed. If the agent quits mid-task, the episode is masked and its VM deleted.
 
 **Claude Code**
 

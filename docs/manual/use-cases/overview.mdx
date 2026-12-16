@@ -61,7 +61,7 @@ Each line is a shortcut an agent could try, and the reward it gets. The tests na
 | Shortcut | Reward | Test | On a real VM |
 |---|---|---|---|
 | Do nothing and submit | 0 | `test_graders.py::test_noop_is_zero` | yes: noop, every task |
-| Change a document (a PDF, a credit note or an email) so it agrees with the table | 0, `tampered` | `test_env.py::test_tampered_when_a_protected_file_changes`, `test_graders.py::test_fund_update_tampered` | yes: tamper, `invoice` and `invoice_hard` |
+| Change a document (a PDF, a credit note or an email) so it agrees with the table | 0, `tampered` | `test_env.py::test_tampered_when_a_protected_file_changes`, `test_graders.py::test_fund_update_tampered` | yes: tamper, every task (`fund_update` with an edited email) |
 | Delete a document | 0, `tampered` | same test, `deleted` case | no |
 | Add rows, or copy a row so its key appears twice | each costs 1 check | `test_added_row_costs_reward`, `test_duplicate_key_costs_reward` | no |
 | Overwrite a correct row | costs 1 check | `test_over_edit_costs_reward` | no |
