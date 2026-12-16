@@ -78,9 +78,9 @@ class RLM(LLMClient):
             container = r.container.id if r.container else container
             messages.append({"role": "assistant", "content": r.content})
             calls = [b for b in r.content if b.type == "tool_use"]
-            if r.stop_reason == "pause_turn":
-                continue
-            if not calls:
+            if not calls:  # a paused turn can still carry tool calls: they need results first
+                if r.stop_reason == "pause_turn":
+                    continue
                 return "".join(b.text for b in r.content if b.type == "text")
             results = await asyncio.gather(*(self._run(b.name, b.input) for b in calls))
             messages.append(

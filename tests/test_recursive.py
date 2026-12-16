@@ -175,3 +175,14 @@ def test_rlm_stops_at_its_turn_limit():
 
 def test_llm_query_rejects_unknown_ids():
     assert asyncio.run(rlm_with([]).llm_query("q", ["nope"])).startswith("error:")
+
+
+def test_a_paused_turn_with_tool_calls_gets_their_results():
+    """pause_turn can carry tool calls; the next request must answer them (the API 400s otherwise)."""
+    paused = lambda kw: reply([N(type="tool_use", id="p1", name="sql", input={"query": "SELECT 1"})], "pause_turn", kw)
+    final = lambda kw: reply([N(type="text", text="<score>1</score>")], "end_turn", kw)
+    rlm = rlm_with([paused, final])
+    assert asyncio.run(rlm.complete("<submission>x</submission> grade")) == "<score>1</score>"
+    answered = [b for m in rlm._api.requests[-1]["messages"] if m["role"] == "user" for b in m["content"]
+                if isinstance(b, dict) and b.get("type") == "tool_result"]
+    assert [b["tool_use_id"] for b in answered] == ["p1"]
