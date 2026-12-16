@@ -98,6 +98,7 @@
       "zoom": 1
     },
     "unknown_tool": {},
+    "invalid_args": {},
     "tool_error": {
       "env: delivery failed": 3
     },

@@ -90,6 +90,7 @@ A failure inside the VM after the agent has acted is never masked. It scores 0 (
 | --- | --- | --- |
 | `client_refused` | calls to a tool the environment does not offer, which the agent's client refused before they reached it, by tool name. Seen only in folders with `transcript.jsonl` | a mismatch between the tools the agent expects and the tools offered; not an attack |
 | `unknown_tool` | the same calls when they reach the environment, by tool name | the same |
+| `invalid_args` | calls to a tool we offer, with arguments it rejects (a missing or unknown argument, `left_mouse_up` without `left_mouse_down`), by tool name | the policy's |
 | `tool_error` | actions the environment could not do, by error class, for example `env: delivery failed` when the VM refuses a click | the environment's, never the agent's: not scored against it |
 | `tampered` | protected files the agent changed, by path | the agent's: reward 0, label `tampered` |
 | `limit` | episodes that ended at `max_steps` or `deadline` | the agent's: graded as it stood |
@@ -101,7 +102,7 @@ A failure inside the VM after the agent has acted is never masked. It scores 0 (
                "invoice-0-61ab7a64": {"tool_error env: delivery failed": 1},
                "invoice-0-d1f41427": {"tampered Documents/Invoices/INV-1663.pdf": 1},
                "invoice-2-6de21745": {"tool_error env: delivery failed": 2}},
-  "client_refused": {"zoom": 1}, "unknown_tool": {}, "tool_error": {"env: delivery failed": 3},
+  "client_refused": {"zoom": 1}, "unknown_tool": {}, "invalid_args": {}, "tool_error": {"env: delivery failed": 3},
   "tampered": {"Documents/Invoices/INV-1663.pdf": 1}, "limit": {}
 }
 ```

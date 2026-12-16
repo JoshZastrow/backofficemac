@@ -20,7 +20,7 @@ from pathlib import Path
 from .episode import Episode
 
 PHASES = ("provision_s", "setup_s", "agent_s", "collect_s")
-KINDS = ("client_refused", "unknown_tool", "tool_error", "tampered", "limit")
+KINDS = ("client_refused", "unknown_tool", "invalid_args", "tool_error", "tampered", "limit")
 REFUSED = re.compile(r"<tool_use_error>Error: No such tool available: (\S+?)</tool_use_error>")
 
 
@@ -82,7 +82,9 @@ def out_of_scope(t: list[dict], events: list[dict], end: dict, reward: dict) -> 
         elif e["kind"] == "tool_result" and not e["data"]["ok"]:
             err = re.sub(r"^Error calling tool '\w+': ", "", e["data"].get("error", ""))
             cls = ": ".join(err.partition("\n")[0].split(": ")[:2])  # "env: delivery failed[: click ...]"
-            out[("unknown_tool", name) if cls.startswith(("Unknown tool", "unsupported action")) else ("tool_error", cls)] += 1
+            kind = ("unknown_tool" if cls.startswith(("Unknown tool", "unsupported action"))
+                    else "invalid_args" if "validation error" in cls or "needs a" in cls else "tool_error")
+            out[(kind, name) if kind != "tool_error" else (kind, cls)] += 1
     out.update(("tampered", c["name"].removeprefix("unchanged ")) for c in reward.get("checks", ())
                if not c["ok"] and c["name"].startswith("unchanged "))
     out.update(("limit", r) for r in [end.get("reason")] if r in ("max_steps", "deadline"))

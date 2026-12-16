@@ -151,7 +151,8 @@ def test_the_judge_reads_the_whole_repo_and_marks_cut_files(tmp_path):
 
 
 def test_this_repo_fits_the_judge():
-    """ADR0027: past 200,000 tokens (about 2.5 characters each) we rethink, rather than trim quietly."""
+    """ADR0027: past 250,000 tokens (about 2.5 characters each) we rethink, rather than trim quietly.
+    Raised from 200,000 on 2026-12-16 (ADR0027, Revisited)."""
     from backofficemac.rubrics.submission import collect
 
-    assert len(collect(Path(__file__).parents[1])) < 200_000 * 2.5
+    assert len(collect(Path(__file__).parents[1])) < 250_000 * 2.5

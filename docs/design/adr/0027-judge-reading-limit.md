@@ -68,3 +68,16 @@ The user chose B on 2026-12-15 (commits 7933227 and 54bef70).
   where the uncached 300k-character version cost about $4.30 in input.
 - The one-time search-tool judge (C) became ADR0030's recursive judge, compared in
   `results/2026-12-15-judge-comparison/run.json`.
+
+## Revisited (2026-12-16)
+
+The repo crossed the 200,000-token line: 511k characters, about 205k tokens. We thought again, as the
+decision says, and raised the line to 250,000 tokens. Here's why:
+- The growth is evidence the new rubric asks for: committed agent trajectories, the harness recipe
+  in the manual, and tests that run the manual's snippets. Trimming any of it would grade a proxy.
+- Event logs and transcripts (`.jsonl`) are now listed by name only, like images, so the
+  whole-repo judge doesn't read 200k characters of logs. The recursive judge (ADR0030) still reads them.
+- A grading costs roughly 10% more (more cache written and read).
+- Past 250,000 tokens, the default should become the recursive judge, which scored the same reward
+  at 10% of the tokens. That's the next rethink, not another raise.
+

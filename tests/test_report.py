@@ -149,6 +149,7 @@ def test_report_reads_out_of_scope_behaviour(tmp_path):
         },
         "client_refused": {"zoom": 1},
         "unknown_tool": {"zoom": 1},
+        "invalid_args": {},
         "tool_error": {"env: delivery failed": 1},
         "tampered": {"Documents/Invoices/INV-1.pdf": 1},
         "limit": {"max_steps": 1},
@@ -179,12 +180,13 @@ def test_report_names_a_tool_the_environment_lacks(tmp_path):
 
     async def go():
         await r.env.reset_async(task="fake", seed=0)
-        for name in ("open_terminal", "submit"):
+        for name in ("open_terminal", "left_mouse_up", "submit"):  # up without down: bad arguments
             await r.env.step_async(CallToolAction(tool_name=name, arguments={}))
 
     run(go())
     out = report([r.env.ep.dir])["out_of_scope"]
     assert out["unknown_tool"] == {"open_terminal": 1} and out["tool_error"] == {}
+    assert out["invalid_args"] == {"left_mouse_up": 1}
 
 
 def test_bom_report_writes_json_with_the_commit_and_golden(tmp_path, monkeypatch):
