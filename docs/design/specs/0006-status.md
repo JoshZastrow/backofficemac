@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-16, after the k = 3 runs. "Verified" means a test or a run we can point to. The fast suite gives 273 passed and 10 VM tests deselected (`uv run pytest`, run at `fa3e8d3`). Real-VM Episodes in all: 80, 3 masked (3.8%); 53 of them are committed in `results/`.
+As of 2026-12-16, after the k = 3 runs. "Verified" means a test or a run we can point to. The fast suite gives 276 passed and 10 VM tests deselected (`uv run pytest`). Real-VM Episodes in all: 80, 3 masked (3.8%); 53 of them are committed in `results/`.
 
 | Component | State | Evidence | How the rest gets done |
 |---|---|---|---|
