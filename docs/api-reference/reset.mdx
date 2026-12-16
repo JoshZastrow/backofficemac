@@ -1,0 +1,76 @@
+---
+title: "Reset"
+description: "Start a task in a fresh virtual Mac."
+---
+
+`reset` copies a fresh virtual Mac from the template, puts the task's files in it, and returns the instruction and the first screenshot. It takes about a minute. If a task is still running in this session, `reset` masks it first.
+
+## Parameters
+
+<ParamField body="task" type="string" default="invoice">
+  The task to start: `invoice`, `invoice_hard`, or `fund_update`. See [Use Cases](/manual/use-cases/overview).
+</ParamField>
+
+<ParamField body="seed" type="integer" default="0">
+  The variant of the task. The same task and seed always give the same files.
+</ParamField>
+
+<ParamField body="episode_id" type="string">
+  A name for the episode's folder in `~/BackOfficeMac/runs/`. Defaults to `<task>-<seed>-<8 hex characters>`.
+</ParamField>
+
+## Response
+
+<ResponseField name="result" type="object">
+  The first screenshot: a 1024 × 768 PNG in `content[0].data`, base64-encoded.
+</ResponseField>
+
+<ResponseField name="metadata" type="object">
+  <Expandable title="properties">
+    <ResponseField name="instruction" type="string">
+      What the agent is told to do.
+    </ResponseField>
+    <ResponseField name="episode_id" type="string">
+      The episode's ID, and the name of its folder in `~/BackOfficeMac/runs/`.
+    </ResponseField>
+    <ResponseField name="screen" type="integer[]">
+      The screenshot's size in pixels, `[1024, 768]`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="done" type="boolean">
+  `false`.
+</ResponseField>
+
+## Errors
+
+If the virtual Mac can't start, `reset` raises an error and the episode is masked. Your Mac had the problem, not the agent. Run `reset` again.
+
+<RequestExample>
+
+```python Python
+import base64
+
+first = await env.reset(task="invoice", seed=0)
+print(first.observation.metadata["instruction"])
+png = base64.b64decode(first.observation.result["content"][0]["data"])
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json first.observation
+{
+  "result": {"content": [{"type": "image", "data": "iVBORw0KGgo...", "mimeType": "image/png"}]},
+  "metadata": {
+    "instruction": "Reconcile the ledger against the invoices.\n\nOpen `~/Documents/Ledger.numbers` in Numbers ...",
+    "episode_id": "invoice-0-d863ef6e",
+    "screen": [1024, 768]
+  },
+  "done": false
+}
+```
+
+</ResponseExample>

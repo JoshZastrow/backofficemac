@@ -1,0 +1,23 @@
+---
+title: "Add a Task"
+description: "Write a new task as one Python module: its files, its answer key, and its grader."
+---
+
+A task is one Python module in `src/backofficemac/tasks/`. The environment finds it by name and calls only the names below.
+
+1. Create `src/backofficemac/tasks/<name>.py`. Start it with a docstring that gives the initial state, the tools, the observation, the termination, what the grader reads, and the boundary. Use `invoice.py` as the model.
+2. Set `NAME`, the task name, for example `"expenses"`.
+3. Set `OUTPUT`, the path of the graded file in the virtual Mac, relative to the home folder, for example `"Documents/Expenses.numbers"`.
+4. Set `PROTECTED`, a list of paths or glob patterns in the virtual Mac that the agent must not change, for example `["Documents/Receipts/*.pdf"]`. Use `[]` for none. A change to one of these files gives 0, `tampered`.
+5. Write `make(seed, out)`. It writes the instance folder:
+   - `out/instruction.md`: what the agent is told. Name each graded column, and tell the agent to save the file in place and call `submit`.
+   - `out/guest/`: the files to copy into the home folder of the virtual Mac. Write the starting table as a `.csv` file with the same name as `OUTPUT`. Setup turns it into the `.numbers` file.
+   - `out/answer.json`: `{"key": <key column>, "initial": [rows], "expected": [rows]}`. It stays on your Mac.
+
+   The starting `.csv` must hold exactly the `initial` rows. Use only `random.Random(seed)` for randomness, and no clock time, so that a seed always gives the same files.
+6. Write `grade(instance, rows)`. `rows` is the exported table as a list of dicts. Read `instance/answer.json` and return a `Grade`. Use `by_key`, the `norm_*` functions and `score` from `backofficemac.grading`, so that formats, row order and extra columns don't change the score. Subtract each wrong change, so that editing everything does not pay. `grade` must not read or write anything else.
+7. Add the module to `TASKS` in `src/backofficemac/tasks/__init__.py`.
+8. Add the task to `FLAGS` in `tests/test_contract.py` and to `DAMAGE` in `tests/test_graders.py`. Then run `uv run pytest`. The shared tests check the contract on seeds 0 to 2: the instruction names each graded column, a seed gives the same digest each time, the answer key stays out of the virtual Mac, the starting `.csv` matches `initial`, the right table scores 1.0 (also when reformatted or reordered), the starting table scores 0, half the fixes give partial credit, and a damaged correct row, an added row or a duplicated key costs reward.
+9. Run the task once on a virtual Mac with the correct answer: `bom episode <name> 0 --policy oracle`. It should print a reward of `1.0`.
+
+Today the graded file must be a Numbers table: setup makes it from a `.csv` file, and the end of the episode exports it as CSV. A task that ends in a different app needs a new export step in the environment.

@@ -1,0 +1,24 @@
+---
+title: "Quarterly Fund Update"
+description: "Fill in each fund's quarterly value from its email, use corrections, and flag large changes."
+---
+
+Task name: `fund_update`. The agent reads a quarter's emails and updates a portfolio table.
+
+## What the agent gets
+
+`~/Documents/Portfolio.numbers`, with the columns `Fund`, `Q2`, `Q3` and `Flag`, for 4 to 6 funds. `Q3` and `Flag` are blank. `~/Documents/Mail/` has one email for each fund, saved as a text file, and then one later email that corrects one fund's value. The first email for that fund gives a wrong value. The wrong value is on the other side of the 10% threshold, so it also changes the flag.
+
+## What it must do
+
+Fill `Q3` for each fund from its email, and use the corrected value. Set `Flag` to `REVIEW` when |Q3 − Q2| / Q2 > 10%, else leave it blank. Do not change `Fund` or `Q2`, and do not add or remove rows. Save the file in place, then call `submit`.
+
+## How it is graded
+
+One check for each `Q3` cell and one for each `Flag` cell. A flag counts only when its `Q3` is right. A wrong flag next to a right `Q3` costs 1 more, so a blank flag is an answer too. Every seed has at least one fund that needs `REVIEW`, so leaving all flags blank never scores 1. A changed `Fund` or `Q2`, an added or removed row, or a changed email gives 0, `tampered`.
+
+## Try it
+
+```bash
+bom episode fund_update 0 --policy oracle
+```

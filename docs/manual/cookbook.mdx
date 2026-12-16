@@ -1,0 +1,110 @@
+---
+title: "Cookbook"
+description: "Short recipes for common jobs with Back Office Mac."
+---
+
+Each recipe is a goal and the commands that reach it. Start with [Quick Start](/manual/quickstart) if you haven't installed yet.
+
+| Recipe | Best for |
+| --- | --- |
+| [Test the grader](#test-the-grader) | Checking that rewards mean what they say |
+| [Look at a task without a virtual Mac](#look-at-a-task-without-a-virtual-mac) | Reading the instruction, files, and answer key |
+| [Let a coding agent try a task](#let-a-coding-agent-try-a-task) | A first look at how an agent does |
+| [Run your harness on many seeds](#run-your-harness-on-many-seeds) | Training and fair measurement |
+| [Find out why a task scored what it did](#find-out-why-a-task-scored-what-it-did) | Debugging a policy |
+| [Summarize a set of runs](#summarize-a-set-of-runs) | Comparing runs and spotting setup problems |
+| [Run two tasks at once](#run-two-tasks-at-once) | Getting more out of one Mac |
+| [Clean up after an interrupted run](#clean-up-after-an-interrupted-run) | Freeing disk and memory |
+
+## Test the grader
+
+Built-in policies show what each kind of attempt scores:
+
+```bash
+bom episode invoice 0 --policy oracle   # the right answer: 1.0
+bom episode invoice 0 --policy partial  # half the fixes: between 0 and 1
+bom episode invoice 0 --policy noop     # no change: 0.0
+bom episode invoice 0 --policy tamper   # changes an invoice PDF: 0.0, tampered
+```
+
+Swap `invoice` for `invoice_hard` or `fund_update` to test the other tasks.
+
+## Look at a task without a virtual Mac
+
+```bash
+bom make invoice 1 /tmp/i
+```
+
+The folder has the instruction (`instruction.md`), the files the virtual Mac gets (`guest/`), and the answer key (`answer.json`). The answer key never goes into the virtual Mac. The same task and seed always give the same files.
+
+## Let a coding agent try a task
+
+With Claude Code, and only Back Office Mac's tools so the agent can't read the answer key:
+
+```bash
+claude -p "Start the invoice task, seed 0, do it, then submit." \
+  --mcp-config '{"mcpServers": {"backofficemac": {"command": "bom", "args": ["mcp"]}}}' \
+  --strict-mcp-config --tools "" --allowedTools mcp__backofficemac
+```
+
+`submit` returns the reward and the checks that failed. Other agents: [Connect a coding agent](/manual/connect#a-coding-agent-over-mcp).
+
+## Run your harness on many seeds
+
+Start the server, then loop over seeds with the `rollout` function from [Bring your own harness](/manual/connect#bring-your-own-harness):
+
+```bash
+bom serve
+```
+
+```python
+import asyncio
+
+async def main():
+    for seed in range(20):
+        try:
+            history, reward, grade, episode_id = await rollout("invoice", seed)
+            print(episode_id, reward, grade["label"])
+        except Exception as e:  # masked: a failure on this Mac, not the agent's
+            print("masked", seed, e)
+
+asyncio.run(main())
+```
+
+Use many seeds, not only 0 to 2. Leave masked attempts out of training and out of averages.
+
+## Find out why a task scored what it did
+
+Each attempt is a folder in `~/BackOfficeMac/runs/`. Open its `reward.json` and look for checks with `"ok": false`:
+
+```json
+{"name": "fix orphan INV-3281", "ok": false, "detail": ""}
+```
+
+`shots/` has a screenshot after every action, and `events.jsonl` has every action in order. Field by field: [Episode Records](/manual/records).
+
+## Summarize a set of runs
+
+```bash
+bom report ~/BackOfficeMac/runs/* -o run.json
+```
+
+`run.json` counts results per policy and lists the checks that failed most, the share of masked attempts, and timings. `out_of_scope` shows what agents tried that the task doesn't allow. See [Run summary](/manual/records#run-summary).
+
+## Run two tasks at once
+
+One server runs one task at a time. On a Mac with 24 GB of memory or more, start a second server on another port:
+
+```bash
+bom serve --port 8001
+```
+
+To run your harness on another machine, see [Run the harness on another machine](/manual/connect#run-the-harness-on-another-machine).
+
+## Clean up after an interrupted run
+
+```bash
+bom prune
+```
+
+This deletes leftover virtual Macs. Your episode folders stay.

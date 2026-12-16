@@ -18,7 +18,7 @@ See [`docs/design/specs/0001-macos-rl-environments.md`](docs/design/specs/0001-m
 curl -fsSL https://backofficemac.mintlify.site/install | sh
 ```
 
-This installs the `bom` command, then runs `bom install`, which sets up the macOS VM and Numbers. The guide is at https://backofficemac.mintlify.site/manual/index.
+This installs the `bom` command, then runs `bom install`, which sets up the macOS VM and Numbers. The guide is at https://backofficemac.mintlify.site/manual/quickstart.
 
 ## Use
 
@@ -33,10 +33,13 @@ bom prune                             # delete leftover episode VMs
 ## Read more
 
 Manual:
-- [Get started](docs/manual/index.mdx): hardware, install and a first task.
+- [Introduction](docs/manual/introduction.mdx): what Back Office Mac is and why it matters.
+- [Quick Start](docs/manual/quickstart.mdx): hardware, install and a first task.
+- [Cookbook](docs/manual/cookbook.mdx): short recipes for common jobs.
 - [Connect your agent](docs/manual/connect.mdx): OpenEnv and MCP setup.
 - [Episode records](docs/manual/records.mdx): the run folder, `events.jsonl`, `reward.json`, masked vs 0.
-- [Tasks](docs/manual/tasks.mdx): what each task asks and tests, how seeds change it, and how to add a task.
+- [Use Cases](docs/manual/use-cases/overview.mdx): what each task asks and tests, how seeds change it, and [how to add a task](docs/manual/use-cases/add-a-task.mdx).
+- [API Reference](docs/api-reference/introduction.mdx): `reset`, `step`, actions and errors.
 - [Customize the virtual Mac](docs/manual/sandbox.mdx): what's in the template.
 
 Results and design:

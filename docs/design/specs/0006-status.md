@@ -4,7 +4,7 @@ As of commit `0710c11`, 2026-12-15; rows 7, 14, 16 and 19 brought up to date at 
 
 | Component | State | Evidence | How the rest gets done |
 |---|---|---|---|
-| Tasks and graders (invoice, fund_update) | Works, verified without a VM, including added rows and duplicate keys (ADR0019). Both tasks graded on real Numbers: oracle, noop, partial and agent runs for each, tamper for invoice (40 Episodes in three runs). | `test_graders`, `test_judge`, `test_contract`; the three `results/*/run.json`; ADR0007, ADR0019, ADR0025 | Limit: one run per agent cell, one model. fund_update seed 0 has no `REVIEW` fund, and invoice seeds 0 and 1 have no missing row (docs/manual/tasks.mdx). |
+| Tasks and graders (invoice, fund_update) | Works, verified without a VM, including added rows and duplicate keys (ADR0019). Both tasks graded on real Numbers: oracle, noop, partial and agent runs for each, tamper for invoice (40 Episodes in three runs). | `test_graders`, `test_judge`, `test_contract`; the three `results/*/run.json`; ADR0007, ADR0019, ADR0025 | Limit: one run per agent cell, one model. fund_update seed 0 has no `REVIEW` fund, and invoice seeds 0 and 1 have no missing row (docs/manual/use-cases/overview.mdx). |
 | Episode log, MacEnv, OpenEnv server | Works, verified with the folder sandbox and on real VMs. | `test_episode`, `test_env`; run.json | — |
 | `sandbox.py` on cua-spacesd | Works. 8 of 8 VM tests pass on `bom-golden`, twice. | `test_sandbox`, `test_vm`; ADR0005, ADR0016, ADR0026 | — |
 | Per-VM token | Works, verified. | `test_sandbox`, `test_vm`; ADR0013 | — |

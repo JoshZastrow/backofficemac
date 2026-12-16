@@ -6,16 +6,51 @@
     "primary": "#2563EB"
   },
   "navigation": {
-    "groups": [
+    "tabs": [
       {
-        "group": "Get started",
-        "pages": [
-          "manual/introduction",
-          "manual/index",
-          "manual/connect",
-          "manual/records",
-          "manual/tasks",
-          "manual/sandbox"
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "manual/introduction",
+              "manual/quickstart",
+              "manual/cookbook"
+            ]
+          },
+          {
+            "group": "Use Cases",
+            "pages": [
+              "manual/use-cases/overview",
+              "manual/use-cases/invoice",
+              "manual/use-cases/invoice-hard",
+              "manual/use-cases/fund-update",
+              "manual/use-cases/add-a-task"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "manual/connect",
+              "manual/records",
+              "manual/sandbox"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "API Reference",
+            "pages": [
+              "api-reference/introduction",
+              "api-reference/reset",
+              "api-reference/step",
+              "api-reference/actions",
+              "api-reference/errors"
+            ]
+          }
         ]
       }
     ]
@@ -28,6 +63,14 @@
     {
       "source": "/extension",
       "destination": "https://github.com/JoshZastrow/backofficemac/raw/main/extension/backofficemac.mcpb"
+    },
+    {
+      "source": "/manual/index",
+      "destination": "/manual/quickstart"
+    },
+    {
+      "source": "/manual/tasks",
+      "destination": "/manual/use-cases/overview"
     }
   ]
 }

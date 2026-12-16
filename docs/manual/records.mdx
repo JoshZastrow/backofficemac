@@ -1,9 +1,9 @@
 ---
-title: "Episode records"
+title: "Episode Records"
 description: "What each task run leaves on disk, and how to read its score."
 ---
 
-Each run of a task is an **episode**, and each episode is a folder in `~/BackOfficeMac/runs/<episode>/`. The episode ID is `<task>-<seed>-<8 hex characters>`, for example `invoice-0-d863ef6e`. Its VM is called `bom-<episode>` and is deleted when the episode ends.
+Each run of a task is an **episode**. Everything that happens in it is saved to a folder in `~/BackOfficeMac/runs/<episode>/`. The episode ID is `<task>-<seed>-<8 hex characters>`, for example `invoice-0-d863ef6e`. Its VM is called `bom-<episode>` and is deleted when the episode ends.
 
 ```
 invoice-0-d863ef6e/
@@ -78,7 +78,7 @@ A masked episode has no reward, only the reason:
 
 A 0 means the agent tried and got it wrong. **Masked** means the episode does not count, because something failed that the agent could not cause: the VM did not start, the host failed, the agent's client disconnected (over OpenEnv: the session closed before `submit`), or a new task started before this one ended. Leave masked episodes out of training and out of averages, and run the task again. Over OpenEnv and MCP, the call fails with an error instead of returning a reward.
 
-A failure inside the VM after the agent has acted is never masked. It scores 0 (`sandbox_lost`, or `fail` if the table is unreadable), so a policy cannot escape a bad score by crashing the VM. If many episodes end masked, the problem is on the Mac, not the agent: see [If something goes wrong](/manual/index#if-something-goes-wrong).
+A failure inside the VM after the agent has acted is never masked. It scores 0 (`sandbox_lost`, or `fail` if the table is unreadable), so a policy cannot escape a bad score by crashing the VM. If many episodes end masked, the problem is on the Mac, not the agent: see [If something goes wrong](/manual/quickstart#if-something-goes-wrong).
 
 ## Run summary
 

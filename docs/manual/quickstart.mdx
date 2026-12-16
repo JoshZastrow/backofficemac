@@ -1,0 +1,77 @@
+---
+title: "Quick Start"
+description: "Install Back Office Mac with one command and run your first task."
+---
+
+import { HardwareCheck } from "/snippets/hardware-check.jsx";
+
+## Requirements
+
+<Visibility for="humans">
+  <HardwareCheck />
+</Visibility>
+
+<Visibility for="agents">
+
+- A Mac with Apple Silicon (M1 or later), on macOS 26 or later
+- 16 GB of memory or more
+- Numbers installed on this Mac, from the App Store (free)
+
+</Visibility>
+
+## Install
+
+1. Install **Numbers** from the **App Store** on your Mac. It's free. The virtual Mac can't sign in to the App Store, so the installer copies your Numbers into it.
+2. Open **Terminal** (in **Applications > Utilities**), paste this line, and press **Return**:
+
+   ```bash
+   curl -fsSL https://backofficemac.mintlify.site/install | sh
+   ```
+
+3. If Terminal asks for your password, type your Mac login password and press **Return**. Nothing appears while you type. If it says **Press RETURN to continue**, press **Return**.
+4. Wait while it downloads macOS. It's about 24 GB, once, and takes 30 to 60 minutes.
+5. A window opens with a virtual Mac inside, and Numbers open. In that window:
+   1. If it asks for a password, type `lume`.
+   2. When a box asks to access your screen, click **Allow**. It can appear a little later.
+   3. In Numbers, click **Continue** on each welcome screen, then quit Numbers (Command-Q). The second screen accepts the Numbers license.
+6. Go back to Terminal and press **Return**. Then watch the virtual Mac's window while it checks Numbers:
+   - If it asks to allow control of **Numbers**, click **Allow**.
+   - When Numbers asks to access your Contacts, click **Don't Allow**. Otherwise it asks in every task, where nobody can answer.
+
+You're done when Terminal says **Back Office Mac is ready.** Open a new Terminal window before you use the `bom` command.
+
+<Tip>
+Why you need to click, and how adding other apps will work: [Customize the Virtual Mac](/manual/sandbox).
+</Tip>
+
+## Check that it works
+
+Run one task with the right answer filled in:
+
+```bash
+bom episode invoice 0 --policy oracle
+```
+
+It takes about 2 minutes. The last line shows the episode's `reward.json` path, the reward, and two times in seconds:
+
+```
+/Users/you/BackOfficeMac/runs/invoice-0-35b6eb72/reward.json 1.0 teardown_s=7.3 wall_s=98.0
+```
+
+The reward must be `1.0`. Then run `bom episode invoice 0 --policy noop`. It must print `0.0`, because doing nothing earns nothing. Anything else, or `masked`, means the setup isn't right. Run `bom install` again.
+
+## Connect your agent
+
+- **A training harness**: run `bom serve` and connect over OpenEnv at `http://127.0.0.1:8000`.
+- **Claude Desktop**: install [the extension](https://backofficemac.mintlify.site/extension), [turn off other extensions](/manual/connect#turn-off-other-tools-in-claude-desktop) that can read files or run commands, and ask Claude to start the invoice task.
+- **Claude Code, Codex, or opencode**: add `bom mcp` as an MCP server. The agent starts it itself. We've tested Claude Code only.
+
+Step-by-step setup for each: [Connect Your Agent](/manual/connect).
+
+## If something goes wrong
+
+| Problem | Fix |
+| --- | --- |
+| The install stopped | Run `bom install`. It picks up where it stopped. |
+| A run was interrupted | Run `bom prune` to delete leftover virtual Macs. |
+| The score says `masked` | Your Mac had a problem, not your agent. Run the task again. |

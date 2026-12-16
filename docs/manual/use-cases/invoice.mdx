@@ -1,0 +1,32 @@
+---
+title: "Invoice Reconciliation"
+description: "Fix a ledger in Numbers so it matches a folder of PDF invoices."
+---
+
+Task name: `invoice`. The agent compares a ledger with the invoices it came from, and fixes what's wrong.
+
+## What the agent gets
+
+`~/Documents/Ledger.numbers`, with the columns `Invoice #`, `Vendor`, `Date`, `Amount` and `Status`, and 6 to 10 PDF invoices in `~/Documents/Invoices/`. The PDFs use two different layouts. 3 to 5 errors are put into the ledger. Each error is one of these kinds:
+
+- **amount**: two neighboring digits of the amount are swapped.
+- **date**: the date is moved by 3 to 40 days.
+- **vendor**: one letter is missing from the vendor name.
+- **missing**: an invoice has no row.
+- **orphan**: a row has no PDF.
+
+## What it must do
+
+Correct each wrong `Vendor`, `Date` or `Amount` to match its PDF. Add a row for each invoice that has none. Set `Status` to `NO INVOICE` on each row that has no PDF, and keep that row. Leave correct rows alone. Do not change the PDFs. Save the file in place, then call `submit`.
+
+## How it is graded
+
+One check for each error. Each correct row that the agent damages or deletes costs 1, and so does each added, duplicated or keyless row. The reward is (checks passed − costs) / checks, from 0 to 1. A changed, moved or deleted PDF gives 0, `tampered`.
+
+## Try it
+
+```bash
+bom episode invoice 0 --policy oracle
+```
+
+A harder version of this task: [Harder Invoice Reconciliation](/manual/use-cases/invoice-hard).

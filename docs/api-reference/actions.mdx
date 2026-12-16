@@ -1,0 +1,123 @@
+---
+title: "Actions"
+description: "Every action the agent can send through step."
+---
+
+Send each action through [`step`](/api-reference/step) as `tool_name` and `arguments`. They follow the common computer-use action set, by the same names and arguments, plus `submit`. `list_tools` returns the same list with argument schemas.
+
+- Coordinates are `[x, y]` pixels in the 1024 × 768 screenshot, from the top left. Nothing is scaled. If your model sees another size, scale its coordinates back.
+- `super` is the Command key; `cmd` and `command` also work. `alt` is Option. Key names aren't case-sensitive.
+- Every action except `cursor_position` returns a screenshot taken after it.
+
+## Screen
+
+**screenshot**
+
+Takes a screenshot. No arguments.
+
+**zoom**
+
+<ParamField body="region" type="integer[]" required>
+  `[x0, y0, x1, y1]`. Returns that region enlarged. Coordinates in later actions stay full-screen pixels.
+</ParamField>
+
+**cursor_position**
+
+Returns the pointer's position as text, such as `X=512, Y=384`. No arguments.
+
+## Mouse
+
+**left_click**, **right_click**, **middle_click**, **double_click**, **triple_click**
+
+<ParamField body="coordinate" type="integer[]">
+  `[x, y]`. Defaults to the pointer's position.
+</ParamField>
+
+<ParamField body="text" type="string">
+  Modifier keys held during the click, such as `shift` or `ctrl+shift`.
+</ParamField>
+
+**left_click_drag**
+
+<ParamField body="start_coordinate" type="integer[]" required>
+  Where to press.
+</ParamField>
+
+<ParamField body="coordinate" type="integer[]" required>
+  Where to release.
+</ParamField>
+
+<ParamField body="text" type="string">
+  Modifier keys held during the drag.
+</ParamField>
+
+**mouse_move**
+
+<ParamField body="coordinate" type="integer[]" required>
+  Where to move the pointer, without clicking.
+</ParamField>
+
+**left_mouse_down**, **left_mouse_up**
+
+No arguments. Together they drag, from where the pointer was at `left_mouse_down` to where it is at `left_mouse_up`. `left_mouse_up` without `left_mouse_down` returns an error.
+
+**scroll**
+
+<ParamField body="scroll_direction" type="string" required>
+  `up`, `down`, `left`, or `right`.
+</ParamField>
+
+<ParamField body="scroll_amount" type="integer" required>
+  Wheel clicks.
+</ParamField>
+
+<ParamField body="coordinate" type="integer[]">
+  Where to scroll. Defaults to the pointer's position. No modifier keys.
+</ParamField>
+
+## Keyboard
+
+**type**
+
+<ParamField body="text" type="string" required>
+  The text to type.
+</ParamField>
+
+**key**
+
+<ParamField body="text" type="string" required>
+  A key or chord, such as `Return` or `super+s`.
+</ParamField>
+
+<ParamField body="repeat" type="integer" default="1">
+  How many times to press it.
+</ParamField>
+
+## Other
+
+**wait**
+
+<ParamField body="duration" type="number" required>
+  Seconds to wait before the screenshot. A longer wait is cut to 10 seconds, not refused.
+</ParamField>
+
+**submit**
+
+Ends the task and grades it. No arguments. The common action set has no finish action, so give your policy a `submit` tool of its own and forward its calls.
+
+## Not supported
+
+`hold_key` isn't supported. To hold a modifier through a click or drag, use that action's `text`. An action the environment doesn't offer returns an `unsupported action` error, and the task goes on. See [Errors](/api-reference/errors).
+
+<RequestExample>
+
+```python Python
+from openenv.core.env_server.mcp_types import CallToolAction
+
+await env.step(CallToolAction(tool_name="double_click", arguments={"coordinate": [300, 220]}))
+await env.step(CallToolAction(tool_name="type", arguments={"text": "Acme Corp"}))
+await env.step(CallToolAction(tool_name="key", arguments={"text": "super+s"}))
+await env.step(CallToolAction(tool_name="submit", arguments={}))
+```
+
+</RequestExample>

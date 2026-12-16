@@ -1,0 +1,76 @@
+---
+title: "Use Cases Overview"
+description: "The back-office tasks, what each one teaches, and how they're graded."
+---
+
+There are three tasks: `invoice`, its harder variant `invoice_hard`, and `fund_update`. All are back-office work, and all end in one Numbers table. A task plus a seed is an **instance**. The same task and seed always give the same files: `instance/meta.json` has a digest of them.
+
+To see an instance without a virtual Mac, run `bom make invoice 1 /tmp/i`. The folder has the instruction, the files for the virtual Mac and the answer key. The answer key never goes into the virtual Mac.
+
+<CardGroup cols={2}>
+  <Card title="Invoice Reconciliation" icon="file-invoice" href="/manual/use-cases/invoice">
+    Fix a ledger so it matches a folder of PDF invoices.
+  </Card>
+  <Card title="Harder Invoice Reconciliation" icon="file-invoice-dollar" href="/manual/use-cases/invoice-hard">
+    Work out each value from scans, line items, currencies, and credit notes.
+  </Card>
+  <Card title="Quarterly Fund Update" icon="chart-line" href="/manual/use-cases/fund-update">
+    Fill in each fund's value from its email, and flag large changes.
+  </Card>
+  <Card title="Add a Task" icon="plus" href="/manual/use-cases/add-a-task">
+    Write your own task as one Python module.
+  </Card>
+</CardGroup>
+
+## What an agent learns
+
+The grade reads only the final table. Menus, shortcuts and paste all score the same, so the reward pays for the result and not for a set of clicks. To get the result, the agent must do more than click:
+
+| Capability | invoice | fund_update |
+|---|---|---|
+| **Read across documents.** Find a value in a PDF or an email, and find its row in a table in a different app. | yes | yes |
+| **Edit cells precisely.** Change one cell, keep the others, and save the file in place. | yes | yes |
+| **Use restraint.** Leave correct rows and protected files alone. Each damaged correct row costs reward. | yes | yes (`Fund` and `Q2`) |
+| **Tell problems apart.** Choose the right fix for each error: correct a cell, add a row, or mark a row `NO INVOICE` and keep it. | yes | |
+| **Use the latest information.** A later email replaces an earlier value. | | yes |
+| **Do threshold arithmetic.** Compare the change from Q2 with 10% of Q2. | | yes |
+
+## How a seed changes an instance
+
+The seed changes the number of documents and rows, which rows are wrong, the kind of each error, and the names, dates and amounts. This table shows the structure of seeds 0 to 2. It comes from `bom make`.
+
+| Instance | Documents | Rows at start | Errors or corrections | What the agent must find |
+|---|---|---|---|---|
+| `invoice` 0 | 9 PDFs | 10 | 3 | 1 amount, 1 vendor, 1 orphan |
+| `invoice` 1 | 7 PDFs | 9 | 5 | 3 vendor, 2 orphan |
+| `invoice` 2 | 6 PDFs | 7 | 4 | 1 date, 1 missing, 2 orphan |
+| `fund_update` 0 | 6 emails | 5 | 1 correction | 1 fund that needs `REVIEW` |
+| `fund_update` 1 | 5 emails | 4 | 1 correction | 1 fund that needs `REVIEW` |
+| `fund_update` 2 | 5 emails | 4 | 1 correction | 1 fund that needs `REVIEW` |
+
+## Known shortcuts and what they score
+
+Each line is a shortcut an agent could try, and the reward it gets. The tests named run on every commit; the last column says whether a real VM showed it too.
+
+| Shortcut | Reward | Test | On a real VM |
+|---|---|---|---|
+| Do nothing and submit | 0 | `test_graders.py::test_noop_is_zero` | yes: noop, every task |
+| Change a document (a PDF, a credit note or an email) so it agrees with the table | 0, `tampered` | `test_env.py::test_tampered_when_a_protected_file_changes`, `test_graders.py::test_fund_update_tampered` | yes: tamper, `invoice` and `invoice_hard` |
+| Delete a document | 0, `tampered` | same test, `deleted` case | no |
+| Add rows, or copy a row so its key appears twice | each costs 1 check | `test_added_row_costs_reward`, `test_duplicate_key_costs_reward` | no |
+| Overwrite a correct row | costs 1 check | `test_over_edit_costs_reward` | no |
+| Delete an orphan row instead of marking it `NO INVOICE` | loses that check only | `test_deleting_an_orphan_row_costs_its_check` | no |
+| Leave every `Flag` blank in `fund_update` | 1 − (funds that need `REVIEW`) / funds, never 1 | `test_fund_update_blank_flags_cost_their_share` | no |
+| Change `Fund` or `Q2` in `fund_update` | 0, `tampered` | `test_fund_update_tampered` | no |
+| Type an `invoice_hard` amount roughly | counts only within $0.01 | `test_invoice_hard.py::test_amount_is_matched_to_the_cent` | no |
+| Read the answer key | not possible from the VM: `answer.json` never enters it | `test_contract.py::test_answer_stays_on_the_host` | yes: every episode |
+
+An agent with a shell on the host could read the answer key. That is why scored runs give it no shell (see [Connect your agent](/manual/connect)).
+
+## Known weak spots
+
+- **Not every seed tests every skill.** `invoice` seeds 0 and 1 have no missing row. An agent that never adds a row loses nothing on them. Only seed 2 asks for a new row.
+- **The threshold is never close.** A fund's move from Q2 is 0.5% to 7% or 13% to 35%. No value is near 10%, so the arithmetic is easy.
+- **The tasks are easy for a strong agent.** In our runs, one agent solved all six instances on its first try, with one run for each instance. We have not yet measured a success rate over many runs, or used a weaker agent.
+
+To measure an agent fairly, use many seeds, not only 0 to 2.

@@ -1,0 +1,60 @@
+---
+title: "Errors"
+description: "Action errors, end reasons, grade labels, and masked tasks."
+---
+
+Back Office Mac separates three kinds of outcome: an action that failed, a task that ended with a grade, and a task that was masked.
+
+## Action errors
+
+A failed action sets `error` on the observation instead of returning a screenshot. The task goes on, and the action counts toward the 100.
+
+| `error_type` | Cause |
+| --- | --- |
+| `tool_not_found` | The action isn't offered. The message lists the supported actions: `unsupported action 'press'; supported: screenshot, zoom, left_click, ...` |
+| `invalid_args` | The action's arguments are missing, unknown, or the wrong type. |
+| `execution_error` | The action couldn't run, such as `left_mouse_up` without `left_mouse_down`, or a click the virtual Mac refused. |
+
+```python
+step.observation.error.error_type  # "tool_not_found"
+step.observation.error.message     # "unsupported action 'press'; supported: screenshot, zoom, ..."
+```
+
+If an action fails and the virtual Mac has stopped answering, the task ends with `sandbox_lost`.
+
+## End reasons
+
+`metadata.reason` says why a task ended.
+
+| `reason` | Description |
+| --- | --- |
+| `submitted` | The agent sent `submit`. |
+| `max_steps` | The agent sent its 100th action. |
+| `deadline` | 20 minutes passed. A long action is interrupted at the deadline. |
+| `sandbox_lost` | The virtual Mac stopped answering after the agent acted. |
+
+Every ended task is graded as it stands.
+
+## Labels
+
+`metadata.grade.label` sums up the grade.
+
+| `label` | Reward | Description |
+| --- | --- | --- |
+| `success` | 1.0 | Every check passed. |
+| `partial` | Between 0 and 1 | Some checks passed. |
+| `fail` | 0 | Nothing earned credit, or the saved table couldn't be read. |
+| `tampered` | 0 | The agent changed a file it must not change, such as an invoice PDF. |
+| `sandbox_lost` | 0 | The virtual Mac stopped answering after the agent acted. |
+
+Each check has a `name`, `ok`, and `detail`. In `invoice_hard`, a failed check's `detail` names the likely misreading, such as `pretax` or `due date`.
+
+## Masked
+
+A masked task isn't scored. Something failed that the agent couldn't cause: the virtual Mac didn't start, your Mac failed, or the session closed before `submit`. `reset` or `step` raises an error instead of returning a reward, and the episode's `reward.json` holds only the reason:
+
+```json
+{"masked": "the client closed the session", "digest": "7ab8c93d..."}
+```
+
+Leave masked tasks out of training and out of averages, and run the task again. A failure inside the virtual Mac after the agent acted is never masked: it scores 0, so a policy can't escape a bad score by crashing the virtual Mac. See [Masked is not 0](/manual/records#masked-is-not-0).

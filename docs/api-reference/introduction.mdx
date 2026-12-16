@@ -1,0 +1,86 @@
+---
+title: "Introduction"
+description: "Understand the server, sessions, responses, and limits."
+---
+
+<Note>
+For most harnesses, we recommend OpenEnv's Python client (`MCPToolClient`) instead of raw messages. It opens the session, sends each action, and parses the responses for you. See [Bring your own harness](/manual/connect#bring-your-own-harness) for a complete loop.
+</Note>
+
+## Base URL
+
+Start the server on the Mac that runs the virtual Macs:
+
+```bash
+bom serve
+```
+
+It listens on this base URL by default:
+
+```
+http://127.0.0.1:8000
+```
+
+Use `--host` and `--port` to change it. The server has no authentication: anyone who can reach the port can drive the virtual Mac. Keep it on `127.0.0.1`, on a private network, or behind an SSH tunnel. See [Run the harness on another machine](/manual/connect#run-the-harness-on-another-machine).
+
+## Sessions
+
+Connect over a WebSocket session at `/ws`. `MCPToolClient` does this for you. One session runs one task at a time, and one server takes one session at a time.
+
+```python
+from openenv.core.mcp_client import MCPToolClient
+
+async with MCPToolClient(base_url="http://127.0.0.1:8000", message_timeout_s=600) as env:
+    ...
+```
+
+Raise the client's timeout: [`reset`](/api-reference/reset) starts a fresh virtual Mac and takes about a minute. Closing the session before `submit` masks the task and deletes its virtual Mac.
+
+<Warning>
+Don't use the stateless `POST /reset` and `POST /step` routes. Each request closes its session when it returns, which masks the task.
+</Warning>
+
+## Methods
+
+| Method | What it does |
+| --- | --- |
+| [`reset`](/api-reference/reset) | Starts a task in a fresh virtual Mac and returns the instruction and a screenshot. |
+| [`step`](/api-reference/step) | Runs one [action](/api-reference/actions) and returns a screenshot, or the grade when the task ends. |
+| `list_tools` | Returns every action with its argument schema. |
+
+## Responses
+
+Every response is an observation with these fields:
+
+| Field | Description |
+| --- | --- |
+| `result` | The action's output: a 1024 × 768 PNG screenshot, or text for `cursor_position`. |
+| `error` | Set when the action failed. The task goes on. See [Errors](/api-reference/errors). |
+| `done` | `true` once the task has ended. |
+| `reward` | 0 to 1, set when `done` is `true`. |
+| `metadata` | The instruction after `reset`, or the end reason and grade when `done` is `true`. |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Actions per task | 100 |
+| Time per task | 20 minutes from the start |
+| `wait` | 10 seconds per action |
+| Tasks per server | 1 at a time |
+
+When a limit is reached, the task ends and is graded as it stands.
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="What's the difference between 0 and masked?">
+    A 0 means the agent tried and got it wrong. Masked means something failed that the agent couldn't cause, such as the virtual Mac not starting. `reset` or `step` raises an error instead of returning a reward. Leave masked tasks out of training and out of averages. See [Masked is not 0](/manual/records#masked-is-not-0).
+  </Accordion>
+  <Accordion title="Can I run tasks in parallel?">
+    One server runs one task. To run two on one Mac, start a second server on another port with `bom serve --port 8001`. A Mac with 24 GB of memory or more runs two at once.
+  </Accordion>
+  <Accordion title="Can I use the same actions from a coding agent?">
+    Yes. `bom mcp` offers the same actions as MCP tools, plus `start_task(task, seed)` in place of `reset`. See [Connect a coding agent](/manual/connect#a-coding-agent-over-mcp).
+  </Accordion>
+</AccordionGroup>

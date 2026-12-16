@@ -1,0 +1,93 @@
+---
+title: "Step"
+description: "Run one action, or submit the task for grading."
+---
+
+`step` runs one [action](/api-reference/actions) in the virtual Mac and returns a screenshot taken after it. Send `submit` to end the task and get the grade. The task also ends after 100 actions or 20 minutes.
+
+## Parameters
+
+<ParamField body="tool_name" type="string" required>
+  The action to run, such as `left_click` or `submit`. See [Actions](/api-reference/actions).
+</ParamField>
+
+<ParamField body="arguments" type="object" required>
+  The action's arguments, such as `{"coordinate": [512, 384]}`. Use `{}` for an action that takes none.
+</ParamField>
+
+## Response
+
+While the task runs:
+
+<ResponseField name="result" type="object">
+  A 1024 × 768 PNG screenshot in `content[0].data`, base64-encoded. `cursor_position` returns text instead.
+</ResponseField>
+
+<ResponseField name="error" type="object">
+  Set when the action failed, with `error_type` and `message`. The task goes on. See [Errors](/api-reference/errors).
+</ResponseField>
+
+<ResponseField name="done" type="boolean">
+  `false`.
+</ResponseField>
+
+When the task ends:
+
+<ResponseField name="done" type="boolean">
+  `true`.
+</ResponseField>
+
+<ResponseField name="reward" type="number">
+  The score, from 0 to 1.
+</ResponseField>
+
+<ResponseField name="metadata" type="object">
+  <Expandable title="properties">
+    <ResponseField name="reason" type="string">
+      Why the task ended: `submitted`, `max_steps`, `deadline`, or `sandbox_lost`.
+    </ResponseField>
+    <ResponseField name="grade" type="object">
+      The same `reward`, `label`, and `checks` as the episode's `reward.json`. See [Errors](/api-reference/errors#labels) for each label.
+    </ResponseField>
+    <ResponseField name="episode_id" type="string">
+      The episode's ID, and the name of its folder in `~/BackOfficeMac/runs/`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```python Python
+from openenv.core.env_server.mcp_types import CallToolAction
+
+step = await env.step(CallToolAction(tool_name="left_click", arguments={"coordinate": [512, 384]}))
+
+end = await env.step(CallToolAction(tool_name="submit", arguments={}))
+print(end.reward, end.observation.metadata["grade"]["label"])
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json end.observation
+{
+  "done": true,
+  "reward": 0.6666666666666666,
+  "metadata": {
+    "reason": "submitted",
+    "grade": {
+      "reward": 0.6666666666666666,
+      "label": "partial",
+      "checks": [
+        {"name": "fix vendor INV-1663", "ok": true, "detail": ""},
+        {"name": "fix amount INV-9376", "ok": true, "detail": ""},
+        {"name": "fix orphan INV-3281", "ok": false, "detail": ""}
+      ]
+    },
+    "episode_id": "invoice-0-d863ef6e"
+  }
+}
+```
+
+</ResponseExample>
