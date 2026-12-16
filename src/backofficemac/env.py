@@ -44,7 +44,7 @@ SCROLL = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 HELD = "text: modifier keys held (shift, ctrl, alt, super, or a chord such as ctrl+shift)."
 CLICKS = {"left_click": ("left", 1), "right_click": ("right", 1), "middle_click": ("middle", 1),
           "double_click": ("left", 2), "triple_click": ("left", 3)}  # name: (button, count)
-WAIT_MAX = 10  # seconds: a longer wait or hold_key is cut to this, so no action holds the VM for long
+WAIT_MAX = 10  # seconds: a longer wait is cut to this, so no action holds the VM for long
 
 
 def load_config(path: str = "environment.toml") -> dict:
@@ -95,7 +95,7 @@ class MacEnv(MCPEnvironment):
         self.provision, self.sweep = provision, sweep
         self.seed_table, self.export_table = seed_table, export_table
         self.runs = Path(self.config["episode"]["runs"]).expanduser()
-        self.ep = self.sb = self.task = self.inst = self.base = self.last_shot = None
+        self.ep = self.sb = self.task = self.inst = self.base = self.last_shot = self.down = None
         self.digest = ""
         super().__init__(self._tools())
 
@@ -135,14 +135,20 @@ class MacEnv(MCPEnvironment):
             """Move the pointer to [x, y] without clicking."""
             return await env._shot(env.sb.move(*coordinate))
 
-        def button(action: str):
-            async def press() -> Image:
-                return await env._shot(env.sb.move(*await env.sb.cursor(), action))
+        # The guest's driver has no separate button down/up: down notes where, up drags from there.
+        @mcp.tool
+        async def left_mouse_down() -> Image:
+            """Press the left button at the pointer. The press is sent with the release, as a drag."""
+            env.down = await env.sb.cursor()
+            return await env._shot()
 
-            return press
-
-        mcp.tool(button("down"), name="left_mouse_down", description="Press the left button.")
-        mcp.tool(button("up"), name="left_mouse_up", description="Release the left button.")
+        @mcp.tool
+        async def left_mouse_up() -> Image:
+            """Release the left button at the pointer, after left_mouse_down."""
+            if env.down is None:
+                raise ValueError("left_mouse_up needs a left_mouse_down first")
+            (x, y), env.down = env.down, None
+            return await env._shot(env.sb.drag(x, y, *await env.sb.cursor()))
 
         @mcp.tool
         async def cursor_position() -> str:
@@ -151,13 +157,12 @@ class MacEnv(MCPEnvironment):
 
         @mcp.tool
         async def scroll(
-            scroll_direction: Direction, scroll_amount: int, coordinate: list[int] | None = None,
-            text: str = "",
+            scroll_direction: Direction, scroll_amount: int, coordinate: list[int] | None = None
         ) -> Image:
-            """Scroll scroll_amount wheel clicks at [x, y], or at the pointer if omitted. text: modifier keys held."""
+            """Scroll scroll_amount wheel clicks at [x, y], or at the pointer if omitted."""
             x, y = coordinate or await env.sb.cursor()
             dx, dy = SCROLL[scroll_direction]
-            return await env._shot(env.sb.scroll(x, y, dx * scroll_amount, dy * scroll_amount, text))
+            return await env._shot(env.sb.scroll(x, y, dx * scroll_amount, dy * scroll_amount))
 
         @mcp.tool(name="type")
         async def type_(text: str) -> Image:
@@ -168,11 +173,6 @@ class MacEnv(MCPEnvironment):
         async def key(text: str, repeat: int = 1) -> Image:
             """Press a key or chord, e.g. "Return" or "super+s" (super is Command), repeat times."""
             return await env._shot(env.sb.key(text.split("+"), repeat))
-
-        @mcp.tool
-        async def hold_key(text: str, duration: float) -> Image:
-            """Hold a key or chord, e.g. "shift" or "ctrl+shift", for duration seconds (at most 10)."""
-            return await env._shot(env.sb.hold(text, min(duration, WAIT_MAX)))
 
         @mcp.tool
         async def wait(duration: float) -> Image:
@@ -219,7 +219,7 @@ class MacEnv(MCPEnvironment):
         self.ep = Episode(
             self.runs / (episode_id or f"{task}-{seed}-{uuid.uuid4().hex[:8]}")
         )
-        self.sb = self.inst = self.base = None
+        self.sb = self.inst = self.base = self.down = None
         self.digest = ""
         cfg, golden = self.config["episode"], self.config["sandbox"]["golden"]
         t0 = time.monotonic()

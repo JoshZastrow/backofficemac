@@ -72,8 +72,6 @@ FG = {"delivery": "DELIVERY_FOREGROUND"}
         ("drag", (1, 2, 3, 4), {"drag": {"from": {"x": 1, "y": 2}, "to": {"x": 3, "y": 4}, "button": "MOUSE_BUTTON_LEFT", "modifiers": []}}),
         ("drag", (1, 2, 3, 4, "shift"), {"drag": {"from": {"x": 1, "y": 2}, "to": {"x": 3, "y": 4}, "button": "MOUSE_BUTTON_LEFT", "modifiers": ["KEY_SHIFT"]}}),
         ("move", (5, 6), {"move": {"position": {"x": 5, "y": 6}}}),
-        ("move", (5, 6, "down"), {"down": {"position": {"x": 5, "y": 6}, "button": "MOUSE_BUTTON_LEFT"}}),
-        ("move", (5, 6, "up"), {"up": {"position": {"x": 5, "y": 6}, "button": "MOUSE_BUTTON_LEFT"}}),
         ("scroll", (500, 400, 0, 3), {"scroll": {"position": {"x": 500, "y": 400}, "deltaX": 0, "deltaY": 3}}),
         ("scroll", (500, 400, -2, 0), {"scroll": {"position": {"x": 500, "y": 400}, "deltaX": -2, "deltaY": 0}}),
     ],
@@ -101,36 +99,6 @@ def test_keyboard_methods_send_the_expected_guest_calls(method, args, expected):
     g = FakeGuest()
     act(getattr(MacSandbox("bom-x", g), method)(*args))
     assert g.calls == expected
-
-
-def keys(calls):
-    return [next((a, r[a]["key"]["named"]) for a in ("down", "up") if a in r)
-            for r in (json.loads(c[1]) for c in calls if c[0] == "keyboard_json")]
-
-
-def test_scroll_with_modifiers_holds_them_around_the_scroll():
-    g = FakeGuest()
-    act(MacSandbox("bom-x", g).scroll(5, 6, 0, 1, "ctrl+shift"))
-    assert [c[0] for c in g.calls] == ["keyboard_json"] * 2 + ["pointer_json"] + ["keyboard_json"] * 2
-    assert keys(g.calls) == [("down", "KEY_CONTROL"), ("down", "KEY_SHIFT"),
-                             ("up", "KEY_SHIFT"), ("up", "KEY_CONTROL")]
-    assert json.loads(g.calls[0][1])["target"] == FG
-
-
-def test_hold_presses_then_releases_even_when_interrupted(monkeypatch):
-    g = FakeGuest()
-    no_wait(monkeypatch)
-    act(MacSandbox("bom-x", g).hold("super", 2))
-    assert keys(g.calls) == [("down", "KEY_META"), ("up", "KEY_META")]
-
-    async def cancelled(s):
-        raise asyncio.CancelledError
-
-    g = FakeGuest()
-    monkeypatch.setattr(asyncio, "sleep", cancelled)
-    with pytest.raises(asyncio.CancelledError):
-        act(MacSandbox("bom-x", g).hold("shift", 2))
-    assert keys(g.calls) == [("down", "KEY_SHIFT"), ("up", "KEY_SHIFT")]
 
 
 def test_cursor_returns_whole_pixels():

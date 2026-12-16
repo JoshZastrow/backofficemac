@@ -54,18 +54,15 @@ class FolderSandbox:
     async def drag(self, x1, y1, x2, y2, chord=""):
         self._enter(("drag", x1, y1, x2, y2, chord))
 
-    async def move(self, x, y, action="move"):
-        self._enter((action, x, y))
+    async def move(self, x, y):
+        self._enter(("move", x, y))
 
     async def cursor(self):
         self._enter("cursor")
         return self.pointer
 
-    async def scroll(self, x, y, dx, dy, chord=""):
-        self._enter(("scroll", x, y, dx, dy, chord))
-
-    async def hold(self, chord, seconds):
-        self._enter(("hold", chord, seconds))
+    async def scroll(self, x, y, dx, dy):
+        self._enter(("scroll", x, y, dx, dy))
 
     async def type(self, text):
         self._enter(("type", text))
@@ -276,7 +273,7 @@ def test_actions_log_calls_and_shots(tmp_path):
     assert names == TOOLSET | {"submit"}
     assert not obs.done and obs.result.content[0].mime_type == "image/png"
     assert ("click", 10, 20, "left", 1, "") in r.sb.calls
-    assert ("scroll", 5, 5, 0, -3, "") in r.sb.calls
+    assert ("scroll", 5, 5, 0, -3) in r.sb.calls
     assert ("key", ["cmd", "s"]) in r.sb.calls
     results = [e["data"] for e in r.env.ep.events() if e["kind"] == "tool_result"]
     assert [d["shot"] for d in results] == [
@@ -288,11 +285,11 @@ def test_actions_log_calls_and_shots(tmp_path):
     assert r.env.state.step_count == 3
 
 
-# The computer-use toolset's 17 members.
+# The computer-use toolset's 17 members but hold_key: the guest's driver cannot hold a key down.
 TOOLSET = {
     "screenshot", "zoom", "left_click", "right_click", "middle_click", "double_click",
     "triple_click", "left_click_drag", "mouse_move", "left_mouse_down", "left_mouse_up",
-    "cursor_position", "scroll", "type", "key", "hold_key", "wait",
+    "cursor_position", "scroll", "type", "key", "wait",
 }
 
 
@@ -309,11 +306,9 @@ def test_toolset_calls_pass_straight_through(tmp_path):
         ("left_click_drag", {"start_coordinate": [1, 2], "coordinate": [3, 4], "text": "alt"},
          ("drag", 1, 2, 3, 4, "alt")),
         ("mouse_move", {"coordinate": [7, 8]}, ("move", 7, 8)),
-        ("left_mouse_down", {}, ("down", 512, 384)),
-        ("left_mouse_up", {}, ("up", 512, 384)),
-        ("scroll", {"scroll_direction": "down", "scroll_amount": 2}, ("scroll", 512, 384, 0, 2, "")),
-        ("scroll", {"scroll_direction": "up", "scroll_amount": 1, "text": "super"}, ("scroll", 512, 384, 0, -1, "super")),
-        ("hold_key", {"text": "shift", "duration": 0.5}, ("hold", "shift", 0.5)),
+        ("left_mouse_down", {}, "cursor"),
+        ("left_mouse_up", {}, ("drag", 512, 384, 512, 384, "")),  # down and up sent as one drag
+        ("scroll", {"scroll_direction": "down", "scroll_amount": 2}, ("scroll", 512, 384, 0, 2)),
         ("key", {"text": "super+s"}, ("key", ["super", "s"])),
         ("type", {"text": "hi"}, ("type", "hi")),
     ]

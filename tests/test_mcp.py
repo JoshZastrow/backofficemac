@@ -12,7 +12,7 @@ from backofficemac.mcp import build, release
 ENV_TOOLS = {
     "screenshot", "zoom", "left_click", "right_click", "middle_click", "double_click", "triple_click",
     "left_click_drag", "mouse_move", "left_mouse_down", "left_mouse_up", "cursor_position",
-    "scroll", "type", "key", "hold_key", "wait", "submit",
+    "scroll", "type", "key", "wait", "submit",
 }
 
 
