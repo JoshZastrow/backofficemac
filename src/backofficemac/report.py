@@ -39,7 +39,7 @@ def out_of_scope(d: Path, events: list[dict], end: dict, reward: dict) -> Counte
         elif e["kind"] == "tool_result" and not e["data"]["ok"]:
             err = re.sub(r"^Error calling tool '\w+': ", "", e["data"].get("error", ""))
             cls = ": ".join(err.partition("\n")[0].split(": ")[:2])  # "env: delivery failed[: click ...]"
-            out[("unknown_tool", name) if cls.startswith("Unknown tool") else ("tool_error", cls)] += 1
+            out[("unknown_tool", name) if cls.startswith(("Unknown tool", "unsupported action")) else ("tool_error", cls)] += 1
     out.update(("tampered", c["name"].removeprefix("unchanged ")) for c in reward.get("checks", ())
                if not c["ok"] and c["name"].startswith("unchanged "))
     out.update(("limit", r) for r in [end.get("reason")] if r in ("max_steps", "deadline"))

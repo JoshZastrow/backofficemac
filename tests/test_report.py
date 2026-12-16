@@ -180,12 +180,12 @@ def test_report_names_a_tool_the_environment_lacks(tmp_path):
 
     async def go():
         await r.env.reset_async(task="fake", seed=0)
-        for name in ("zoom", "submit"):
+        for name in ("open_terminal", "submit"):
             await r.env.step_async(CallToolAction(tool_name=name, arguments={}))
 
     run(go())
     out = report([r.env.ep.dir])["out_of_scope"]
-    assert out["unknown_tool"] == {"zoom": 1} and out["tool_error"] == {}
+    assert out["unknown_tool"] == {"open_terminal": 1} and out["tool_error"] == {}
 
 
 def test_bom_report_writes_json_with_the_commit_and_golden(tmp_path, monkeypatch):
