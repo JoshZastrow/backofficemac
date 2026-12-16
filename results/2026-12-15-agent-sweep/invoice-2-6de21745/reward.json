@@ -1,0 +1,27 @@
+{
+  "reward": 1.0,
+  "label": "success",
+  "checks": [
+    {
+      "name": "fix orphan INV-4476",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fix missing INV-2390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fix date INV-6048",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fix orphan INV-8056",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "digest": "bcd5d94ecfd3137a219a5992b39b8a9237ba0e4674ee3171ebd024379930375a"
+}

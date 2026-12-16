@@ -1,0 +1,32 @@
+{
+  "reward": 1.0,
+  "label": "success",
+  "checks": [
+    {
+      "name": "fix vendor INV-7219",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fix vendor INV-9117",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fix orphan INV-8993",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fix vendor INV-2931",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fix orphan INV-7386",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "digest": "d4bc22c9613fed9fc9cb4dcf76c68d55c3bca04beb5c49fda8cd8b563e8b423d"
+}

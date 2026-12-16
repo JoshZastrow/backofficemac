@@ -1,0 +1,67 @@
+{"schema": "bom.event/1", "seq": 0, "at": 1797355167.432344, "kind": "episode_started", "data": {"task": "invoice", "seed": 0, "digest": "d77ba774a0cedfaf9413afa01158a1d50f9645be8057dc8aba2e1ca138948e6d", "vm": "bom-invoice-0-798ff663", "deadline": 1797356367.4322581, "max_steps": 100, "provision_s": 25.159, "setup_s": 6.958}}
+{"schema": "bom.event/1", "seq": 1, "at": 1797355169.574528, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [57, 736]}}}
+{"schema": "bom.event/1", "seq": 2, "at": 1797355170.830648, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0002.png"}}
+{"schema": "bom.event/1", "seq": 3, "at": 1797355170.848161, "kind": "tool_call", "data": {"name": "key", "args": {"text": "cmd+shift+g"}}}
+{"schema": "bom.event/1", "seq": 4, "at": 1797355171.326269, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0003.png"}}
+{"schema": "bom.event/1", "seq": 5, "at": 1797355171.339745, "kind": "tool_call", "data": {"name": "type", "args": {"text": "~/Documents/Invoices/\n"}}}
+{"schema": "bom.event/1", "seq": 6, "at": 1797355172.645646, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0004.png"}}
+{"schema": "bom.event/1", "seq": 7, "at": 1797355173.8520918, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Return"}}}
+{"schema": "bom.event/1", "seq": 8, "at": 1797355174.1926038, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0005.png"}}
+{"schema": "bom.event/1", "seq": 9, "at": 1797355175.875813, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [313, 190]}}}
+{"schema": "bom.event/1", "seq": 10, "at": 1797355177.1327538, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0006.png"}}
+{"schema": "bom.event/1", "seq": 11, "at": 1797355177.1475499, "kind": "tool_call", "data": {"name": "key", "args": {"text": "space"}}}
+{"schema": "bom.event/1", "seq": 12, "at": 1797355177.769231, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0007.png"}}
+{"schema": "bom.event/1", "seq": 13, "at": 1797355179.092085, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 2}}}
+{"schema": "bom.event/1", "seq": 14, "at": 1797355181.46259, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0008.png"}}
+{"schema": "bom.event/1", "seq": 15, "at": 1797355184.180256, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Right"}}}
+{"schema": "bom.event/1", "seq": 16, "at": 1797355184.566977, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0009.png"}}
+{"schema": "bom.event/1", "seq": 17, "at": 1797355186.834528, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Right"}}}
+{"schema": "bom.event/1", "seq": 18, "at": 1797355187.251263, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0010.png"}}
+{"schema": "bom.event/1", "seq": 19, "at": 1797355188.559594, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Right"}}}
+{"schema": "bom.event/1", "seq": 20, "at": 1797355189.01778, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0011.png"}}
+{"schema": "bom.event/1", "seq": 21, "at": 1797355190.494411, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Right"}}}
+{"schema": "bom.event/1", "seq": 22, "at": 1797355191.009706, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0012.png"}}
+{"schema": "bom.event/1", "seq": 23, "at": 1797355192.3998551, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Right"}}}
+{"schema": "bom.event/1", "seq": 24, "at": 1797355192.900515, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0013.png"}}
+{"schema": "bom.event/1", "seq": 25, "at": 1797355194.527474, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Right"}}}
+{"schema": "bom.event/1", "seq": 26, "at": 1797355195.0998452, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0014.png"}}
+{"schema": "bom.event/1", "seq": 27, "at": 1797355196.3787231, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Down"}}}
+{"schema": "bom.event/1", "seq": 28, "at": 1797355196.8344371, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0015.png"}}
+{"schema": "bom.event/1", "seq": 29, "at": 1797355198.508168, "kind": "tool_call", "data": {"name": "key", "args": {"text": "space"}}}
+{"schema": "bom.event/1", "seq": 30, "at": 1797355199.005186, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0016.png"}}
+{"schema": "bom.event/1", "seq": 31, "at": 1797355199.0297751, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [313, 300]}}}
+{"schema": "bom.event/1", "seq": 32, "at": 1797355200.130173, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0017.png"}}
+{"schema": "bom.event/1", "seq": 33, "at": 1797355200.1571488, "kind": "tool_call", "data": {"name": "key", "args": {"text": "space"}}}
+{"schema": "bom.event/1", "seq": 34, "at": 1797355201.132979, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0018.png"}}
+{"schema": "bom.event/1", "seq": 35, "at": 1797355201.161889, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 36, "at": 1797355202.6045241, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0019.png"}}
+{"schema": "bom.event/1", "seq": 37, "at": 1797355204.23276, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Right"}}}
+{"schema": "bom.event/1", "seq": 38, "at": 1797355204.86172, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0020.png"}}
+{"schema": "bom.event/1", "seq": 39, "at": 1797355206.095677, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Right"}}}
+{"schema": "bom.event/1", "seq": 40, "at": 1797355206.827359, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0021.png"}}
+{"schema": "bom.event/1", "seq": 41, "at": 1797355208.858798, "kind": "tool_call", "data": {"name": "key", "args": {"text": "space"}}}
+{"schema": "bom.event/1", "seq": 42, "at": 1797355209.8649302, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0022.png"}}
+{"schema": "bom.event/1", "seq": 43, "at": 1797355209.894727, "kind": "tool_call", "data": {"name": "key", "args": {"text": "cmd+shift+g"}}}
+{"schema": "bom.event/1", "seq": 44, "at": 1797355210.856311, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0023.png"}}
+{"schema": "bom.event/1", "seq": 45, "at": 1797355210.8923688, "kind": "tool_call", "data": {"name": "type", "args": {"text": "~/Documents/Ledger.numbers"}}}
+{"schema": "bom.event/1", "seq": 46, "at": 1797355212.606963, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0024.png"}}
+{"schema": "bom.event/1", "seq": 47, "at": 1797355213.897099, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Return"}}}
+{"schema": "bom.event/1", "seq": 48, "at": 1797355214.587523, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0025.png"}}
+{"schema": "bom.event/1", "seq": 49, "at": 1797355214.618922, "kind": "tool_call", "data": {"name": "key", "args": {"text": "cmd+o"}}}
+{"schema": "bom.event/1", "seq": 50, "at": 1797355217.008244, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0026.png"}}
+{"schema": "bom.event/1", "seq": 51, "at": 1797355217.035737, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 4}}}
+{"schema": "bom.event/1", "seq": 52, "at": 1797355221.781661, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0027.png"}}
+{"schema": "bom.event/1", "seq": 53, "at": 1797355223.504062, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [445, 351]}}}
+{"schema": "bom.event/1", "seq": 54, "at": 1797355223.7721531, "kind": "tool_result", "data": {"ok": false, "error": "Error calling tool 'left_click': env: delivery failed: click with a desktop target moves the user's real pointer, and (445, 351) is over Numbers (pid 406, window 142), which is not the app in front, so this would do background work with the user's pointer. Nothing was sent. Use a window target instead: target {kind:\"window\", pid:406, window_id:142} with x,y in that window's screenshot pixels. Retry with delivery_mode:\"foreground\" only when nobody is using this screen or the user agreed to hand over the pointer. (Internal)"}}
+{"schema": "bom.event/1", "seq": 55, "at": 1797355225.421152, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 56, "at": 1797355226.215578, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0028.png"}}
+{"schema": "bom.event/1", "seq": 57, "at": 1797355228.125587, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [453, 338]}}}
+{"schema": "bom.event/1", "seq": 58, "at": 1797355228.217916, "kind": "tool_result", "data": {"ok": false, "error": "Error calling tool 'left_click': env: delivery failed: click with a desktop target moves the user's real pointer, and (453, 338) is over Numbers (pid 406, window 142), which is not the app in front, so this would do background work with the user's pointer. Nothing was sent. Use a window target instead: target {kind:\"window\", pid:406, window_id:142} with x,y in that window's screenshot pixels. Retry with delivery_mode:\"foreground\" only when nobody is using this screen or the user agreed to hand over the pointer. (Internal)"}}
+{"schema": "bom.event/1", "seq": 59, "at": 1797355231.985321, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Escape"}}}
+{"schema": "bom.event/1", "seq": 60, "at": 1797355233.260651, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0029.png"}}
+{"schema": "bom.event/1", "seq": 61, "at": 1797355234.590258, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Return"}}}
+{"schema": "bom.event/1", "seq": 62, "at": 1797355235.1115189, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0030.png"}}
+{"schema": "bom.event/1", "seq": 63, "at": 1797355242.0164962, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [865, 736]}}}
+{"schema": "bom.event/1", "seq": 64, "at": 1797355243.60732, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0031.png"}}
+{"schema": "bom.event/1", "seq": 65, "at": 1797355244.842517, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [453, 338]}}}
+{"schema": "bom.event/1", "seq": 66, "at": 1797355244.95263, "kind": "tool_result", "data": {"ok": false, "error": "Error calling tool 'left_click': env: delivery failed: click with a desktop target moves the user's real pointer, and (453, 338) is over Numbers (pid 406, window 142), which is not the app in front, so this would do background work with the user's pointer. Nothing was sent. Use a window target instead: target {kind:\"window\", pid:406, window_id:142} with x,y in that window's screenshot pixels. Retry with delivery_mode:\"foreground\" only when nobody is using this screen or the user agreed to hand over the pointer. (Internal)"}}

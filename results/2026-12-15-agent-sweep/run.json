@@ -105,5 +105,59 @@
       "Documents/Invoices/INV-1663.pdf": 1
     },
     "limit": {}
+  },
+  "models": {
+    "claude-opus-5-5": 6
+  },
+  "agent_cost_usd": 4.3681,
+  "agents": {
+    "fund_update-0-26540b52": {
+      "model": "claude-opus-5-5",
+      "calls": 30,
+      "turns": 32,
+      "cost_usd": 0.5266,
+      "duration_s": 112.075,
+      "agent_s": 59.565
+    },
+    "fund_update-1-29063deb": {
+      "model": "claude-opus-5-5",
+      "calls": 25,
+      "turns": 27,
+      "cost_usd": 0.4319,
+      "duration_s": 146.797,
+      "agent_s": 55.739
+    },
+    "fund_update-2-7757d8f9": {
+      "model": "claude-opus-5-5",
+      "calls": 33,
+      "turns": 35,
+      "cost_usd": 0.5713,
+      "duration_s": 124.701,
+      "agent_s": 66.267
+    },
+    "invoice-0-61ab7a64": {
+      "model": "claude-opus-5-5",
+      "calls": 39,
+      "turns": 41,
+      "cost_usd": 0.7213,
+      "duration_s": 140.397,
+      "agent_s": 87.83
+    },
+    "invoice-1-82295872": {
+      "model": "claude-opus-5-5",
+      "calls": 44,
+      "turns": 46,
+      "cost_usd": 0.7489,
+      "duration_s": 168.68,
+      "agent_s": 92.327
+    },
+    "invoice-2-6de21745": {
+      "model": "claude-opus-5-5",
+      "calls": 69,
+      "turns": 71,
+      "cost_usd": 1.3681,
+      "duration_s": 232.154,
+      "agent_s": 178.667
+    }
   }
 }

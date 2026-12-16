@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 SKIP_SUFFIXES = {".png", ".jpg", ".pdf", ".numbers", ".lock"}
+LISTED_ONLY = {".jsonl"}  # Episode logs: named in the file list like a binary, body read only by store.py
 SKIP_DIRS = (
     "rubrics/",
 )  # the grader's own files are not part of the work being graded
@@ -28,10 +29,13 @@ CUT = "\n[cut: this file is longer than {:,} characters]"
 
 def collect(repo: Path, per_file: int = 20_000) -> str:
     """Tracked files only, so ignored and private files never reach the judge. No total limit
-    (ADR0027): every file is read, and one longer than `per_file` is cut with a visible note."""
+    (ADR0027): every text file but the .jsonl logs is read, and one longer than `per_file` is cut
+    with a visible note."""
     names = tracked(repo)
     parts = ["Tracked files:\n" + "\n".join(names)]
     for name, text in texts(repo, names):
+        if Path(name).suffix in LISTED_ONLY:
+            continue
         cut = CUT.format(per_file) if len(text) > per_file else ""
         parts.append(f"\n===== {name} =====\n{text[:per_file]}{cut}")
     return "".join(parts)

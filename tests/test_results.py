@@ -20,6 +20,7 @@ from backofficemac import tasks
 from backofficemac.cli import run_episode
 from backofficemac.episode import Episode
 from backofficemac.grading import Baseline, Submission, judge
+from backofficemac.report import report
 
 RESULTS = Path(__file__).parents[1] / "results"
 LEAKS = {
@@ -93,8 +94,27 @@ def test_every_committed_episode_rejudges_to_its_reward():
         assert regrade(d) == json.loads((d / "reward.json").read_text()), d.name
 
 
+def test_agent_numbers_come_from_committed_transcripts():
+    """run.json's agent numbers (model, calls, turns, cost, seconds), which analysis.md quotes, are
+    what `uv run bom report results/<run>/` computes from the committed Episode folders alone."""
+    keys = ("models", "agent_cost_usd", "agents")
+    for f in sorted(RESULTS.glob("*/run.json")):
+        stored = json.loads(f.read_text())
+        if stored.get("agents"):
+            again = report(sorted(p.parent for p in f.parent.rglob("events.jsonl")))
+            assert {k: again[k] for k in keys} == {k: stored[k] for k in keys}, f.parent.name
+
+
 def test_results_leak_nothing():
     assert leaks(RESULTS) == []
+
+
+def test_results_hold_no_answer_key_and_no_raw_client_stream():
+    """instance/ holds answer.json, so regrade makes it again instead; an agent's transcript is
+    committed reduced (transcript.jsonl), never client.jsonl with its pixels and local paths."""
+    held = [p.relative_to(RESULTS).as_posix() for p in RESULTS.rglob("*")
+            if p.name in ("instance", "answer.json", "client.jsonl")]
+    assert held == []
 
 
 def real_rig(tmp_path) -> Rig:
