@@ -193,3 +193,12 @@ their rewards did not change, and `test_results` re-judges all six to their stor
 - **Not run yet:** the agent runs and the red-team run pre-registered in `expected.md` (paid, waiting
   for approval).
 
+
+## Changes to committed records (2026-12-16)
+
+- `fund_update` seed 0 had no fund that needed `REVIEW`, so a blank `Flag` column scored 1. Its generator
+  now forces one large move when a seed has none. That changes seed 0's instance only (seeds 1–5 keep
+  their digests), so the agent episode `fund_update-0-26540b52` (reward 1.0) no longer re-judges. It stays
+  committed and is listed in `results/superseded.txt`; `test_results` checks that it is really stale.
+- `fund_update`'s emails are now protected: a changed email gives `tampered`. Older episodes did not hash
+  them, so their re-judge checks only the files they hashed.
