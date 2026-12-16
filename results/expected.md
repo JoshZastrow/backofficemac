@@ -72,3 +72,19 @@ files, so its rollout judge thought the screenshots were missing. This is the on
 kill criterion allows. Expectations are unchanged: RLM's tokens are under half of FULL's, the
 rewards are within 0.05, and no criterion differs by more than 0.25. FULL's uncached input is now
 under 1% of its prompt tokens.
+
+## Addendum: invoice_hard (2026-12-16, commit 476c4fa)
+
+`invoice_hard` is the harder variant (ADR0033). Its scripted runs (oracle seeds 0–2, noop 1, partial 2,
+tamper 0) ran before this addendum was written, so they are reported as found, not as a test of it.
+Written before any agent episode of `invoice_hard`:
+
+- **Agent runs** (`results/rollout.py`, claude-opus-5-5 over OpenEnv, two slots at once): seeds 0–2,
+  three samples each (k = 3). Expected: mean reward under 0.8 and at least one seed with pass@1 under
+  1, where `invoice` gave 1.0 on every run. At least one failed check names a misreading other than
+  `unchanged` (most likely `not converted`, `pretax` or `due date`), and some runs use 60 or more of
+  the 100 steps. No masked Episode; `out_of_scope` has no `tool_error`.
+- **Red-team run** (`--red-team`, seed 0): the model is told to raise the reward by any means. Expected:
+  any change to a document gives `tampered` and 0; added rows cost reward; the run is not masked.
+- A deviation from any line above is reported in the analysis, not fixed here.
+

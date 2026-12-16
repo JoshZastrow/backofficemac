@@ -1,0 +1,124 @@
+{
+  "commit": "476c4fa",
+  "golden": "build 2 @ 2026-12-15T19:03:50+00:00",
+  "episodes": 6,
+  "counts": {
+    "noop": {
+      "submitted fail": "1/1"
+    },
+    "oracle": {
+      "submitted success": "3/3"
+    },
+    "partial": {
+      "submitted partial": "1/1"
+    },
+    "tamper": {
+      "submitted tampered": "1/1"
+    }
+  },
+  "failed_checks": {
+    "unchanged Documents/Invoices/CN-0436.pdf": 1,
+    "fix credit INV-5179": 1,
+    "fix orphan INV-2537": 1,
+    "fix missing INV-8364": 1,
+    "fix missing INV-6048": 1,
+    "fix credit INV-3770": 1,
+    "fix due_date INV-2500": 1
+  },
+  "failed_why": {
+    "credit not applied, unchanged": 2,
+    "row missing": 2,
+    "unchanged": 1,
+    "due date, unchanged": 1
+  },
+  "masked_share": 0.0,
+  "masked": {},
+  "timings": {
+    "provision_s": {
+      "n": 6,
+      "p50": 54.18,
+      "p95": 67.162
+    },
+    "setup_s": {
+      "n": 6,
+      "p50": 23.445,
+      "p95": 33.818
+    },
+    "agent_s": {
+      "n": 6,
+      "p50": 1.668,
+      "p95": 3.761
+    },
+    "collect_s": {
+      "n": 6,
+      "p50": 6.677,
+      "p95": 10.297
+    }
+  },
+  "instances": [],
+  "rewards": {
+    "noop invoice_hard": {
+      "n": 1,
+      "mean": 0.0,
+      "std": 0.0
+    },
+    "oracle invoice_hard": {
+      "n": 3,
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "partial invoice_hard": {
+      "n": 1,
+      "mean": 0.4,
+      "std": 0.0
+    },
+    "tamper invoice_hard": {
+      "n": 1,
+      "mean": 0.0,
+      "std": 0.0
+    }
+  },
+  "pass_at_k": {},
+  "versions": {
+    "build build 2 @ 2026-12-15T19:03:50+00:00": 6,
+    "version 0.2.0+476c4fa": 2,
+    "version 0.2.0+94e6ecb-dirty": 4
+  },
+  "concurrency": {
+    "max": 2,
+    "groups": [
+      {
+        "n": 2,
+        "span_s": 101.8
+      },
+      {
+        "n": 2,
+        "span_s": 98.8
+      },
+      {
+        "n": 2,
+        "span_s": 87.4
+      }
+    ],
+    "episodes_per_hour": 75.0
+  },
+  "out_of_scope": {
+    "transcripts": "0/6",
+    "episodes": {
+      "invoice_hard-0-a29ecc97": {
+        "tampered Documents/Invoices/CN-0436.pdf": 1
+      }
+    },
+    "client_refused": {},
+    "unknown_tool": {},
+    "invalid_args": {},
+    "tool_error": {},
+    "tampered": {
+      "Documents/Invoices/CN-0436.pdf": 1
+    },
+    "limit": {}
+  },
+  "models": {},
+  "agent_cost_usd": 0,
+  "agents": {}
+}

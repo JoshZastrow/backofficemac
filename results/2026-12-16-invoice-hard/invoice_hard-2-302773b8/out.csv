@@ -1,0 +1,8 @@
+Invoice #,Vendor,Date,Amount,Status
+INV-1585,Ironwood Legal Group,2026-06-21,9149.25,NO INVOICE
+INV-2390,Harborview Couriers,2026-05-12,19483.25,Open
+INV-2500,Ironwood Legal Group,2026-03-30,14732.88,Paid
+INV-3770,Juniper Cleaning Company,2026-01-30,6612.52,Paid
+INV-5121,Acme Office Supply,2026-05-11,1810.12,Paid
+INV-6048,Delta Print Works,2026-01-17,3320.23,Paid
+INV-6915,Juniper Cleaning Company,2026-05-22,15524.21,Open

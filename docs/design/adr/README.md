@@ -35,3 +35,4 @@
 | [0032](0032-customer-harness-fit.md) | The environment takes the customer's computer-use actions as they are | WIP | a customer names its policy's action format, or the guest driver gains key down/up |
 
 What the build reused, modified or built: [0002-implementation-spec.md](../specs/0002-implementation-spec.md#reused-modified-or-built).
+| [0033](0033-harder-material-not-longer-tasks.md) | The harder variant gets harder material, not a longer task | WIP | agents saturate invoice_hard too, or a customer supplies its own documents |

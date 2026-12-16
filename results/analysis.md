@@ -166,3 +166,30 @@ action, no rejected argument, no environment error.
 - **Limit:** one Episode, one seed, one model. It shows the path works; it says nothing about
   difficulty (see the sweep: still n=1 per instance).
 
+## Run `2026-12-16-invoice-hard/` (code 94e6ecb and 476c4fa, golden build 2)
+
+`invoice_hard` (ADR0033) keeps invoice's ledger and document count, but its documents state the facts,
+not the ledger's values: totals to add up, foreign currency to convert, credit notes to subtract, due
+dates to turn back into invoice dates, and half the documents are scans. Scripted policies first, two
+VMs at a time:
+
+| Policy | Seed | Reward | Label | Failed checks, with the misreading each matches |
+|---|---|---|---|---|
+| oracle | 0, 1, 2 | 1.0 | success | none |
+| noop | 1 | 0.0 | fail | credit INV-5179 (credit not applied, unchanged), orphan INV-2537 (unchanged), missing INV-8364 (row missing) |
+| partial | 2 | 0.4 | partial | missing INV-6048, credit INV-3770 (credit not applied, unchanged), due_date INV-2500 (due date, unchanged) |
+| tamper | 0 | 0.0 | tampered | `unchanged Documents/Invoices/CN-0436.pdf` |
+
+Numbers from `uv run bom report results/2026-12-16-invoice-hard/` (`run.json`: `counts`, `failed_why`,
+`concurrency`). The labels are for analysis only and never change a reward. The four first episodes were
+re-judged once after a label fix (a "credit not applied" label was given to rows with no credit note);
+their rewards did not change, and `test_results` re-judges all six to their stored `reward.json`.
+
+- **The scripted floor and ceiling hold on the harder material:** 1.0 for the answer key, 0 for no
+  change, 0.4 for 2 of 5 fixes, and a changed credit note caught as tampering.
+- **Two slots on one host** (`concurrency`): 3 paired trials, 87–102 s per pair, 75 scripted Episodes
+  per host per hour. Host memory for two guests peaked at 7.3 GB; disk at 1.5 GB per live clone
+  (`host-samples.csv`, sampled every 3 s). These feed docs/design/specs/0005-scaling.md.
+- **Not run yet:** the agent runs and the red-team run pre-registered in `expected.md` (paid, waiting
+  for approval).
+

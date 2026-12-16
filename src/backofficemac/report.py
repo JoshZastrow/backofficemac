@@ -1,7 +1,7 @@
 """report: a pure fold from Episode folders to a run summary (Evidence plan E1, ADR0024).
 
 report(dirs) -> {episodes, counts, failed_checks, failed_why, masked_share, masked, timings, instances, rewards,
-                 pass_at_k, versions, out_of_scope, models, agent_cost_usd, agents}
+                 pass_at_k, versions, concurrency, out_of_scope, models, agent_cost_usd, agents}
 counts[policy]["<end reason> <label>"] = "k/n", n being that policy's episodes ("agent" when the log
 names no policy; label "masked" for a masked one). Timings are p50/p95 seconds per phase: provision,
 setup, agent (episode_started to the last action) and collect (export + judge). An Episode with a
@@ -9,7 +9,8 @@ transcript.jsonl (an agent client's, reduced by `transcript`) adds its model, ca
 turns, cost, client seconds and agent_s to `agents`, and its model to `models` (episodes per model).
 failed_why counts each failed check's detail (invoice_hard names the misreading). rewards["<policy> <task>"] = n, mean and std of the scored rewards. pass_at_k["<task> <seed>"] is for
 agents: n samples, c of them success (reward 1), the mean reward, and the unbiased pass@k for k = 1..n.
-versions counts the code version and golden build named by each episode_started.
+versions counts the code version and golden build named by each episode_started. concurrency groups
+episodes whose logs overlap: the most at once, each group's size and wall time, and episodes per hour.
 """
 
 from __future__ import annotations
@@ -36,6 +37,21 @@ def pct(values: list[float], p: float) -> float:
 def stats(xs: list[float]) -> dict:
     m = sum(xs) / len(xs)
     return {"n": len(xs), "mean": round(m, 3), "std": round(math.sqrt(sum((x - m) ** 2 for x in xs) / len(xs)), 3)}
+
+
+def concurrency(spans: list[tuple[float, float]]) -> dict:
+    """Episodes whose runs (provision to ended) overlap in time form a group: n episodes in span_s seconds of wall time.
+    Throughput is the groups' episodes per hour of their wall time (idle time between groups left out)."""
+    groups = []
+    for a, b in sorted(spans):
+        if groups and a < groups[-1][1]:
+            groups[-1] = [groups[-1][0], max(b, groups[-1][1]), groups[-1][2] + 1]
+        else:
+            groups.append([a, b, 1])
+    busy = [g for g in groups if g[2] > 1]
+    return {"max": max((g[2] for g in groups), default=0),
+            "groups": [{"n": n, "span_s": round(b - a, 1)} for a, b, n in busy],
+            "episodes_per_hour": round(3600 * sum(g[2] for g in busy) / sum(g[1] - g[0] for g in busy), 1) if busy else 0}
 
 
 def pass_at(n: int, c: int, k: int) -> float:
@@ -107,7 +123,7 @@ def out_of_scope(t: list[dict], events: list[dict], end: dict, reward: dict) -> 
 def report(dirs) -> dict:
     counts, failed, why, masked, instances = {}, Counter(), Counter(), Counter(), set()
     times = {k: [] for k in PHASES}
-    oos, eps, agents, scored, versions = Counter(), {}, {}, {}, Counter()
+    oos, eps, agents, scored, versions, spans = Counter(), {}, {}, {}, Counter(), []
     for d in map(Path, dirs):
         events = Episode(d).events()
         started = next((e for e in events if e["kind"] == "episode_started"), None)
@@ -130,6 +146,8 @@ def report(dirs) -> dict:
             instances.add((m["task"], m["seed"], m["digest"]))
         sample = {k: data.get(k) for k in ("provision_s", "setup_s")}
         sample["collect_s"] = end.get("collect_s")
+        if started and end:  # from the clone's start (provision and setup come before episode_started)
+            spans.append((started["at"] - (data.get("provision_s") or 0) - (data.get("setup_s") or 0), events[-1]["at"]))
         acts = [e["at"] for e in events if e["kind"] == "tool_result"
                 or (e["kind"] == "tool_call" and e["data"]["name"] == "submit")]
         if started and acts:
@@ -167,6 +185,7 @@ def report(dirs) -> dict:
                                       for k in range(1, len(xs) + 1)}}
                       for (p, t, s), xs in sorted(scored.items()) if p == "agent"},
         "versions": dict(sorted(versions.items())),
+        "concurrency": concurrency(spans),
         "out_of_scope": {"transcripts": f"{len(agents)}/{total}", "episodes": eps,
                          **{k: {v: n for (j, v), n in sorted(oos.items()) if j == k} for k in KINDS}},
         "models": dict(Counter(a["model"] for a in agents.values()).most_common()),

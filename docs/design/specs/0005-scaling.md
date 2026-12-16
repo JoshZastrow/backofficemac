@@ -8,7 +8,7 @@ A design, not a load test (0001-macos-rl-environments.md §6). Inputs are named 
 - **Two macOS VMs per host.** macOS licence §2B(iii) sets the limit. Lume's docs say Virtualization enforces it, and `POST /vms/{name}/run` returns 409 at the limit. Only running VMs count. A stopped clone is just disk (we believe this; spike risk 6 asks).
 - **Permitted use.** The same clause allows VMs only for development, testing, macOS Server or personal use. It bars service-bureau use. Before anyone sells hosted capacity, legal has to confirm RL training fits (A6).
 - **Host ≥ guest.** Hosts need macOS 26+ (ADR0004).
-- **Memory.** Lume's docs want a 16 GB host per 8 GB guest. Two slots at our default need about 24 GB (estimate, A18).
+- **Memory.** Lume's docs want a 16 GB host per 8 GB guest. Measured (2026-12-16, `results/2026-12-16-invoice-hard/host-samples.csv`): two running guests sized 8 GB peaked at 7.3 GB of host memory together (about 3.7 GB each) during scripted episodes. An agent episode keeps Numbers and Preview open longer, so plan 24 GB hosts for two slots (A18).
 
 ## Shape
 
@@ -31,6 +31,7 @@ harness ──WS──▶ router ──▶ host k: slot 0 = OpenEnv server :8000
 | `t_ep` | agent time per episode (s) | 77.5 p50, 111.6 p95 measured (3 Claude Code runs on invoice 0); at most `deadline_s` = 1200 |
 | `t_down` | export, grade, delete (s) | 12 measured (`collect_s` 4.5 + teardown 7.5, p50) |
 | `m` | mask rate | 0 of 19 measured |
+| `t_pair` | two episodes on one host at once, provision to `ended` (s) | 87.4, 98.8, 101.8 in 3 trials (scripted `invoice_hard`, agent time near 0; `concurrency` in `results/2026-12-16-invoice-hard/run.json`). Paired: `provision_s` p50 54.2, p95 67.2 (n 6); `setup_s` p50 23.4, p95 33.8 |
 | `H_spare` | spare hosts for loss and image rollouts | a choice |
 
 ```
@@ -39,7 +40,9 @@ episodes/slot/h  = 3600 / (t_boot + t_ep + t_down)
 scored/h (fleet) = 2 * hosts * episodes/slot/h * (1 - m)
 ```
 
-Measured values come from `results/2026-12-15-invoice/run.json` and `docs/design/specs/0007-spike.md` (WP-3d). With them, `episodes/slot/h` = 3600 / (57 + 78 + 12) ≈ 24 for one slot alone. Two slots on one host gave 1.35× one slot, not 2×, because boots contend (2 oracle Episodes in 105 s).
+Measured values come from `results/2026-12-15-invoice/run.json` and `docs/design/specs/0007-spike.md` (WP-3d). With them, `episodes/slot/h` = 3600 / (57 + 78 + 12) ≈ 24 for one slot alone.
+
+**Two slots on one host, measured in 4 trials.** The first (2026-12-15) gave 2 oracle Episodes in 105 s. Three more (2026-12-16) gave 87–102 s per pair, 75 scripted Episodes per host per hour (`bom report` `concurrency`). Boots contend: paired `provision_s` p50 is 54 s against 28 s alone. So for agent episodes a host does `2 * 3600 / (t_boot_paired + t_ep + t_down)` = 2 × 3600 / (78 + 78 + 12) ≈ 43 episodes per hour at the measured `t_ep` p50, and 2 × 3600 / (78 + 1200 + 12) ≈ 5.6 at the deadline. For 100 concurrent rollouts that is 50 hosts plus spares; at the p50 they finish about 2,100 episodes per hour.
 
 **Example (estimates written before the measurements).**
 - For `C` = 100: `hosts = ceil(100/2)` = 50 before spares. That's exact arithmetic.
@@ -56,13 +59,13 @@ Measured values come from `results/2026-12-15-invoice/run.json` and `docs/design
 2. Run `uv run pytest -m vm` against it (ADR0005).
 3. Push it to a private OCI registry: `lume push bom-golden bom-golden:<date> --registry <reg> --organization <org>`.
 4. Each host runs `lume pull bom-golden:<date> bom-golden` before it takes work.
-5. Record the image tag in `reward.json` next to the digest, so a score names its software. Not built yet.
+5. Each Episode names its software: `episode_started` records `version` (package version and git commit) and `build` (the golden marker, for example `build 2 @ 2026-12-15T19:03:50+00:00`). With a registry, the image tag replaces the marker.
 
 We haven't checked whether copying a golden image that contains the customer's Numbers to other hosts they own is licensed (A8).
 
 ## Clones and the warm pool
 
-Every episode clones the stopped golden VM and deletes the clone afterwards (ADR0003). Lume's docs ask for about 50 GB free per macOS guest. We believe clones are APFS copy-on-write, so the real cost per clone should be much less, but nobody has measured it.
+Every episode clones the stopped golden VM and deletes the clone afterwards (ADR0003). Lume's docs ask for about 50 GB free per macOS guest. Clones are APFS copy-on-write. Measured (2026-12-16, `host-samples.csv`): with two clones running, the host's free disk fell by 2.96 GB, so about 1.5 GB per live clone, against the golden's 30 GB. Right after both clones were deleted only 0.9 GB had come back; a few minutes later free disk was above where it started, so APFS frees a deleted clone late, not never. Each Episode folder keeps about 1.5 MB.
 
 **The warm pool runs into the two-VM limit.** Booting the next clone while the current episode runs uses the host's second VM, so the host has only one active slot. Compare two active slots with no pre-boot against one active slot plus one warming:
 
