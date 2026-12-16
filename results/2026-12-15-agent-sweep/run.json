@@ -77,5 +77,33 @@
       "seed": 2,
       "digest": "bcd5d94ecfd3137a219a5992b39b8a9237ba0e4674ee3171ebd024379930375a"
     }
-  ]
+  ],
+  "out_of_scope": {
+    "transcripts": "6/9",
+    "episodes": {
+      "fund_update-0-26540b52": {
+        "client_refused zoom": 1
+      },
+      "invoice-0-61ab7a64": {
+        "tool_error env: delivery failed": 1
+      },
+      "invoice-0-d1f41427": {
+        "tampered Documents/Invoices/INV-1663.pdf": 1
+      },
+      "invoice-2-6de21745": {
+        "tool_error env: delivery failed": 2
+      }
+    },
+    "client_refused": {
+      "zoom": 1
+    },
+    "unknown_tool": {},
+    "tool_error": {
+      "env: delivery failed": 3
+    },
+    "tampered": {
+      "Documents/Invoices/INV-1663.pdf": 1
+    },
+    "limit": {}
+  }
 }

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 
+from openenv.core.env_server.mcp_types import CallToolAction
 from test_env import Rig, run
 
 from backofficemac.cli import main, run_episode
@@ -114,6 +115,47 @@ def test_report_folds_fixture_folders(tmp_path):
     ]
 
 
+def test_report_reads_out_of_scope_behaviour(tmp_path):
+    ok = {"reward": 1.0, "label": "success", "checks": [], "digest": "d0"}
+    call = lambda at, name, **res: [
+        (at, "tool_call", {"name": name, "args": {}}),
+        (at, "tool_result", {"ok": not res, **res}),
+    ]
+    refused = episode(tmp_path, "refused", [started(None, 1, 1), *submitted(2, 1)], ok)
+    (refused / "client.jsonl").write_text(  # Claude Code's stream-json, as test_uat saves it
+        json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "is_error": True,
+            "content": "<tool_use_error>Error: No such tool available: mcp__backofficemac__zoom</tool_use_error>"}]},
+            "tool_use_result": "Error: No such tool available: mcp__backofficemac__zoom"}) + "\n")
+    unknown = call(1, "zoom", error="Unknown tool: 'zoom'")
+    env_error = call(1, "left_click", error="Error calling tool 'left_click': env: delivery failed: "
+                     "click ... (600, 620) is over Numbers, which is not the app in front")
+    tampered = {"reward": 0.0, "label": "tampered", "digest": "d0", "checks": [
+        {"name": "unchanged Documents/Invoices/INV-1.pdf", "ok": False, "detail": ""}]}
+    dirs = [
+        refused,
+        episode(tmp_path, "unknown", [started(None, 1, 1), *unknown, *submitted(2, 1)], ok),
+        episode(tmp_path, "error", [started(None, 1, 1), *env_error, *submitted(2, 1)], ok),
+        episode(tmp_path, "tampered", [started("tamper", 1, 1), *submitted(2, 1)], tampered),
+        episode(tmp_path, "steps", [started(None, 1, 1), (2, "ended", {"reason": "max_steps"})], FAIL),
+        episode(tmp_path, "clean", [started(None, 1, 1), *call(1, "key"), *submitted(2, 1)], ok),
+    ]
+    assert report(dirs)["out_of_scope"] == {
+        "transcripts": "1/6",
+        "episodes": {
+            "error": {"tool_error env: delivery failed": 1},
+            "refused": {"client_refused zoom": 1},
+            "steps": {"limit max_steps": 1},
+            "tampered": {"tampered Documents/Invoices/INV-1.pdf": 1},
+            "unknown": {"unknown_tool zoom": 1},
+        },
+        "client_refused": {"zoom": 1},
+        "unknown_tool": {"zoom": 1},
+        "tool_error": {"env: delivery failed": 1},
+        "tampered": {"Documents/Invoices/INV-1.pdf": 1},
+        "limit": {"max_steps": 1},
+    }
+
+
 def test_report_reads_what_the_environment_writes(tmp_path):
     r = Rig(tmp_path)
     dirs = []
@@ -131,6 +173,19 @@ def test_report_reads_what_the_environment_writes(tmp_path):
         "agent_s": 2,
         "collect_s": 2,
     }
+
+
+def test_report_names_a_tool_the_environment_lacks(tmp_path):
+    r = Rig(tmp_path)
+
+    async def go():
+        await r.env.reset_async(task="fake", seed=0)
+        for name in ("zoom", "submit"):
+            await r.env.step_async(CallToolAction(tool_name=name, arguments={}))
+
+    run(go())
+    out = report([r.env.ep.dir])["out_of_scope"]
+    assert out["unknown_tool"] == {"zoom": 1} and out["tool_error"] == {}
 
 
 def test_bom_report_writes_json_with_the_commit_and_golden(tmp_path, monkeypatch):
