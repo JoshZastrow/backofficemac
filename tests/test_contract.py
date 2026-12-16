@@ -53,3 +53,16 @@ def test_module_contract(name, tmp_path):
     with open(seeded, newline="") as f:
         rows = list(csv.DictReader(f))
     assert rows == json.loads((inst / "answer.json").read_text())["initial"]
+
+
+@pytest.mark.parametrize("task", ["invoice", "invoice_hard"])
+def test_seeds_differ_in_structure_not_only_in_names_and_values(task, tmp_path):
+    """Across seeds, the row count, the kinds of error and where the errors sit all change."""
+    counts, kinds, places = set(), set(), set()
+    for seed in range(10):
+        a = json.loads((tasks.make(task, seed, tmp_path / str(seed)) / "answer.json").read_text())
+        keys = [r[a["key"]] for r in a["initial"]]
+        counts.add(len(a["initial"]))
+        kinds.add(tuple(sorted(e["kind"] for e in a["errors"])))
+        places.add(tuple(sorted(keys.index(e["key"]) for e in a["errors"] if e["key"] in keys)))
+    assert len(counts) > 1 and len(kinds) > 1 and len(places) > 1, (counts, kinds, places)
