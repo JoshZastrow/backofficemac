@@ -14,8 +14,8 @@ bom serve
 This serves OpenEnv at `http://127.0.0.1:8000`. One server drives one VM, so it takes one session at a time.
 
 - `reset` takes `task` and `seed`. Tasks are `invoice` and `fund_update`; each seed is a different variant, and the same seed always gives the same one. In `fund_update` the agent reads its emails as files in the virtual Mac's `Documents/Mail` folder.
-- `step` takes one tool call. The tools are `screenshot`, `zoom`, `left_click`, `right_click`, `middle_click`, `double_click`, `triple_click`, `left_click_drag`, `mouse_move`, `left_mouse_down`, `left_mouse_up`, `cursor_position`, `scroll`, `type`, `key`, `wait` and `submit`. Names and arguments match Anthropic's computer-use toolset (all members but `hold_key`), so a Claude harness passes calls straight through. `list_tools()` gives the argument schemas.
-- Every action returns a 1024 × 768 PNG screenshot. `done` becomes true after `submit`, or at 100 actions or 20 minutes. Then `reward` is set and `observation.metadata` has `reason`, `grade` and `episode_id`.
+- `step` takes one tool call. The tools are `screenshot`, `zoom`, `left_click`, `right_click`, `middle_click`, `double_click`, `triple_click`, `left_click_drag`, `mouse_move`, `left_mouse_down`, `left_mouse_up`, `cursor_position`, `scroll`, `type`, `key`, `wait` and `submit`. All but `submit` are actions of the common computer-use action set (16 of its 17: not `hold_key`), by the same names and arguments; see [Bring your own harness](#bring-your-own-harness). `list_tools()` gives the argument schemas.
+- Every action but `cursor_position` returns a 1024 × 768 PNG screenshot, taken after it; `cursor_position` returns text. `done` becomes true after `submit`, on the 100th action, or at 20 minutes. Then `reward` is set and `observation.metadata` has `reason`, `grade` and `episode_id`.
 
 ```python
 import asyncio, base64
@@ -36,9 +36,169 @@ async def main():
 asyncio.run(main())
 ```
 
+### Bring your own harness
+
+Your harness keeps your model, prompt and trainer; the environment gives screenshots, takes actions and grades the end. One episode:
+
+```python
+import asyncio
+from openenv.core.mcp_client import MCPToolClient
+from openenv.core.env_server.mcp_types import CallToolAction
+
+def policy(instruction: str, history: list) -> tuple[str, dict]:
+    """Your model: the next action's tool name and arguments, given the task and what happened so far."""
+    raise NotImplementedError
+
+def result(obs) -> dict | str:
+    """What an action returned: {"type": "image", "data": <base64 PNG>, ...}, {"type": "text", "text": ...},
+    or the error message as a string."""
+    return obs.error.message if obs.error else obs.result["content"][0]
+
+async def rollout(task: str, seed: int, url: str = "http://127.0.0.1:8000"):
+    async with MCPToolClient(base_url=url, message_timeout_s=600) as env:
+        step = await env.reset(task=task, seed=seed)  # a fresh VM: about a minute
+        instruction = step.observation.metadata["instruction"]
+        history = [("reset", {}, result(step.observation))]
+        while not step.done:
+            tool_name, arguments = policy(instruction, history)
+            step = await env.step(CallToolAction(tool_name=tool_name, arguments=arguments))
+            if not step.done:
+                history.append((tool_name, arguments, result(step.observation)))
+        meta = step.observation.metadata  # reason: submitted, max_steps, deadline or sandbox_lost
+        return history, step.reward, meta["grade"], meta["episode_id"]
+
+history, reward, grade, episode_id = asyncio.run(rollout("invoice", 0))
+print(reward, grade["label"], [c["name"] for c in grade["checks"] if not c["ok"]])
+```
+
+`reward` is between 0 and 1. `grade` has the `label` and the `checks`, as in the episode's `reward.json` (see [Episode records](/manual/records)). If `reset` or `step` raises, the episode was masked: a failure on this Mac, not the agent's. Leave it out of training; it is not a 0. Closing the client before `submit` also masks the episode and deletes its VM.
+
+#### If your policy uses the common computer-use action set
+
+Forward each action's name and input unchanged, as `tool_name` and `arguments`. The environment takes:
+
+| Action | Arguments |
+| --- | --- |
+| `screenshot` | none |
+| `zoom` | `region`: `[x0, y0, x1, y1]`. Returns that region enlarged |
+| `left_click`, `right_click`, `middle_click`, `double_click`, `triple_click` | `coordinate` (optional: the pointer's position if left out), `text` (optional: modifier keys held, such as `shift` or `ctrl+shift`) |
+| `left_click_drag` | `start_coordinate`, `coordinate`, `text` (optional) |
+| `mouse_move` | `coordinate` |
+| `left_mouse_down`, `left_mouse_up` | none. Together they drag: from where the pointer was at `left_mouse_down` to where it is at `left_mouse_up` |
+| `cursor_position` | none. Returns text, such as `X=512, Y=384` |
+| `scroll` | `scroll_direction` (`up`, `down`, `left` or `right`), `scroll_amount` (wheel clicks), `coordinate` (optional). No modifier keys |
+| `type` | `text` |
+| `key` | `text`: a key or chord, such as `Return` or `super+s`; `repeat` (optional) |
+| `wait` | `duration`: seconds, at most 10 |
+| `submit` | none. Ends the episode and grades it |
+
+- Coordinates are `[x, y]` pixels in the screenshot the environment returns: 1024 × 768, from the top left. `reset` gives the size in `observation.metadata["screen"]`. Nothing is scaled; if your model sees the screen at another size, scale its coordinates back to 1024 × 768. After `zoom`, coordinates are still full-screen pixels.
+- `super` is the Command key; `cmd` and `command` also work. `alt` is Option. Key names are not case-sensitive.
+- A longer `wait` is cut to 10 seconds, not refused.
+- `hold_key` is not supported: it returns an `unsupported action` error (see below). To hold a modifier through a click or drag, use that action's `text`.
+- The set has no action to finish a task, so give your policy a `submit` tool of its own and forward its calls too.
+
+#### If your policy emits PyAutoGUI-style actions
+
+Translate each call first, then step each resulting tool call in order. Positive `scroll` amounts scroll up and negative ones down; positive `hscroll` amounts scroll right. Key names the `key` action spells differently are renamed: `command` and `win` become `super`, `option` becomes `alt`, `enter` becomes `Return` and `esc` becomes `Escape`. Other names pass through unchanged.
+
+| PyAutoGUI call | Tool calls |
+| --- | --- |
+| `pyautogui.click(100, 200)` | `left_click {"coordinate": [100, 200]}` |
+| `pyautogui.click(x=100, y=200, clicks=2)` | `double_click {"coordinate": [100, 200]}` |
+| `pyautogui.click(button="right")` | `right_click {}` |
+| `pyautogui.doubleClick(100, 200)` | `double_click {"coordinate": [100, 200]}` |
+| `pyautogui.tripleClick(100, 200)` | `triple_click {"coordinate": [100, 200]}` |
+| `pyautogui.rightClick(100, 200)` | `right_click {"coordinate": [100, 200]}` |
+| `pyautogui.middleClick(100, 200)` | `middle_click {"coordinate": [100, 200]}` |
+| `pyautogui.moveTo(100, 200)` | `mouse_move {"coordinate": [100, 200]}` |
+| `pyautogui.dragTo(300, 400)` | `left_mouse_down {}`, `mouse_move {"coordinate": [300, 400]}`, `left_mouse_up {}` |
+| `pyautogui.mouseDown(100, 200)` | `mouse_move {"coordinate": [100, 200]}`, `left_mouse_down {}` |
+| `pyautogui.mouseUp()` | `left_mouse_up {}` |
+| `pyautogui.scroll(-5)` | `scroll {"scroll_direction": "down", "scroll_amount": 5}` |
+| `pyautogui.scroll(3, x=100, y=200)` | `scroll {"scroll_direction": "up", "scroll_amount": 3, "coordinate": [100, 200]}` |
+| `pyautogui.hscroll(4)` | `scroll {"scroll_direction": "right", "scroll_amount": 4}` |
+| `pyautogui.write("Acme Corp")` | `type {"text": "Acme Corp"}` |
+| `pyautogui.typewrite(["tab", "enter"])` | `key {"text": "tab", "repeat": 1}`, `key {"text": "Return", "repeat": 1}` |
+| `pyautogui.press("down", presses=3)` | `key {"text": "down", "repeat": 3}` |
+| `pyautogui.hotkey("command", "s")` | `key {"text": "super+s"}` |
+| `time.sleep(2)` | `wait {"duration": 2}` |
+| `pyautogui.keyDown("shift")`, `pyautogui.keyUp("shift")` | none. To hold a modifier through a click, put it in the click's `text`: `left_click {"coordinate": [100, 200], "text": "shift"}` |
+
+Your dataset's end-of-task action maps to `submit {}`. Only the left button can be held, so `mouseDown`, `mouseUp` and `dragTo` with another button have no equivalent.
+
+```python
+import ast
+
+KEYS = {"command": "super", "cmd": "super", "win": "super", "option": "alt", "enter": "Return", "esc": "Escape"}
+PARAMS = {"click": "x y clicks interval button", "doubleClick": "x y", "tripleClick": "x y", "rightClick": "x y",
+          "middleClick": "x y", "moveTo": "x y", "dragTo": "x y", "mouseDown": "x y button", "mouseUp": "x y button",
+          "scroll": "clicks x y", "hscroll": "clicks x y", "write": "message", "typewrite": "message",
+          "press": "keys presses", "hotkey": "", "sleep": "seconds"}  # positional parameters
+CLICKS = {"doubleClick": ("left", 2), "tripleClick": ("left", 3), "rightClick": ("right", 1), "middleClick": ("middle", 1)}
+BUTTONS = {("left", 1): "left_click", ("left", 2): "double_click", ("left", 3): "triple_click",
+           ("right", 1): "right_click", ("middle", 1): "middle_click"}
+
+def translate(call: str) -> list[tuple[str, dict]]:
+    """One PyAutoGUI call, such as 'pyautogui.click(x=100, y=200)', as tool calls to step in order."""
+    node = ast.parse(call, mode="eval").body
+    fn = getattr(node.func, "attr", getattr(node.func, "id", ""))
+    if fn not in PARAMS:
+        raise ValueError(f"no equivalent for {call}")
+    pos = [ast.literal_eval(a) for a in node.args]
+    a = dict(zip(PARAMS[fn].split(), pos)) | {k.arg: ast.literal_eval(k.value) for k in node.keywords}
+    at = {"coordinate": [a["x"], a["y"]]} if a.get("x") is not None else {}
+    key = lambda k: KEYS.get(k.lower(), k)
+    if fn in ("click", *CLICKS):
+        return [(BUTTONS[CLICKS.get(fn, (a.get("button", "left"), a.get("clicks", 1)))], at)]
+    if fn == "moveTo":
+        return [("mouse_move", at)]
+    if fn in ("dragTo", "mouseDown", "mouseUp") and a.get("button", "left") == "left":
+        if fn == "dragTo":  # from where the pointer is
+            return [("left_mouse_down", {}), ("mouse_move", at), ("left_mouse_up", {})]
+        return ([("mouse_move", at)] if at else []) + [("left_mouse_" + fn[5:].lower(), {})]
+    if fn in ("scroll", "hscroll"):
+        way = ("up", "down") if fn == "scroll" else ("right", "left")
+        return [("scroll", {"scroll_direction": way[a["clicks"] < 0], "scroll_amount": abs(a["clicks"]), **at})]
+    if fn in ("write", "typewrite") and isinstance(a["message"], str):
+        return [("type", {"text": a["message"]})]
+    if fn in ("press", "typewrite"):  # a key name, or a list of them
+        keys = a.get("keys", a.get("message"))
+        keys = [keys] if isinstance(keys, str) else keys
+        return [("key", {"text": key(k), "repeat": a.get("presses", 1)}) for k in keys]
+    if fn == "hotkey":
+        return [("key", {"text": "+".join(map(key, pos))})]
+    if fn == "sleep":
+        return [("wait", {"duration": a["seconds"]})]
+    raise ValueError(f"no equivalent for {call}")  # a button other than left
+```
+
+#### Actions we don't support
+
+An action the environment does not offer comes back as an error instead of a screenshot, and the episode goes on:
+
+```python
+step.observation.error.error_type  # "tool_not_found"
+step.observation.error.message     # "unsupported action 'press'; supported: screenshot, zoom, left_click, ..."
+```
+
+Arguments it cannot take come back the same way, as `invalid_args`. Either one counts as a step toward the 100. In [`run.json`](/manual/records#run-summary), `out_of_scope.unknown_tool` counts the unsupported actions by name, so you can see what your policy asked for that the environment lacks.
+
+#### Run the harness on another machine
+
+On the Mac, serve on every interface:
+
+```bash
+bom serve --host 0.0.0.0 --port 8000
+```
+
+Then point the client at `http://<mac>:8000`. The port has no authentication: anyone who can reach it can drive the VM. Keep it on a private network, or leave `bom serve` on `127.0.0.1` and reach it through an SSH tunnel from the harness machine, `ssh -N -L 8000:127.0.0.1:8000 you@<mac>`, with the client on `http://127.0.0.1:8000`.
+
+One server takes one episode at a time. To run two at once on one Mac, start a second server on another port, `bom serve --port 8001`.
+
 ## A coding agent, over MCP
 
-`bom mcp` is a local MCP server that your agent starts itself. It has `start_task(task, seed)` (about a minute) and the same tools as above. `submit` returns the reward and the checks that failed. If the agent quits mid-task, the episode is masked and its VM deleted.
+`bom mcp` is a local MCP server that your agent starts itself. Any MCP client can use it if its model calls tools and reads images returned in tool results. It has `start_task(task, seed)` (about a minute) and the same tools as above. `submit` returns the reward and the checks that failed. If the agent quits mid-task, the episode is masked and its VM deleted.
 
 **Claude Code**
 
@@ -63,7 +223,7 @@ args = ["mcp"]
 tool_timeout_sec = 600  # start_task takes about a minute
 ```
 
-**opencode**: add to `opencode.json` (older configs put `backofficemac` directly under `mcp`; both work):
+**opencode** (not yet tested with Back Office Mac): add to `opencode.json` (older configs put `backofficemac` directly under `mcp`; both work):
 
 ```json
 {"mcp": {"servers": {"backofficemac": {"type": "local", "command": ["bom", "mcp"]}}}}
