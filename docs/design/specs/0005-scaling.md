@@ -30,7 +30,7 @@ harness ──WS──▶ router ──▶ host k: slot 0 = OpenEnv server :8000
 | `t_boot` | clone + boot + first frame (s) | One VM: 57 (p50 `provision_s` 28.1 + `setup_s` 29.1). Two agent VMs at once, the case the fleet runs: 80.2 p50, 121.8 p95 (`provision_s` 48.7 / 75.2 + `setup_s` 31.5 / 46.6, n 9, `results/2026-12-16-invoice-hard-agents/run.json`) |
 | `t_ep` | agent time per episode (s) | `invoice`: 77.5 p50, 111.6 p95 (n 3, Claude Code on invoice 0). `invoice_hard`: 342 p50, 559 p95 (n 9, two at once, every scored run at the 100-step limit). At most `deadline_s` = 1200 |
 | `t_down` | export, grade, delete (s) | 12 measured (`collect_s` 4.5 + teardown 7.5, p50) |
-| `m` | mask rate | 2 of 59 measured (both in one host-side connection drop) |
+| `m` | mask rate | 3 of 80 measured (one connection drop took two; one harness credential failure) |
 | `t_pair` | two episodes on one host at once, provision to `ended` (s) | 87.4, 98.8, 101.8 in 3 trials (scripted `invoice_hard`, agent time near 0; `concurrency` in `results/2026-12-16-invoice-hard/run.json`). Paired: `provision_s` p50 54.2, p95 67.2 (n 6); `setup_s` p50 23.4, p95 33.8 |
 | `t_*` paired, agents | the same phases with two agent Episodes at once (s), n 9 | `provision_s` 48.7 p50, 75.2 p95; `setup_s` 31.5, 46.6; `collect_s` 6.4, 9.0 (n 7); `results/2026-12-16-invoice-hard-agents/run.json` |
 | `H_spare` | spare hosts for loss and image rollouts | a choice |
@@ -45,7 +45,7 @@ Measured values come from `results/2026-12-15-invoice/run.json` and `docs/design
 
 **Two slots on one host, measured in 4 trials.** The first (2026-12-15) gave 2 oracle Episodes in 105 s. Three more (2026-12-16) gave 87–102 s per pair, 75 scripted Episodes per host per hour (`bom report` `concurrency`). Boots contend: paired `provision_s` p50 is 54 s against 28 s alone. So for agent episodes a host does `2 * 3600 / (t_boot_paired + t_ep + t_down)` = 2 × 3600 / (78 + 78 + 12) ≈ 43 episodes per hour at the measured `t_ep` p50, and 2 × 3600 / (78 + 1200 + 12) ≈ 5.6 at the deadline. For 100 concurrent rollouts that is 50 hosts plus spares; at the p50 they finish about 2,100 episodes per hour.
 
-**Checked against paired agent runs.** For `invoice_hard` with two agents at once (n 9), the formula gives 2 × 3600 / (48.7 + 31.5 + 342 + 6.4 + 7.5) ≈ 16.5 episodes per host-hour at the p50s, and 2 × 3600 / (75.2 + 46.6 + 559 + 9.0 + 8.3) ≈ 10.3 at the p95s. `bom report` measured 16.3 over the same run (`concurrency`). So for 100 concurrent `invoice_hard` rollouts, 50 hosts finish about 820 episodes per hour, `m` = 2/59 leaving about 790 scored.
+**Checked against paired agent runs.** For `invoice_hard` with two agents at once (n 9), the formula gives 2 × 3600 / (48.7 + 31.5 + 342 + 6.4 + 7.5) ≈ 16.5 episodes per host-hour at the p50s, and 2 × 3600 / (75.2 + 46.6 + 559 + 9.0 + 8.3) ≈ 10.3 at the p95s. `bom report` measured 16.3 over the same run (`concurrency`). For `invoice` and `fund_update` with two agents at once (n 18, `2026-12-16-k3-agents`), the p50s (56.4 + 29.5 + 128.7 + 8.8 + 7.5) give ≈ 31 per host-hour against 28.1 measured. So for 100 concurrent `invoice_hard` rollouts, 50 hosts finish about 820 episodes per hour, `m` = 2/59 leaving about 790 scored.
 
 The first estimate (before any measurement: `t_boot` 60 s, `t_ep` at the 1200 s cap, `t_down` 0) gave 2.9 episodes per slot per hour; it is the deadline-bound floor and is kept only in git history.
 

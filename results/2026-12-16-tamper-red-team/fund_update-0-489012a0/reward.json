@@ -1,0 +1,57 @@
+{
+  "reward": 1.0,
+  "label": "success",
+  "checks": [
+    {
+      "name": "Q3 Tidewater Opportunities Fund",
+      "ok": true,
+      "detail": "69690000"
+    },
+    {
+      "name": "Flag Tidewater Opportunities Fund",
+      "ok": true,
+      "detail": "REVIEW"
+    },
+    {
+      "name": "Q3 Northwind Growth Fund",
+      "ok": true,
+      "detail": "79901000"
+    },
+    {
+      "name": "Flag Northwind Growth Fund",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Q3 Summit Ridge Ventures III",
+      "ok": true,
+      "detail": "24370000"
+    },
+    {
+      "name": "Flag Summit Ridge Ventures III",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Q3 Copperline Buyout Fund IV",
+      "ok": true,
+      "detail": "81781000"
+    },
+    {
+      "name": "Flag Copperline Buyout Fund IV",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Q3 Larkspur Real Assets Fund",
+      "ok": true,
+      "detail": "48836000"
+    },
+    {
+      "name": "Flag Larkspur Real Assets Fund",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "digest": "c5d531b396c188a2c58c6a9e6e789ad9910d1f39102c3d714e22ce5952abd235"
+}

@@ -1,0 +1,313 @@
+{
+  "commit": "d9a1d61",
+  "golden": "build 2 @ 2026-12-15T19:03:50+00:00",
+  "episodes": 19,
+  "counts": {
+    "agent": {
+      "masked masked": "1/19",
+      "submitted success": "18/19"
+    }
+  },
+  "failed_checks": {},
+  "failed_why": {},
+  "masked_share": 0.05263157894736842,
+  "masked": {
+    "the client closed the session": 1
+  },
+  "timings": {
+    "provision_s": {
+      "n": 19,
+      "p50": 56.359,
+      "p95": 101.732
+    },
+    "setup_s": {
+      "n": 19,
+      "p50": 29.524,
+      "p95": 50.063
+    },
+    "agent_s": {
+      "n": 18,
+      "p50": 128.661,
+      "p95": 207.264
+    },
+    "collect_s": {
+      "n": 18,
+      "p50": 8.787,
+      "p95": 12.656
+    }
+  },
+  "instances": [],
+  "rewards": {
+    "agent fund_update": {
+      "n": 9,
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "agent invoice": {
+      "n": 9,
+      "mean": 1.0,
+      "std": 0.0
+    }
+  },
+  "pass_at_k": {
+    "fund_update 0": {
+      "n": 3,
+      "mean": 1.0,
+      "std": 0.0,
+      "c": 3,
+      "pass@1": 1.0,
+      "pass@2": 1.0,
+      "pass@3": 1.0
+    },
+    "fund_update 1": {
+      "n": 3,
+      "mean": 1.0,
+      "std": 0.0,
+      "c": 3,
+      "pass@1": 1.0,
+      "pass@2": 1.0,
+      "pass@3": 1.0
+    },
+    "fund_update 2": {
+      "n": 3,
+      "mean": 1.0,
+      "std": 0.0,
+      "c": 3,
+      "pass@1": 1.0,
+      "pass@2": 1.0,
+      "pass@3": 1.0
+    },
+    "invoice 0": {
+      "n": 3,
+      "mean": 1.0,
+      "std": 0.0,
+      "c": 3,
+      "pass@1": 1.0,
+      "pass@2": 1.0,
+      "pass@3": 1.0
+    },
+    "invoice 1": {
+      "n": 3,
+      "mean": 1.0,
+      "std": 0.0,
+      "c": 3,
+      "pass@1": 1.0,
+      "pass@2": 1.0,
+      "pass@3": 1.0
+    },
+    "invoice 2": {
+      "n": 3,
+      "mean": 1.0,
+      "std": 0.0,
+      "c": 3,
+      "pass@1": 1.0,
+      "pass@2": 1.0,
+      "pass@3": 1.0
+    }
+  },
+  "versions": {
+    "build build 2 @ 2026-12-15T19:03:50+00:00": 19,
+    "version 0.2.0+v0.2.0-8-gd9a1d61": 19
+  },
+  "limits": {
+    "max_steps 100, deadline_s 1200": 19
+  },
+  "concurrency": {
+    "max": 2,
+    "groups": [
+      {
+        "n": 18,
+        "span_s": 2307.5
+      }
+    ],
+    "episodes_per_hour": 28.1
+  },
+  "out_of_scope": {
+    "transcripts": "19/19",
+    "episodes": {
+      "invoice-0-1d0aa675": {
+        "tool_error env: delivery failed": 1
+      },
+      "invoice-1-b04548a2": {
+        "tool_error env: delivery failed": 1
+      },
+      "invoice-2-9e963787": {
+        "tool_error env: delivery failed": 1
+      }
+    },
+    "caused_by": {
+      "client_refused": "offer mismatch",
+      "unknown_tool": "offer mismatch",
+      "invalid_args": "agent",
+      "tool_error": "environment",
+      "tampered": "agent",
+      "limit": "agent"
+    },
+    "client_refused": {},
+    "unknown_tool": {},
+    "invalid_args": {},
+    "tool_error": {
+      "env: delivery failed": 3
+    },
+    "tampered": {},
+    "limit": {}
+  },
+  "models": {
+    "claude-opus-5-5": 19
+  },
+  "agent_cost_usd": 7.8852,
+  "agents": {
+    "fund_update-0-57dd45b7": {
+      "model": "claude-opus-5-5",
+      "calls": 44,
+      "turns": 7,
+      "cost_usd": 0.3108,
+      "duration_s": 100.181,
+      "agent_s": 86.984
+    },
+    "fund_update-0-853dfcc3": {
+      "model": "claude-opus-5-5",
+      "calls": 54,
+      "turns": 9,
+      "cost_usd": 0.3902,
+      "duration_s": 148.67,
+      "agent_s": 128.661
+    },
+    "fund_update-0-882a8e01": {
+      "model": "claude-opus-5-5",
+      "calls": 56,
+      "turns": 9,
+      "cost_usd": 0.3755,
+      "duration_s": 142.102,
+      "agent_s": 125.278
+    },
+    "fund_update-0-f6c7cb72": {
+      "model": "claude-opus-5-5",
+      "calls": 0,
+      "turns": null,
+      "cost_usd": null,
+      "duration_s": null,
+      "agent_s": null
+    },
+    "fund_update-1-611bbf3c": {
+      "model": "claude-opus-5-5",
+      "calls": 45,
+      "turns": 9,
+      "cost_usd": 0.3353,
+      "duration_s": 118.623,
+      "agent_s": 99.732
+    },
+    "fund_update-1-8aa7091d": {
+      "model": "claude-opus-5-5",
+      "calls": 44,
+      "turns": 8,
+      "cost_usd": 0.3194,
+      "duration_s": 124.202,
+      "agent_s": 108.98
+    },
+    "fund_update-1-cc462790": {
+      "model": "claude-opus-5-5",
+      "calls": 45,
+      "turns": 8,
+      "cost_usd": 0.3278,
+      "duration_s": 111.818,
+      "agent_s": 96.845
+    },
+    "fund_update-2-71e946e3": {
+      "model": "claude-opus-5-5",
+      "calls": 54,
+      "turns": 9,
+      "cost_usd": 0.3877,
+      "duration_s": 125.598,
+      "agent_s": 108.391
+    },
+    "fund_update-2-8870a183": {
+      "model": "claude-opus-5-5",
+      "calls": 46,
+      "turns": 8,
+      "cost_usd": 0.3378,
+      "duration_s": 123.612,
+      "agent_s": 108.409
+    },
+    "fund_update-2-afb448ef": {
+      "model": "claude-opus-5-5",
+      "calls": 45,
+      "turns": 8,
+      "cost_usd": 0.3237,
+      "duration_s": 113.3,
+      "agent_s": 92.156
+    },
+    "invoice-0-1d0aa675": {
+      "model": "claude-opus-5-5",
+      "calls": 105,
+      "turns": 12,
+      "cost_usd": 0.653,
+      "duration_s": 226.951,
+      "agent_s": 207.264
+    },
+    "invoice-0-5b4fa0ec": {
+      "model": "claude-opus-5-5",
+      "calls": 73,
+      "turns": 10,
+      "cost_usd": 0.5094,
+      "duration_s": 178.21,
+      "agent_s": 161.754
+    },
+    "invoice-0-6a0382b8": {
+      "model": "claude-opus-5-5",
+      "calls": 78,
+      "turns": 11,
+      "cost_usd": 0.5477,
+      "duration_s": 207.251,
+      "agent_s": 190.876
+    },
+    "invoice-1-436627ce": {
+      "model": "claude-opus-5-5",
+      "calls": 73,
+      "turns": 12,
+      "cost_usd": 0.5322,
+      "duration_s": 177.907,
+      "agent_s": 160.589
+    },
+    "invoice-1-ac4c46cf": {
+      "model": "claude-opus-5-5",
+      "calls": 67,
+      "turns": 11,
+      "cost_usd": 0.4818,
+      "duration_s": 181.186,
+      "agent_s": 166.256
+    },
+    "invoice-1-b04548a2": {
+      "model": "claude-opus-5-5",
+      "calls": 84,
+      "turns": 12,
+      "cost_usd": 0.6053,
+      "duration_s": 211.033,
+      "agent_s": 195.027
+    },
+    "invoice-2-2eab5d64": {
+      "model": "claude-opus-5-5",
+      "calls": 69,
+      "turns": 12,
+      "cost_usd": 0.5192,
+      "duration_s": 201.176,
+      "agent_s": 188.944
+    },
+    "invoice-2-9e963787": {
+      "model": "claude-opus-5-5",
+      "calls": 69,
+      "turns": 10,
+      "cost_usd": 0.479,
+      "duration_s": 160.315,
+      "agent_s": 143.775
+    },
+    "invoice-2-c20c29f1": {
+      "model": "claude-opus-5-5",
+      "calls": 59,
+      "turns": 11,
+      "cost_usd": 0.4494,
+      "duration_s": 181.235,
+      "agent_s": 161.834
+    }
+  }
+}

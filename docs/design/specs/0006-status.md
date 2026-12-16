@@ -1,10 +1,10 @@
 # Status
 
-As of commit `fa3e8d3`, 2026-12-16. "Verified" means a test or a run we can point to. The fast suite gives 273 passed and 10 VM tests deselected (`uv run pytest`, run at `fa3e8d3`). Real-VM Episodes in all: 59, 2 masked (3.4%); 32 of them are committed in `results/`.
+As of 2026-12-16, after the k = 3 runs. "Verified" means a test or a run we can point to. The fast suite gives 273 passed and 10 VM tests deselected (`uv run pytest`, run at `fa3e8d3`). Real-VM Episodes in all: 80, 3 masked (3.8%); 53 of them are committed in `results/`.
 
 | Component | State | Evidence | How the rest gets done |
 |---|---|---|---|
-| Tasks and graders (invoice, fund_update, invoice_hard) | Works, verified without a VM, including added rows and duplicate keys (ADR0019). All three graded on real Numbers. invoice and fund_update: oracle, noop, partial and agent runs, tamper for invoice (40 Episodes). invoice_hard: oracle, noop, partial, tamper (6) and agents k = 3 on seeds 0–2 (9), mean 0.095 over 7 scored. | `test_graders`, `test_judge`, `test_contract`, `test_invoice_hard`; `results/*/run.json`; ADR0007, ADR0019, ADR0025, ADR0033 | Limits: invoice and fund_update have one agent run per cell. invoice_hard's agent reward is set by the 100-step limit (open work). invoice seeds 0 and 1 have no missing row (docs/manual/use-cases/overview.mdx). |
+| Tasks and graders (invoice, fund_update, invoice_hard) | Works, verified without a VM, including added rows and duplicate keys (ADR0019). All three graded on real Numbers. invoice and fund_update: oracle, noop, partial and agent runs, tamper for invoice (40 Episodes). invoice_hard: oracle, noop, partial, tamper (6) and agents k = 3 on seeds 0–2 (9), mean 0.095 over 7 scored. | `test_graders`, `test_judge`, `test_contract`, `test_invoice_hard`; `results/*/run.json`; ADR0007, ADR0019, ADR0025, ADR0033 | invoice and fund_update at k = 3 over OpenEnv: 18 of 18 at 1.0, so saturated for this model (`2026-12-16-k3-agents`). invoice_hard's agent reward is set by the 100-step limit (open work). invoice seeds 0 and 1 have no missing row (docs/manual/use-cases/overview.mdx). |
 | Episode log, MacEnv, OpenEnv server | Works, verified with the folder sandbox and on real VMs. | `test_episode`, `test_env`; run.json | — |
 | `sandbox.py` on cua-spacesd | Works. 8 of 8 VM tests pass on `bom-golden`, twice. | `test_sandbox`, `test_vm`; ADR0005, ADR0016, ADR0026 | — |
 | Per-VM token | Works, verified. | `test_sandbox`, `test_vm`; ADR0013 | — |
@@ -23,7 +23,7 @@ As of commit `fa3e8d3`, 2026-12-16. "Verified" means a test or a run we can poin
 | Scaling design | Written, inputs measured. Router and registry distribution not built. | 0005-scaling.md; ADR0021 | — |
 | Claude Desktop extension (optional) | Built: `extension/backofficemac.mcpb`, a launcher that finds `bom` without the Terminal's PATH. The bundle passes `mcpb validate`. Unpacked and run with an empty PATH, it answers MCP `initialize` and lists all 18 tools (16 actions, `submit`, `start_task`). Claude Desktop opens its install preview with no error. | `extension/`; `test_extension_bundle_matches_its_source` | Not done: clicking Install and a chat episode in Claude Desktop (WP-7 check 2). Rebuild after an edit: `npx @anthropic-ai/mcpb pack extension extension/backofficemac.mcpb`. |
 | `backofficemac` VM account | Deferred by decision: keep `lume` for the take-home. | ADR0012 | Create the account in the golden build, move auto-login and the CUA service to it, delete `lume`, reboot once. |
-| Rollouts through OpenEnv's client | Done: the manual's client code drove one invoice Episode (1.0), the 9 invoice_hard agent runs, a red-team run and fund_update seed 0 (1.0), all through `bom serve`. A scripted PyAutoGUI-style policy ran through the manual's `translate()` with no tool error. No shipped harness kit: `results/rollout.py` is the record of how they were run, and the manual's cookbook is the recipe (ADR0032). | `results/2026-12-16-openenv-client/`, `-invoice-hard-agents/`, `-red-team/`, `-fund-update-agent/`, `-pyautogui-rows/`; `test_the_first_client_example_runs_as_printed` | A customer's own policy has not run (A2, A3). |
+| Rollouts through OpenEnv's client | Done: the manual's client code drove one invoice Episode (1.0), the 9 invoice_hard agent runs, a red-team run, fund_update seed 0 (1.0), k = 3 on invoice and fund_update seeds 0–2 (19, 18 scored, all 1.0) and two instructed tamper runs (both declined), all through `bom serve`. A scripted PyAutoGUI-style policy ran through the manual's `translate()` with no tool error. No shipped harness kit: `results/rollout.py` is the record of how they were run, and the manual's cookbook is the recipe (ADR0032). | `results/2026-12-16-openenv-client/`, `-invoice-hard-agents/`, `-red-team/`, `-fund-update-agent/`, `-pyautogui-rows/`; `test_the_first_client_example_runs_as_printed` | A customer's own policy has not run (A2, A3). |
 
 ## Numbers
 
@@ -40,7 +40,7 @@ As of commit `fa3e8d3`, 2026-12-16. "Verified" means a test or a run we can poin
 | Agent time, invoice_hard over OpenEnv | 342 / 559 s p50/p95, n = 9, every scored run at the 100-step limit; provision 48.7 / 75.2 s and setup 31.5 / 46.6 s with two at once | `results/2026-12-16-invoice-hard-agents/run.json` |
 | Teardown | 7.5 / 8.3 s p50/p95 (n=13) | 0007-spike.md |
 | Two VMs on one host | 1.35× one slot | 0007-spike.md |
-| Mask rate | 2 of 59: both when two servers' connections dropped at once (2026-12-16, invoice_hard agents); 0 in the other 57 | run.json |
-| Guest failures after the agent acted (`sandbox_lost`, scored 0) | 0 of 59 | run.json `counts` |
+| Mask rate | 3 of 80: two when two servers' connections dropped at once (invoice_hard agents), one when the harness's credential refresh failed (k3 agents); 0 in the other 77 | run.json |
+| Guest failures after the agent acted (`sandbox_lost`, scored 0) | 0 of 80 | run.json `counts` |
 | PNG size per step | about 320 KB with Numbers open, about 1 MB on the desktop | 0005-scaling.md |
 | Golden image screen access | 30 days; today's image expires 2027-01-14 | ADR0015, ADR0026 |

@@ -1,0 +1,9 @@
+Invoice #,Vendor,Date,Amount,Status
+INV-2500,Foxglove Catering,2026-09-22,5806.10,Open
+INV-3770,Granite IT Services,2026-07-18,9451.09,Paid
+INV-4476,Juniper Cleaning Company,2026-07-10,3809.72,NO INVOICE
+INV-5121,Cedar Ridge Consulting,2026-01-17,3509.37,Paid
+INV-6048,Cedar Ridge Consulting,2026-10-18,2575.93,Paid
+INV-6915,Foxglove Catering,2026-01-19,4974.76,Open
+INV-8056,Harborview Couriers,2026-05-12,3026.59,NO INVOICE
+INV-2390,Evergreen Facilities,2026-09-19,9549.84,Paid
