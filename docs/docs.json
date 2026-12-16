@@ -10,6 +10,7 @@
       {
         "group": "Get started",
         "pages": [
+          "manual/introduction",
           "manual/index",
           "manual/connect",
           "manual/records",

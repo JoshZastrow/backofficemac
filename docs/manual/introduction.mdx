@@ -1,0 +1,54 @@
+---
+title: "Back Office Mac"
+description: "Native macOS environments for reinforcement learning."
+---
+
+Back Office Mac gives an AI agent real back-office work to do on a Mac, and scores the result.
+
+Each task runs in its own virtual Mac. The agent sees the screen and uses the mouse and keyboard, as a person would, to work in native apps such as Finder and Numbers: reconcile a ledger against a folder of invoices, or update a portfolio from a quarter's emails. When it submits, a grader checks the files it left and returns a reward from 0 to 1, with partial credit.
+
+## Why it matters
+
+AI agents still struggle with everyday work on a Mac: reading a stack of PDFs, finding the right row in a spreadsheet, noticing that a later email corrects an earlier one. Reinforcement learning can teach these skills, but only with many attempts at realistic work and feedback you can trust. A benchmark measures the skill. Back Office Mac is for building it.
+
+Training is expensive, so an environment must earn its cost. Back Office Mac is built around five things:
+
+- **A reward you can trust.** A weak grader teaches bad habits. Each grader checks every fix the task needs, takes points off for damage to correct data, and gives 0 for changing the source documents. Doing nothing scores 0. The answer key never enters the virtual Mac.
+- **Realistic work.** Tasks unlike real work don't carry over to real use. The tasks use what a back-office team sees: invoices in different layouts, scans, two-page PDFs, credit notes, foreign currencies, and email corrections.
+- **A learning signal in every attempt.** Partial credit means a nearly right attempt scores more than a wrong one. In the harder invoice task, a failed check also names the likely misreading. Each task is short and needs careful reading, rather than a long chain of easy steps.
+- **A clean start every time.** Each attempt starts from the same template Mac, and the copy is deleted afterwards. A seed changes the data, so an agent can't memorize answers, and the same task and seed always give the same files.
+- **Your stack, unchanged.** Keep your own model, computer-use harness and trainer. Connect over OpenEnv's `reset` / `step` / `state`, or add Back Office Mac to a coding agent as an MCP server. If your Mac fails during an attempt, the score is **masked**: left out of training, never counted as 0.
+
+## How an attempt works
+
+1. **Reset.** A fresh virtual Mac is copied from the template and the task's files are put in it, which takes about a minute. The agent gets the instruction and a screenshot.
+2. **Step.** The agent clicks, types, scrolls and presses keys. Each action returns a new screenshot.
+3. **Submit.** The grader reads the table the agent saved and returns the reward. An attempt also ends after 100 actions or 20 minutes.
+4. **Record.** The virtual Mac is deleted. Every action, screenshot and score stays in a folder on your Mac, so you can see what the agent did and why it scored what it did.
+
+## The tasks
+
+- **Invoice reconciliation** (`invoice`): fix a ledger in Numbers so it matches a folder of PDF invoices.
+- **Harder invoice reconciliation** (`invoice_hard`): the same job, but the agent must work out each value from scans, line items, exchange rates, credit notes and payment terms.
+- **Quarterly fund update** (`fund_update`): fill in each fund's value from its email, use the correction when one arrives, and flag large changes.
+
+## What it runs on
+
+Today Back Office Mac runs on one Apple Silicon Mac with macOS 26, one or two attempts at a time. The current tasks are within reach of a strong agent; see [Known weak spots](/manual/tasks#known-weak-spots).
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card title="Install" icon="download" href="/manual/index">
+    One command sets up the virtual Mac and Numbers.
+  </Card>
+  <Card title="Connect your agent" icon="plug" href="/manual/connect">
+    A training harness over OpenEnv, or a coding agent over MCP.
+  </Card>
+  <Card title="Tasks" icon="list-check" href="/manual/tasks">
+    What each task asks, how it is graded, and how to add one.
+  </Card>
+  <Card title="Episode records" icon="folder-open" href="/manual/records">
+    What each attempt leaves on disk, and how to read its score.
+  </Card>
+</CardGroup>
