@@ -27,8 +27,19 @@ bom mcp                               # MCP server for Claude Code, Codex, openc
 bom prune                             # delete leftover episode VMs
 ```
 
+## Read more
+
+Manual:
+- [Get started](docs/manual/index.mdx): hardware, install and a first task.
 - [Connect your agent](docs/manual/connect.mdx): OpenEnv and MCP setup.
 - [Episode records](docs/manual/records.mdx): the run folder, `events.jsonl`, `reward.json`, masked vs 0.
+- [Tasks](docs/manual/tasks.mdx): what each task asks and tests, how seeds change it, and how to add a task.
+- [Customize the virtual Mac](docs/manual/sandbox.mdx): what's in the template.
+
+Results and design:
+- [Results analysis](results/analysis.md): real-VM runs, rewards and failure modes.
+- [Assumptions](docs/design/specs/0004-assumptions.md): what we confirmed and what we guessed.
+- [Decisions](docs/design/adr/README.md): the ADR index.
 
 ## Develop
 

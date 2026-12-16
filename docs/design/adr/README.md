@@ -22,7 +22,7 @@
 | [0018](0018-agentmail-seeding.md) | The slot inbox mails itself the fund emails | WIP; superseded by 0025 | never (history) |
 | [0019](0019-added-and-duplicate-rows.md) | Added and duplicate rows cost reward | Complete | a task needs added rows |
 | [0020](0020-customer-docs.md) | Two manual pages: connecting an agent, reading its records | Complete | the tools or the episode record change |
-| [0021](0021-scaling-plan.md) | Scale by hosts, two slots each, behind a small router | WIP | boot time nears agent time, or the two-VM limit lifts |
+| [0021](0021-scaling-plan.md) | Scale by hosts, two slots each, behind a small router | Complete | boot time nears agent time, or the two-VM limit lifts |
 | [0022](0022-core-cap-counts-the-environment.md) | The 800-line cap counts the environment, not its front ends | Complete | a front end holds environment logic |
 | [0023](0023-fund-update-flag-weight.md) | In fund_update, a blank flag is an answer | Complete | the flag rule or threshold changes |
 | [0024](0024-evidence-made-by-code.md) | Evidence is made by code and checked by tests | Complete | a result needs a number no test recomputes |

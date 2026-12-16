@@ -22,7 +22,7 @@ Source: `results/2026-12-15-invoice/run.json` (`bom report`, 19 invoice Episodes
 | agent (`agent_s`) | 1.4 / 111.6 | 1.2 / 2.1 | 2.0 / 3.1 | 77.5 / 111.6 |
 | collect: export + judge (`collect_s`) | 4.6 / 181.2 | 4.5 / 5.0 | 4.6 / 6.8 | 5.4 / 5.6 |
 
-- Setup falls into two clusters, 6.4–9.2 s and 28.9–32.0 s. The slow one is a failed first Numbers launch plus one retry (risk 3).
+- Setup falls into two clusters, 6.4–9.2 s and 28.9–32.0 s. The slow one is a cold first Numbers launch: one attempt that takes about 24 s. An earlier reading here, a failed launch plus one retry, was wrong (assumption A22, `results/analysis.md`).
 - Collect's p95 is the two tamper Episodes (181 s and 131 s). Every other collect took at most 6.8 s.
 - Teardown (VM stop + delete, after `ended`), from `bom episode`'s output: 7.5 / 8.3 (n=13).
 - Wall per Episode, from the same output: 71.2 / 74.2 for 12 one at a time.

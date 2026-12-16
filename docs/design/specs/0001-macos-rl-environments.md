@@ -67,7 +67,7 @@ I am considering three approaches that differ primarily in the decisions the age
 
 - Graded once at the end, on the host, from the Numbers table exported as CSV. The answer key never enters the VM.
 - Partial credit is correct changes minus wrong changes, out of the changes required, so editing everything does not pay. Rows are matched by key and values normalized, so any valid approach scores the same.
-- Edited source files or output in the wrong place score 0 as tampered. Infrastructure failures are left out of training, not scored 0.
+- Edited source files score 0 as tampered. A missing or unreadable output scores 0 as fail. Infrastructure failures are left out of training, not scored 0.
 
 **Scaling:**
 
