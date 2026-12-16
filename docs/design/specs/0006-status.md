@@ -8,7 +8,7 @@ As of commit `fa3e8d3`, 2026-12-16. "Verified" means a test or a run we can poin
 | Episode log, MacEnv, OpenEnv server | Works, verified with the folder sandbox and on real VMs. | `test_episode`, `test_env`; run.json | — |
 | `sandbox.py` on cua-spacesd | Works. 8 of 8 VM tests pass on `bom-golden`, twice. | `test_sandbox`, `test_vm`; ADR0005, ADR0016, ADR0026 | — |
 | Per-VM token | Works, verified. | `test_sandbox`, `test_vm`; ADR0013 | — |
-| Foreground clicks | Works on a VM. A click is still refused when a system prompt or another app is in front (UAT 2, UAT 3); 15 refusals over a Finder window not in front in the 9 invoice_hard agent runs (`tool_error`). | `test_vm`; ADR0014; `results/analysis.md` | Retry a refused click once after activating the app (ADR index, open work). |
+| Foreground clicks | Works on a VM. A click is still refused when a system prompt or another app is in front (UAT 2, UAT 3); in the 9 invoice_hard agent runs, 15 of the 25 `tool_error`s are such refusals over a Finder window not in front (the other 10 are `no frame within 15 s` during one host stall). | `test_vm`; ADR0014; `results/analysis.md` | Retry a refused click once after activating the app (ADR index, open work). |
 | Golden build (Numbers copied from host) | Build 2 (Contacts answered, ADR0029), 2026-12-15, with a person at the VM; `bom report` records it as `golden`. Its screen access expires on 2027-01-14. | `cli.py install`; ADR0015, ADR0017, ADR0026 | Rebuild before 2027-01-14. Record the image tag (ADR0026). |
 | Numbers seed/export (AppleScript) | Works on macOS 26.5. Collect is fixed by golden build 2: at most 5.5 s in 9 Episodes (four took 129–181 s before, behind the Contacts prompt). Setup is still bimodal (about 8 s or 31 s): Numbers' first launch after boot is slow, in one attempt, with no prompt (A22). | `numbers.py`; `results/analysis.md` | Find what the cold launch waits on. |
 | Real-VM episodes (WP-4) | Done for invoice and fund_update on 2026-12-15: 40 Episodes, 0 masked. The 19 later Episodes (invoice_hard, OpenEnv client) had 2 masked; see the Mask rate line. Invoice: oracle 11/11 at 1.0, noop 3/3 at 0, tamper 2/2 `tampered` (`2026-12-15-invoice`). fund_update: oracle 3/3, noop 3/3, partial 3/3 at the predicted fraction (`2026-12-15-fund-update-partial`). One deviation: invoice seed 1 partial scored 0 `fail` behind the Contacts prompt. | the three run.json, `results/expected.md`, `results/analysis.md` | — |
@@ -40,6 +40,7 @@ As of commit `fa3e8d3`, 2026-12-16. "Verified" means a test or a run we can poin
 | Agent time, invoice_hard over OpenEnv | 342 / 559 s p50/p95, n = 9, every scored run at the 100-step limit; provision 48.7 / 75.2 s and setup 31.5 / 46.6 s with two at once | `results/2026-12-16-invoice-hard-agents/run.json` |
 | Teardown | 7.5 / 8.3 s p50/p95 (n=13) | 0007-spike.md |
 | Two VMs on one host | 1.35× one slot | 0007-spike.md |
-| Mask rate | 2 of 59: both when two servers' connections dropped at once (2026-12-16, invoice_hard agents); 0 of the 50 before | run.json |
+| Mask rate | 2 of 59: both when two servers' connections dropped at once (2026-12-16, invoice_hard agents); 0 in the other 57 | run.json |
+| Guest failures after the agent acted (`sandbox_lost`, scored 0) | 0 of 59 | run.json `counts` |
 | PNG size per step | about 320 KB with Numbers open, about 1 MB on the desktop | 0005-scaling.md |
 | Golden image screen access | 30 days; today's image expires 2027-01-14 | ADR0015, ADR0026 |

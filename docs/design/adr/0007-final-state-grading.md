@@ -34,4 +34,4 @@ We will grade once, at the end, from the Numbers table exported as CSV. Rows are
 | The same submission always gets the same grade | `test_results.py::test_every_committed_episode_rejudges_to_its_reward` | all 32 committed Episodes |
 | Host failures are masked, not scored | `test_a_disconnect_mid_task_masks_the_episode_and_frees_the_vm`, `test_the_documented_client_runs_an_episode_then_a_dropped_session_is_masked` | 2 of 59 Episodes (`2026-12-16-invoice-hard-agents`) |
 
-The shortcuts an agent could try, with the reward each gets, are listed in `docs/manual/use-cases/overview.mdx`.
+The shortcuts an agent could try are a table of 10 rows, each with its reward, its test and whether a real VM showed it, in `docs/manual/use-cases/overview.mdx` under "Known shortcuts and what they score". The table above checks the same claims from the grader's side.
