@@ -17,3 +17,6 @@ wheels/
 runs/
 .claude/worktrees/
 
+
+# Local notes, not part of the repo
+recap.md

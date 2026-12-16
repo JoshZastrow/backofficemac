@@ -377,7 +377,8 @@
         <ul>
           <li><strong>Lume</strong> clones, boots and deletes the VMs.</li>
           <li><strong>cua-spacesd</strong> in the guest takes screenshots and delivers input.</li>
-          <li><strong>OpenEnv</strong> serves the API and supplies the client. <strong>FastMCP</strong> serves the tools.</li>
+          <li><strong>OpenEnv</strong> provides the server framework (<code>/ws</code> with <code>reset</code> and <code>step</code>) and the client (<code>MCPToolClient</code>).</li>
+          <li><strong>FastMCP</strong> defines the tools. It also serves them in <code>bom mcp</code>.</li>
           <li><strong>Numbers</strong> is the app the agent works in.</li>
           <li>The harness, the model and the training loop stay with the customer.</li>
         </ul>
