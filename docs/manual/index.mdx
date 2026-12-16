@@ -48,7 +48,13 @@ You are done when Terminal says **Back Office Mac is ready.** Open a new Termina
 bom episode invoice 0 --policy oracle
 ```
 
-This runs one task with the correct answer filled in. It takes about 2 minutes and should print a reward of `1.0`.
+This runs one task with the correct answer filled in. It takes about 2 minutes. The last line it prints is the episode's `reward.json` path, the reward, and two times in seconds, for example:
+
+```
+/Users/you/BackOfficeMac/runs/invoice-0-35b6eb72/reward.json 1.0 teardown_s=7.3 wall_s=98.0
+```
+
+The reward must be `1.0`. Then `bom episode invoice 0 --policy noop` must print `0.0`: the grader gives nothing for no change. Anything else, or `masked`, means the setup is not right; run `bom install` again.
 
 ## Connect your agent
 

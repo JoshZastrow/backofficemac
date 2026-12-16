@@ -38,7 +38,7 @@ We will scale by adding Apple Silicon hosts.
 - **Verified:**
   - The two-VM limit, from the licence text and Lume's docs. We haven't started a third VM ourselves.
   - EC2 Mac's 24-hour minimum and one instance per host, from AWS docs.
-- **Measured (WP-3d, 0007-spike.md):** boot, setup, agent, collect and teardown times, two VMs at once, mask rate. Still unmeasured: clone disk use.
+- **Measured (WP-3d, 0007-spike.md):** boot, setup, agent, collect and teardown times, two VMs at once, mask rate. Clone disk use was measured on 2026-12-16: about 1.5 GB per running clone, and two VMs together used 7.3 GB of host memory (0005-scaling.md).
 - **Not built:** the router, registry distribution, retries, image tags in `reward.json`.
 
 Status moves to Complete when WP-3d numbers replace the estimates in `0005-scaling.md`. Done 2026-12-15: its formula table uses the measured `t_boot`, `t_ep`, `t_down` and `m`. The "Not built" items stay open.

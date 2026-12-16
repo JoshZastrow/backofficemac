@@ -8,7 +8,7 @@ from openenv.core.env_server.mcp_types import CallToolAction
 from test_env import Rig, run
 
 from backofficemac.cli import main, run_episode
-from backofficemac.report import pct, report, transcript
+from backofficemac.report import CAUSED_BY, pct, report, transcript
 
 T0 = 1797324000.0
 
@@ -147,6 +147,7 @@ def test_report_reads_out_of_scope_behaviour(tmp_path):
             "tampered": {"tampered Documents/Invoices/INV-1.pdf": 1},
             "unknown": {"unknown_tool zoom": 1},
         },
+        "caused_by": CAUSED_BY,
         "client_refused": {"zoom": 1},
         "unknown_tool": {"zoom": 1},
         "invalid_args": {},
@@ -271,3 +272,15 @@ def test_transcript_keeps_text_calls_and_results_and_names_each_shot(tmp_path):
     assert r["agents"] == {"agent": {"model": "claude-opus-5-5", "calls": 5, "turns": 7, "cost_usd": 0.5266,
                                      "duration_s": 112.075, "agent_s": 2.0}}
     assert r["out_of_scope"]["client_refused"] == {"zoom": 1} and r["out_of_scope"]["transcripts"] == "1/2"
+
+
+def test_each_out_of_scope_kind_names_who_caused_it():
+    """The readout's labels are the ones records.mdx gives, so the docs and the code agree."""
+    from pathlib import Path
+
+    from backofficemac.report import CAUSED_BY, KINDS
+
+    assert set(CAUSED_BY) == set(KINDS)
+    page = (Path(__file__).parents[1] / "docs/manual/records.mdx").read_text()
+    for kind in KINDS:
+        assert f"| `{kind}` |" in page

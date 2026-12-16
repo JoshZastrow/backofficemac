@@ -93,6 +93,14 @@
   "out_of_scope": {
     "transcripts": "0/12",
     "episodes": {},
+    "caused_by": {
+      "client_refused": "offer mismatch",
+      "unknown_tool": "offer mismatch",
+      "invalid_args": "agent",
+      "tool_error": "environment",
+      "tampered": "agent",
+      "limit": "agent"
+    },
     "client_refused": {},
     "unknown_tool": {},
     "invalid_args": {},

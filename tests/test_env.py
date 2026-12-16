@@ -256,6 +256,22 @@ def test_reset_seeds_the_guest_and_logs(tmp_path):
     }
 
 
+def test_the_same_task_and_seed_give_the_same_initial_state(tmp_path):
+    """Two resets of invoice_hard seed 4: the same instruction, digest and guest files, byte for byte."""
+    from backofficemac import tasks
+
+    seen = []
+    for i in range(2):
+        (tmp_path / str(i)).mkdir()
+        r = Rig(tmp_path / str(i))
+        r.env.tasks, r.env.make = tasks.TASKS, tasks.make
+        obs = run(r.env.reset_async(task="invoice_hard", seed=4))
+        files = {p.relative_to(r.sb.dir).as_posix(): p.read_bytes() for p in sorted(r.sb.dir.rglob("*"))
+                 if p.is_file() and p.suffix == ".pdf"}
+        seen.append((obs.metadata["instruction"], r.env.digest, files))
+    assert seen[0] == seen[1] and seen[0][2]
+
+
 def test_actions_log_calls_and_shots(tmp_path):
     r = Rig(tmp_path)
 

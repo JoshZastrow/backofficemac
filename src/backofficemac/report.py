@@ -25,6 +25,8 @@ from .episode import Episode
 
 PHASES = ("provision_s", "setup_s", "agent_s", "collect_s")
 KINDS = ("client_refused", "unknown_tool", "invalid_args", "tool_error", "tampered", "limit")
+CAUSED_BY = {"client_refused": "offer mismatch", "unknown_tool": "offer mismatch", "invalid_args": "agent",
+             "tool_error": "environment", "tampered": "agent", "limit": "agent"}  # as records.mdx says
 REFUSED = re.compile(r"<tool_use_error>Error: No such tool available: (\S+?)</tool_use_error>")
 
 
@@ -186,7 +188,7 @@ def report(dirs) -> dict:
                       for (p, t, s), xs in sorted(scored.items()) if p == "agent"},
         "versions": dict(sorted(versions.items())),
         "concurrency": concurrency(spans),
-        "out_of_scope": {"transcripts": f"{len(agents)}/{total}", "episodes": eps,
+        "out_of_scope": {"transcripts": f"{len(agents)}/{total}", "episodes": eps, "caused_by": CAUSED_BY,
                          **{k: {v: n for (j, v), n in sorted(oos.items()) if j == k} for k in KINDS}},
         "models": dict(Counter(a["model"] for a in agents.values()).most_common()),
         "agent_cost_usd": round(sum(a["cost_usd"] or 0 for a in agents.values()), 4),

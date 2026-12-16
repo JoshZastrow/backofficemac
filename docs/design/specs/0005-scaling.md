@@ -131,6 +131,7 @@ cost per scored episode     = fleet cost per hour / scored per hour
 **Example (estimate).**
 - `r_ec2` = $1.23/h for `mac-m4.metal`. Source: [instances.vantage.sh](https://instances.vantage.sh/aws/ec2/mac-m4.metal), 2026-12-15, a third-party listing not checked against AWS pricing, with no region given.
 - 50 hosts × 24 h × $1.23 ≈ $1,476 minimum for one day of 100 slots.
+- Per episode, with the measured two-slot throughput: $1.23 per host-hour / 43 episodes per host-hour ≈ $0.03 at the `t_ep` p50, and $1.23 / 5.6 ≈ $0.22 at the 1200 s deadline. Model calls cost more: $0.47 for the one OpenEnv `invoice` run (results/analysis.md), so host cost is under a tenth of the total.
 - We left `P_mini` unfilled: Apple's store page didn't show prices to our fetch.
 
 Owned Macs suit steady daily training. EC2 suits bursts of 24 h or more. Both need A6 settled first.

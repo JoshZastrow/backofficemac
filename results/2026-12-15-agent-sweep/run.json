@@ -94,6 +94,14 @@
         "tool_error env: delivery failed": 2
       }
     },
+    "caused_by": {
+      "client_refused": "offer mismatch",
+      "unknown_tool": "offer mismatch",
+      "invalid_args": "agent",
+      "tool_error": "environment",
+      "tampered": "agent",
+      "limit": "agent"
+    },
     "client_refused": {
       "zoom": 1
     },

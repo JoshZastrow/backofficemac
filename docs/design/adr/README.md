@@ -36,3 +36,18 @@
 
 What the build reused, modified or built: [0002-implementation-spec.md](../specs/0002-implementation-spec.md#reused-modified-or-built).
 | [0033](0033-harder-material-not-longer-tasks.md) | The harder variant gets harder material, not a longer task | WIP | agents saturate invoice_hard too, or a customer supplies its own documents |
+
+## Open work
+
+Each open item that a record accepts, with its plan. Owner: the environment engineer (one person) unless named.
+Sizes are working days.
+
+| Item | From | Steps | Size |
+|---|---|---|---|
+| Agent runs on `invoice_hard`, k = 3 per seed, and one red-team run | ADR0033, `results/expected.md` | Run `results/rollout.py` on two slots; commit with `rollout.py commit`; report pass@k and `failed_why` | 0.5, about $10 of model calls (needs approval) |
+| A dedicated `backofficemac` VM account | ADR0003, ADR0012 | Add the account in the golden build; log in to it in setup; rebuild the golden; rerun the VM tests | 1 |
+| Screen-prompt check that masks instead of scoring 0 | ADR0026, A20 | Detect the screen-recording prompt in the first screenshot; mask with reason `screen prompt`; a test with a recorded frame | 0.5 |
+| Foreground delivery: retry a refused click once | ADR0014 | On "not the app in front", activate the app and resend once; log it; count it in `tool_error` | 0.5 |
+| `bom mcp` through OpenEnv's `/mcp` | ADR0011 | When OpenEnv's `/mcp` serves stdio clients, point the MCP config at it and delete `mcp.py` | 0.5, waits on OpenEnv |
+| A second action format run end to end | ADR0032, A2 | Run a PyAutoGUI-style policy through the recipe's `translate()` on a real VM; commit it | 0.5 |
+| Router, warm pool, registry, per-slot auth | ADR0021, 0005-scaling.md | Build the slot table and session hand-out; push and pull the golden by tag; a token per slot | 5 |
