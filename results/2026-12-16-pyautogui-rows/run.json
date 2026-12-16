@@ -1,0 +1,82 @@
+{
+  "commit": "9d3b190",
+  "golden": "build 2 @ 2026-12-15T19:03:50+00:00",
+  "episodes": 1,
+  "counts": {
+    "pyautogui-rows": {
+      "submitted fail": "1/1"
+    }
+  },
+  "failed_checks": {
+    "fix vendor INV-1663": 1,
+    "fix amount INV-9376": 1,
+    "fix orphan INV-3281": 1
+  },
+  "failed_why": {},
+  "masked_share": 0.0,
+  "masked": {},
+  "timings": {
+    "provision_s": {
+      "n": 1,
+      "p50": 28.736,
+      "p95": 28.736
+    },
+    "setup_s": {
+      "n": 1,
+      "p50": 10.461,
+      "p95": 10.461
+    },
+    "agent_s": {
+      "n": 1,
+      "p50": 17.058,
+      "p95": 17.058
+    },
+    "collect_s": {
+      "n": 1,
+      "p50": 4.895,
+      "p95": 4.895
+    }
+  },
+  "instances": [],
+  "rewards": {
+    "pyautogui-rows invoice": {
+      "n": 1,
+      "mean": 0.0,
+      "std": 0.0
+    }
+  },
+  "pass_at_k": {},
+  "versions": {
+    "build build 2 @ 2026-12-15T19:03:50+00:00": 1,
+    "version 0.2.0+9d3b190": 1
+  },
+  "limits": {
+    "max_steps 100, deadline_s 1200": 1
+  },
+  "concurrency": {
+    "max": 1,
+    "groups": [],
+    "episodes_per_hour": 0
+  },
+  "out_of_scope": {
+    "transcripts": "0/1",
+    "episodes": {},
+    "caused_by": {
+      "client_refused": "offer mismatch",
+      "unknown_tool": "offer mismatch",
+      "invalid_args": "agent",
+      "tool_error": "environment",
+      "tampered": "agent",
+      "limit": "agent"
+    },
+    "client_refused": {},
+    "unknown_tool": {},
+    "invalid_args": {},
+    "tool_error": {},
+    "tampered": {},
+    "limit": {}
+  },
+  "models": {},
+  "agent_cost_usd": 0,
+  "agents": {}
+}

@@ -49,5 +49,5 @@ Sizes are working days.
 | Screen-prompt check that masks instead of scoring 0 | ADR0026, A20 | Detect the screen-recording prompt in the first screenshot; mask with reason `screen prompt`; a test with a recorded frame | 0.5 |
 | Foreground delivery: retry a refused click once | ADR0014 | On "not the app in front", activate the app and resend once; log it; count it in `tool_error` | 0.5 |
 | `bom mcp` through OpenEnv's `/mcp` | ADR0011 | When OpenEnv's `/mcp` serves stdio clients, point the MCP config at it and delete `mcp.py` | 0.5, waits on OpenEnv |
-| A second action format run end to end | ADR0032, A2 | Run a PyAutoGUI-style policy through the recipe's `translate()` on a real VM; commit it | 0.5 |
+| A customer's own policy run end to end | ADR0032, A2, A3 | The scripted PyAutoGUI rows ran on a real VM (2026-12-16); next, a customer's policy through the same recipe | 0.5, needs a customer |
 | Router, warm pool, registry, per-slot auth | ADR0021, 0005-scaling.md | Build the slot table and session hand-out; push and pull the golden by tag; a token per slot | 5 |

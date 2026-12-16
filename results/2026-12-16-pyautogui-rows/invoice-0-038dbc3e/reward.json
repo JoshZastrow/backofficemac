@@ -1,0 +1,22 @@
+{
+  "reward": 0.0,
+  "label": "fail",
+  "checks": [
+    {
+      "name": "fix vendor INV-1663",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "fix amount INV-9376",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "fix orphan INV-3281",
+      "ok": false,
+      "detail": ""
+    }
+  ],
+  "digest": "d77ba774a0cedfaf9413afa01158a1d50f9645be8057dc8aba2e1ca138948e6d"
+}

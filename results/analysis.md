@@ -202,3 +202,11 @@ their rewards did not change, and `test_results` re-judges all six to their stor
   committed and is listed in `results/superseded.txt`; `test_results` checks that it is really stale.
 - `fund_update`'s emails are now protected: a changed email gives `tampered`. Older episodes did not hash
   them, so their re-judge checks only the files they hashed.
+
+## 2026-12-16-pyautogui-rows
+
+A second action format, run on a real VM with no model. `results/pyautogui_rows.py` takes `translate()` and the
+`rollout()` loop from `docs/manual/connect.mdx` as printed, replaces the policy with the rows of the manual's
+PyAutoGUI table, and submits. All 23 tool calls ran with no tool error and an empty `out_of_scope`; the Episode
+was graded `fail`, 0.0, as a script that fixes nothing must be. It shows that a policy in this format can drive
+the environment through OpenEnv's client; it says nothing about how well such a policy does the task.

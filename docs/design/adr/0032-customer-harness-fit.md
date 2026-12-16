@@ -57,5 +57,7 @@ We will take option C.
   `computer_toolset_20260801` (with `hold_key` switched off) ran the manual's recipe against `bom serve` over
   `MCPToolClient`. Invoice seed 0 scored 1.0 in 66 actions (11 `zoom`) and 11 turns, for about $0.47, with an
   empty `out_of_scope`. That's the first model rollout through the customer's interface.
-- **Still open:** a policy in another action format (PyAutoGUI-style) has run only in tests; and the
-  modifier, down/up and `zoom` paths have one VM Episode behind them.
+- **Done (2026-12-16):** every row of the manual's PyAutoGUI table ran on a real VM through the manual's own
+  `translate()` and `rollout()`: 23 calls, including mouse down/up, scroll, key repeat and `super+s`, no tool
+  error (`results/2026-12-16-pyautogui-rows/`, made by `results/pyautogui_rows.py`; scripted, so the reward is 0).
+- **Still open:** no customer's own policy has run; `zoom` and modifier clicks have one VM Episode behind them.
