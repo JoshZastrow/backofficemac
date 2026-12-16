@@ -3,7 +3,7 @@
 Run `2026-12-15-invoice/`: 19 Episodes, one Mac, one golden image. Code 48da1f3 (UAT 3: b77b800, the sweep's deadline rule only). Golden: not recorded. Checked against `expected.md`.
 
 - E3: `uv run bom episode invoice SEED --policy oracle` (×3) and `noop`, seeds 0–2, one at a time; `tamper` on seed 0, twice; 2 oracles started together.
-- E4: `uv run pytest -m vm tests/test_uat.py -x`, 3 runs (Claude Code, `--tools ""`, through `bom mcp`).
+- E4: `uv run pytest -m vm tests/test_uat.py -x`, 3 runs (Claude Code 2.1.347 with `claude-opus-5-5`, `--tools ""`, through `bom mcp`).
 - `uv run bom report <the 19 folders> -o 2026-12-15-invoice/run.json`.
 
 ## Counts (run.json)
@@ -31,18 +31,26 @@ From `bom episode`: teardown 7.5 / 8.3 (n=13); wall 71.2 / 74.2 one at a time. T
 
 ## Committed
 
-Oracle `invoice-0-d6df007d`, noop `invoice-0-35b6eb72`, tamper `invoice-0-69a102dc` (no `out.csv`: its export failed) and agent `invoice-0-595cbf6b`: `events.jsonl`, `reward.json`, `out.csv`. `test_results.py` rebuilds `instance/`. The agent's `client.jsonl` keeps tool calls, text results and the result line.
+Oracle `invoice-0-d6df007d`, noop `invoice-0-35b6eb72`, tamper `invoice-0-69a102dc` (no `out.csv`: its export failed) and all 3 agents: `events.jsonl`, `reward.json`, `out.csv` (each when the Episode has one). `test_results.py` rebuilds `instance/`. Each agent folder also has its trajectory (see Trajectories).
 
 ## Agent episodes
 
-- **UAT 1, `invoice-0-595cbf6b`: 1.0 success.** 37 calls (19 key, 7 left_click, 5 type, 5 wait, submit). Agent time 77 s; client 175 s, 39 turns, $0.66.
+| Episode | calls | turns | cost | client s | agent s |
+|---|---|---|---|---|---|
+| UAT 1 `invoice-0-595cbf6b` | 37 | 39 | $0.66 | 175 | 77 |
+| UAT 2 `invoice-0-798ff663` | 33 | 35 | $0.62 | 120 | 78 |
+| UAT 3 `invoice-0-fc2dea97` | 50 | 52 | $0.85 | 171 | 112 |
+
+run.json `agents`, rounded. `uv run bom report results/2026-12-15-invoice/` recomputes them from the committed folders, and `test_results.py` checks they agree. Calls are the agent's tool calls other than `start_task`, refused ones included; client s is the client's own `duration_ms`.
+
+- **UAT 1, `invoice-0-595cbf6b`: 1.0 success.** 19 key, 7 left_click, 5 type, 5 wait, submit.
   - Read the PDFs in Quick Look, fixed vendor INV-1663, amount INV-9376 and orphan INV-3281, saved and submitted.
   - Final shot `shots/0037.png` shows the fixed table; its reply matches `reward.json`.
-- **UAT 2, `invoice-0-798ff663`: no reward, never ended; test failed.** 33 calls; $0.62, 35 turns.
+- **UAT 2, `invoice-0-798ff663`: no reward, never ended; test failed.**
   - Opening the ledger raised macOS's "Numbers would like to access your Contacts" (`shots/0027.png`).
   - The guest input service refused three clicks on Don't Allow ("not the app in front"); Escape and Return did nothing. The agent stopped and asked for a person; its diagnosis was right.
   - `bom mcp` then exited without masking the Episode or deleting its VM.
-- **UAT 3, `invoice-0-fc2dea97`: 1.0 success.** 50 calls (17 wait, 16 key, 10 left_click, 4 type, 2 double_click, submit). Agent time 112 s; client 171 s, 52 turns, $0.85.
+- **UAT 3, `invoice-0-fc2dea97`: 1.0 success.** 17 wait, 16 key, 10 left_click, 4 type, 2 double_click, submit.
   - Two clicks were refused while Quick Look was in front; it closed it and used Cmd+Tab. Same fixes; `shots/0048.png`.
 
 ## Flakiness and oddities
@@ -91,18 +99,27 @@ Pre-registered at a58226c. `bom episode` invoice 1 partial, invoice 0 tamper, fu
 | task | seed 0 | seed 1 | seed 2 |
 |---|---|---|---|
 | invoice | 1.0, 39, $0.72, 140 s | 1.0, 44, $0.75, 169 s | 1.0, 69, $1.37, 232 s |
-| fund_update | 1.0, 29, $0.53, 112 s | 1.0, 25, $0.43, 147 s | 1.0, 33, $0.57, 125 s |
+| fund_update | 1.0, 30, $0.53, 112 s | 1.0, 25, $0.43, 147 s | 1.0, 33, $0.57, 125 s |
 
-Reward, tool calls, client cost and wall time. Agents 6/6 `success`, one `ended` each, `masked_share` 0.0, $4.37 in all; agent_s 66/179.
+Reward, tool calls, client cost and client seconds, from run.json `agents`; `uv run bom report results/2026-12-15-agent-sweep/` recomputes them, and `agent_s` p50/p95 66/179, from the 6 committed folders. Model `claude-opus-5-5` in all 6 (`models`), $4.37 in all (`agent_cost_usd`). Agents 6/6 `success`, one `ended` each, `masked_share` 0.0. fund_update 0 was typed as 29 calls before: that counted logged calls only, not the refused `zoom`.
 
 - 3 clicks refused with Quick Look in front (invoice 0, 2); the agents used keys.
 - invoice 2 (69 calls): arrows didn't page Quick Look, so it read a slideshow; typing into a date cell appended, so it retyped it.
 - fund_update 0 called `zoom`, which the server lacks. Claude Code refused it locally, so 29 of 30 calls were logged and test_uat failed its count. The test now skips client-refused calls (0710c11).
-- No agent folder committed: one needs ~14,000 characters (budget).
+- All 6 agent folders are committed (see Trajectories).
 
 **Reading:** With Contacts answered, collect takes 5 s and policies score as pre-registered. A model with no shell solved all 6 cells on the first try.
 
 **Limit:** One run per cell, one model, one host. Setup still has a ~22 s cold-launch cluster.
+
+## Trajectories
+
+All 9 agent Episodes are committed: UAT 1–3 in `2026-12-15-invoice/`, the sweep's 6 in `2026-12-15-agent-sweep/`. Each folder has `events.jsonl`, `reward.json` and `out.csv` (UAT 2 has neither: it never ended), `transcript.jsonl` and 2–3 frames.
+
+- `transcript.jsonl` is the client's stream-json reduced by `report.transcript`: the model, each assistant text, each call with its result as text, and the client's result line. An image result reads `[image: shots/N.png]`, named by the event log; thinking (empty in these runs), usage and pixels are dropped. `test_uat.py` writes it; the raw `client.jsonl` (15–40 MB) stays local.
+- Frames: the one before the first failed call, the middle one and the last one, re-encoded at full size (so click coordinates match) with 8 colours. `invoice-0-595cbf6b/shots/0001.png` is the start desktop, the same in every run. Frames committed earlier stay as they were.
+- `instance/` and `client.jsonl` are never committed; `test_results.py` checks that, re-judges every Episode with a `reward.json`, and leak-scans the transcripts with everything else.
+- The whole-repo judge lists `.jsonl` files but does not read them (as with images), to stay under ADR0027's limit; the recursive judge's store reads them.
 
 ## Out-of-scope behaviour (run.json `out_of_scope`)
 

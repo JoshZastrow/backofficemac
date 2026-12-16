@@ -1,9 +1,12 @@
 """report: a pure fold from Episode folders to a run summary (Evidence plan E1, ADR0024).
 
-report(dirs) -> {episodes, counts, failed_checks, masked_share, masked, timings, instances, out_of_scope}
+report(dirs) -> {episodes, counts, failed_checks, masked_share, masked, timings, instances, out_of_scope,
+                 models, agent_cost_usd, agents}
 counts[policy]["<end reason> <label>"] = "k/n", n being that policy's episodes ("agent" when the log
 names no policy; label "masked" for a masked one). Timings are p50/p95 seconds per phase: provision,
-setup, agent (episode_started to the last action) and collect (export + judge).
+setup, agent (episode_started to the last action) and collect (export + judge). An Episode with a
+transcript.jsonl (an agent client's, reduced by `transcript`) adds its model, calls other than start_task,
+turns, cost, client seconds and agent_s to `agents`, and its model to `models` (episodes per model).
 """
 
 from __future__ import annotations
@@ -27,12 +30,52 @@ def pct(values: list[float], p: float) -> float:
     return v[max(0, math.ceil(p / 100 * len(v)) - 1)]
 
 
-def out_of_scope(d: Path, events: list[dict], end: dict, reward: dict) -> Counter:
-    """(kind, detail) -> count for KINDS: calls to a missing tool, refused by the client (client.jsonl, if
-    any) or reaching us; our errors (never the agent's: rule 6); protected files changed; limits hit."""
-    f, out, name = d / "client.jsonl", Counter(), ""
-    if f.is_file():
-        out.update(("client_refused", n.rsplit("__", 1)[-1]) for n in REFUSED.findall(f.read_text()))
+def transcript(lines: list[dict], events: list[dict]) -> list[dict]:
+    """Claude Code's stream-json reduced to what a reviewer reads: the model, each assistant text, each
+    tool call with its result as text, and the result line. A screenshot becomes "[image: shots/N.png]",
+    named by the event log (reset takes shots/0001.png); thinking, usage and pixels are dropped."""
+    logged = []  # the shot of each tool_call the server logged, in order
+    for e in events:
+        if e["kind"] == "tool_call":
+            logged.append(None)
+        elif e["kind"] == "tool_result" and logged:
+            logged[-1] = e["data"].get("shot")
+    logged, out, calls = iter(logged), [], {}
+    for line in lines:
+        kind, content = line.get("type"), line.get("message", {}).get("content")
+        if kind == "system" and line.get("subtype") == "init":
+            out.append({"kind": "init", "model": line.get("model"), "client": line.get("claude_code_version")})
+        elif kind == "result":
+            out.append({"kind": "end", "turns": line.get("num_turns"),
+                        "cost_usd": round(line.get("total_cost_usd") or 0, 4),
+                        "duration_s": (line.get("duration_ms") or 0) / 1000,
+                        "error": line.get("is_error"), "text": line.get("result")})
+        for b in content if isinstance(content, list) else ():
+            if kind == "assistant" and b.get("type") == "text":
+                out.append({"kind": "text", "text": b["text"]})
+            elif kind == "assistant" and b.get("type") == "tool_use":
+                calls[b["id"]] = {"kind": "call", "name": b["name"].rsplit("__", 1)[-1], "args": b["input"]}
+                out.append(calls[b["id"]])
+            elif kind == "user" and b.get("type") == "tool_result" and b.get("tool_use_id") in calls:
+                call, c = calls[b["tool_use_id"]], b.get("content")
+                parts = [{"type": "text", "text": c}] if isinstance(c, str) else c or []
+                text = " ".join(x.get("text", "") for x in parts if x.get("type") == "text"
+                                and not x["text"].startswith("[Image: source: "))
+                refused = REFUSED.search(text) or text.startswith("No task is running")
+                shot = ("shots/0001.png" if call["name"] == "start_task"
+                        else None if refused else next(logged, None))
+                if any(x.get("type") == "image" for x in parts):
+                    text = f"{text} [image: {shot}]" if shot else f"{text} [image]"
+                call.update(result=text.strip(), **({"error": True} if b.get("is_error") else {}))
+    return out
+
+
+def out_of_scope(t: list[dict], events: list[dict], end: dict, reward: dict) -> Counter:
+    """(kind, detail) -> count for KINDS: calls to a missing tool, refused by the client (transcript.jsonl,
+    if any) or reaching us; our errors (never the agent's: rule 6); protected files changed; limits hit."""
+    out, name = Counter(), ""
+    out.update(("client_refused", n.rsplit("__", 1)[-1]) for r in t if r["kind"] == "call"
+               for n in REFUSED.findall(r.get("result", "")))
     for e in events:
         if e["kind"] == "tool_call":
             name = e["data"]["name"]
@@ -49,7 +92,7 @@ def out_of_scope(d: Path, events: list[dict], end: dict, reward: dict) -> Counte
 def report(dirs) -> dict:
     counts, failed, masked, instances = {}, Counter(), Counter(), set()
     times = {k: [] for k in PHASES}
-    oos, eps, transcripts = Counter(), {}, 0
+    oos, eps, agents = Counter(), {}, {}
     for d in map(Path, dirs):
         events = Episode(d).events()
         started = next((e for e in events if e["kind"] == "episode_started"), None)
@@ -72,10 +115,17 @@ def report(dirs) -> dict:
                 or (e["kind"] == "tool_call" and e["data"]["name"] == "submit")]
         if started and acts:
             sample["agent_s"] = round(acts[-1] - started["at"], 3)
-        o = out_of_scope(d, events, end, reward)
+        f = d / "transcript.jsonl"
+        t = [json.loads(x) for x in f.read_text().splitlines()] if f.is_file() else []
+        if t:
+            first = lambda kind: next((r for r in t if r["kind"] == kind), {})
+            calls = sum(r["kind"] == "call" and r["name"] != "start_task" for r in t)  # refused too
+            agents[d.name] = {"model": first("init").get("model"), "calls": calls,
+                              **{k: first("end").get(k) for k in ("turns", "cost_usd", "duration_s")},
+                              "agent_s": sample.get("agent_s")}
+        o = out_of_scope(t, events, end, reward)
         oos.update(o)
         eps.update({d.name: {f"{k} {v}": n for (k, v), n in sorted(o.items())}} if o else {})
-        transcripts += (d / "client.jsonl").is_file()
         for k, x in sample.items():
             if x is not None:
                 times[k].append(x)
@@ -90,6 +140,9 @@ def report(dirs) -> dict:
         "timings": {k: {"n": len(v), "p50": pct(v, 50), "p95": pct(v, 95)}
                     for k, v in times.items() if v},
         "instances": [dict(zip(("task", "seed", "digest"), i)) for i in sorted(instances)],
-        "out_of_scope": {"transcripts": f"{transcripts}/{total}", "episodes": eps,
+        "out_of_scope": {"transcripts": f"{len(agents)}/{total}", "episodes": eps,
                          **{k: {v: n for (j, v), n in sorted(oos.items()) if j == k} for k in KINDS}},
+        "models": dict(Counter(a["model"] for a in agents.values()).most_common()),
+        "agent_cost_usd": round(sum(a["cost_usd"] or 0 for a in agents.values()), 4),
+        "agents": dict(sorted(agents.items())),
     }

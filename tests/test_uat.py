@@ -5,8 +5,9 @@ the client's own transcript.
     uv run pytest -m vm tests/test_uat.py     # needs bom-golden, `claude` on PATH, and a paid model call
     BOM_UAT="invoice:1 fund_update:0" uv run pytest -m vm tests/test_uat.py    # one run per task:seed
 
-Its stream-json transcript is saved as client.jsonl in the Episode folder, with the home folder
-written as ~.
+Its stream-json transcript is saved in the Episode folder as client.jsonl, and reduced by
+`report.transcript` to transcript.jsonl (text, calls, text results, the result line; no pixels), the
+form results/ commits. Both write the home folder as ~.
 """
 
 import asyncio
@@ -23,6 +24,7 @@ import pytest
 from backofficemac import tasks
 from backofficemac.env import MacEnv, load_config
 from backofficemac.episode import Episode
+from backofficemac.report import transcript
 
 pytestmark = pytest.mark.vm
 CASES = [(t, int(n)) for t, n in (c.split(":") for c in os.environ.get("BOM_UAT", "invoice:0").split())]
@@ -92,9 +94,12 @@ def test_claude_code_without_a_shell_plays_a_task(tmp_path, task, seed):
         1
     )
     ep = Episode(Path(load_config()["episode"]["runs"]).expanduser() / episode_id)
-    (ep.dir / "client.jsonl").write_text(proc.stdout.replace(str(Path.home()), "~"))
-
+    home = lambda text: text.replace(str(Path.home()), "~")
+    (ep.dir / "client.jsonl").write_text(home(proc.stdout))
     events = ep.events()
+    reduced = (json.dumps(r, ensure_ascii=False) + "\n" for r in transcript(lines, events))
+    (ep.dir / "transcript.jsonl").write_text(home("".join(reduced)))
+
     assert [e["kind"] for e in events].count("ended") == 1 and events[-1][
         "kind"
     ] == "ended"

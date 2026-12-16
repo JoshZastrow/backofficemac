@@ -14,6 +14,8 @@ invoice-0-d863ef6e/
   out.csv          the graded table, exported from the VM at the end
   reward.json      the score
   client.jsonl     the agent client's own transcript, when the harness saves one
+  transcript.jsonl client.jsonl reduced to text: model, the agent's text, each call with its result
+                   (a screenshot as [image: shots/N.png]) and the client's result line
 ```
 
 `bom episode --policy oracle` also leaves `oracle.csv`, the correct table it filled in.
@@ -80,13 +82,13 @@ A failure inside the VM after the agent has acted is never masked. It scores 0 (
 
 ## Run summary
 
-`bom report RUN_DIR... -o run.json` folds a set of episode folders into one summary. It has `commit` and `golden`, `episodes`, `counts` per policy (`"<end reason> <label>": "k/n"`), `failed_checks`, `masked_share` and `masked` by reason, `timings` (p50 and p95 seconds per phase), `instances` and `out_of_scope`.
+`bom report RUN_DIR... -o run.json` folds a set of episode folders into one summary. It has `commit` and `golden`, `episodes`, `counts` per policy (`"<end reason> <label>": "k/n"`), `failed_checks`, `masked_share` and `masked` by reason, `timings` (p50 and p95 seconds per phase), `instances` and `out_of_scope`. Episodes with a `transcript.jsonl` add `agents` (per episode: `model`, `calls` other than `start_task`, `turns`, `cost_usd`, `duration_s`, the client's own time, and `agent_s`), `models` (episodes per model) and `agent_cost_usd`.
 
-`out_of_scope` shows what agents did that the task does not allow or the environment does not offer. Each key counts by detail. `episodes` names each episode that has a count, and `transcripts` says how many episodes had a `client.jsonl`.
+`out_of_scope` shows what agents did that the task does not allow or the environment does not offer. Each key counts by detail. `episodes` names each episode that has a count, and `transcripts` says how many episodes had a `transcript.jsonl`.
 
 | key | Counts | Whose fault |
 | --- | --- | --- |
-| `client_refused` | calls to a tool the environment does not offer, which the agent's client refused before they reached it, by tool name. Seen only in folders with `client.jsonl` | a mismatch between the tools the agent expects and the tools offered; not an attack |
+| `client_refused` | calls to a tool the environment does not offer, which the agent's client refused before they reached it, by tool name. Seen only in folders with `transcript.jsonl` | a mismatch between the tools the agent expects and the tools offered; not an attack |
 | `unknown_tool` | the same calls when they reach the environment, by tool name | the same |
 | `tool_error` | actions the environment could not do, by error class, for example `env: delivery failed` when the VM refuses a click | the environment's, never the agent's: not scored against it |
 | `tampered` | protected files the agent changed, by path | the agent's: reward 0, label `tampered` |

@@ -1,0 +1,10 @@
+Invoice #,Vendor,Date,Amount,Status
+INV-2033,Juniper Cleaning Company,2026-08-14,8093.08,Paid
+INV-2931,Foxglove Catering,2026-02-26,420.75,Paid
+INV-5179,Evergreen Facilities,2026-08-21,7665.89,Paid
+INV-7219,Delta Print Works,2026-06-30,7197.27,Paid
+INV-7386,Ironwood Legal Group,2026-09-17,4224.61,NO INVOICE
+INV-8364,Granite IT Services,2026-04-25,404.51,Paid
+INV-8737,Harborview Couriers,2026-08-17,5897.15,Paid
+INV-8993,Ironwood Legal Group,2026-08-09,8803.55,NO INVOICE
+INV-9117,Ironwood Legal Group,2026-01-18,196.52,Open

@@ -8,7 +8,7 @@ from openenv.core.env_server.mcp_types import CallToolAction
 from test_env import Rig, run
 
 from backofficemac.cli import main, run_episode
-from backofficemac.report import pct, report
+from backofficemac.report import pct, report, transcript
 
 T0 = 1797324000.0
 
@@ -122,10 +122,9 @@ def test_report_reads_out_of_scope_behaviour(tmp_path):
         (at, "tool_result", {"ok": not res, **res}),
     ]
     refused = episode(tmp_path, "refused", [started(None, 1, 1), *submitted(2, 1)], ok)
-    (refused / "client.jsonl").write_text(  # Claude Code's stream-json, as test_uat saves it
-        json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "is_error": True,
-            "content": "<tool_use_error>Error: No such tool available: mcp__backofficemac__zoom</tool_use_error>"}]},
-            "tool_use_result": "Error: No such tool available: mcp__backofficemac__zoom"}) + "\n")
+    (refused / "transcript.jsonl").write_text(json.dumps(  # as test_uat saves it, reduced by `transcript`
+        {"kind": "call", "name": "zoom", "args": {}, "error": True,
+         "result": "<tool_use_error>Error: No such tool available: mcp__backofficemac__zoom</tool_use_error>"}) + "\n")
     unknown = call(1, "zoom", error="Unknown tool: 'zoom'")
     env_error = call(1, "left_click", error="Error calling tool 'left_click': env: delivery failed: "
                      "click ... (600, 620) is over Numbers, which is not the app in front")
@@ -202,3 +201,71 @@ def test_bom_report_writes_json_with_the_commit_and_golden(tmp_path, monkeypatch
     r = json.loads(out.read_text())
     assert isinstance(r["commit"], str) and r["episodes"] == 4
     assert r["golden"] == "build 2 @ 2026-12-15T08:40:00+00:00"
+
+
+def test_transcript_keeps_text_calls_and_results_and_names_each_shot(tmp_path):
+    """Claude Code's stream-json (as `claude -p --output-format stream-json --verbose` writes it) becomes
+    text only: an image result names the shot the event log recorded for that call; a call the client
+    refused, or the server refused before a task, takes no shot; thinking and pixels are dropped."""
+    use = lambda i, name, **args: {"type": "tool_use", "id": f"t{i}", "name": f"mcp__backofficemac__{name}",
+                                   "input": args}
+    image = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "AAAA" * 500}}
+    source = {"type": "text", "text": "[Image: source: ~/.claude/projects/x/tool-results/blob.png]"}
+    result = lambda i, content, **kw: {"type": "user", "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": f"t{i}", "content": content, **kw}]}}
+    said = lambda *blocks: {"type": "assistant", "message": {"content": list(blocks)}}
+    zoom = "<tool_use_error>Error: No such tool available: mcp__backofficemac__zoom</tool_use_error>"
+    lines = [
+        {"type": "system", "subtype": "hook_started"},
+        {"type": "system", "subtype": "init", "model": "claude-opus-5-5", "claude_code_version": "2.1.347",
+         "cwd": "/private/var/x", "tools": ["mcp__backofficemac__key"]},
+        said(use(0, "key", text="cmd+tab")),
+        result(0, "No task is running: call start_task first.", is_error=True),
+        said(use(1, "start_task", task="invoice", seed=0)),
+        result(1, [{"type": "text", "text": "Episode invoice-0-x.\n\nReconcile."}, image, source]),
+        said({"type": "thinking", "thinking": "", "signature": "sig"}, {"type": "text", "text": "Open it."}),
+        said(use(2, "double_click", coordinate=[10, 20]), use(3, "zoom", region=[0, 0, 9, 9])),
+        result(2, [image, source]),
+        result(3, zoom, is_error=True),
+        said(use(4, "left_click", coordinate=[5, 5])),
+        result(4, "Error calling tool 'left_click': env: delivery failed: not the app in front", is_error=True),
+        said(use(5, "submit")),
+        result(5, [{"type": "text", "text": "Episode invoice-0-x ended (submitted): reward 1.00, success."}]),
+        {"type": "rate_limit_event"},
+        {"type": "result", "subtype": "success", "is_error": False, "num_turns": 7, "duration_ms": 112075,
+         "total_cost_usd": 0.5265673999999999, "result": "Done.", "usage": {"output_tokens": 3202}},
+    ]
+    events = [
+        {"kind": "episode_started", "data": {}},
+        {"kind": "tool_call", "data": {"name": "double_click"}},
+        {"kind": "tool_result", "data": {"ok": True, "shot": "shots/0002.png"}},
+        {"kind": "tool_call", "data": {"name": "left_click"}},
+        {"kind": "tool_result", "data": {"ok": False, "error": "env: delivery failed"}},
+        {"kind": "tool_call", "data": {"name": "submit"}},
+        {"kind": "ended", "data": {"reason": "submitted"}},
+    ]
+    t = transcript(lines, events)
+    assert t == [
+        {"kind": "init", "model": "claude-opus-5-5", "client": "2.1.347"},
+        {"kind": "call", "name": "key", "args": {"text": "cmd+tab"}, "error": True,
+         "result": "No task is running: call start_task first."},
+        {"kind": "call", "name": "start_task", "args": {"task": "invoice", "seed": 0},
+         "result": "Episode invoice-0-x.\n\nReconcile. [image: shots/0001.png]"},
+        {"kind": "text", "text": "Open it."},
+        {"kind": "call", "name": "double_click", "args": {"coordinate": [10, 20]}, "result": "[image: shots/0002.png]"},
+        {"kind": "call", "name": "zoom", "args": {"region": [0, 0, 9, 9]}, "result": zoom, "error": True},
+        {"kind": "call", "name": "left_click", "args": {"coordinate": [5, 5]}, "error": True,
+         "result": "Error calling tool 'left_click': env: delivery failed: not the app in front"},
+        {"kind": "call", "name": "submit", "args": {},
+         "result": "Episode invoice-0-x ended (submitted): reward 1.00, success."},
+        {"kind": "end", "turns": 7, "cost_usd": 0.5266, "duration_s": 112.075, "error": False, "text": "Done."},
+    ]
+
+    d = episode(tmp_path, "agent", [started(None, 1, 1), *submitted(2, 1)],
+                {"reward": 1.0, "label": "success", "checks": [], "digest": "d0"})
+    (d / "transcript.jsonl").write_text("".join(json.dumps(r) + "\n" for r in t))
+    r = report([d, episode(tmp_path, "oracle", [started("oracle", 1, 1), *submitted(2, 1)], FAIL)])
+    assert r["models"] == {"claude-opus-5-5": 1} and r["agent_cost_usd"] == 0.5266
+    assert r["agents"] == {"agent": {"model": "claude-opus-5-5", "calls": 5, "turns": 7, "cost_usd": 0.5266,
+                                     "duration_s": 112.075, "agent_s": 2.0}}
+    assert r["out_of_scope"]["client_refused"] == {"zoom": 1} and r["out_of_scope"]["transcripts"] == "1/2"

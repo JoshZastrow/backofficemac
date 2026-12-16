@@ -98,5 +98,8 @@
     "tool_error": {},
     "tampered": {},
     "limit": {}
-  }
+  },
+  "models": {},
+  "agent_cost_usd": 0,
+  "agents": {}
 }
