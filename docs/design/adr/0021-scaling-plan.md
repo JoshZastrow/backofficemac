@@ -2,7 +2,7 @@
 id: adrs-adr0021
 title: 'ADR0021: Scale by hosts, two slots each, behind a small router'
 description: Architecture Decision Record (ADR) for how the environment reaches 100+ concurrent rollouts
-status: WIP
+status: Complete
 ---
 
 ## Context
@@ -41,4 +41,4 @@ We will scale by adding Apple Silicon hosts.
 - **Measured (WP-3d, 0007-spike.md):** boot, setup, agent, collect and teardown times, two VMs at once, mask rate. Still unmeasured: clone disk use.
 - **Not built:** the router, registry distribution, retries, image tags in `reward.json`.
 
-Status moves to Complete when WP-3d numbers replace the estimates in `0005-scaling.md`.
+Status moves to Complete when WP-3d numbers replace the estimates in `0005-scaling.md`. Done 2026-12-15: its formula table uses the measured `t_boot`, `t_ep`, `t_down` and `m`. The "Not built" items stay open.

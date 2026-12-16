@@ -26,3 +26,4 @@ We will build invoice reconciliation and the quarterly fund update. Both end in 
 - AgentMail means an API key, and Mail takes a moment to pick up new messages.
 - We looked at a personal mailbox like iCloud, but that puts an Apple ID password in the VM and every customer would need their own. We also looked at fund notices as files in Preview. That drops email entirely, but then the agent never touches Mail.
 - Still open: `mail.py` is built (ADR0018), but the current key can't delete messages or set the sender name, so a real fund update episode is still masked until the key gets those permissions. Mail in the VM reading the inbox, and how fast it shows new mail, are unchecked VM items.
+- Revisited 2026-12-15: ADR0025 closed the item above. The emails are files, AgentMail is gone, and fund_update is no longer masked. It ran on real VMs: oracle, noop and partial on seeds 0–2, and Claude Code at 1.0 on seeds 0–2 (`results/analysis.md`).

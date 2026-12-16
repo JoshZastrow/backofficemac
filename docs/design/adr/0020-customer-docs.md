@@ -18,7 +18,7 @@ We will add two pages. "Connect your agent" covers `bom serve` with a Python cli
 - A harness author can parse the records without reading our source.
 - The connect page says plainly that an agent with a shell can read the answer key, and how to take the shell away.
 - The docs now mirror the code, so a change to the event kinds, `reward.json` or the CLI must update these pages too.
-- opencode's current config puts servers under `mcp.servers`, while the spec's WP-7 check uses the older form. Both work, and the page says so.
+- opencode's current config puts servers under `mcp.servers`, while the spec's WP-7 check uses the older form. The page gives both. Neither form was run: opencode isn't installed (0006-status.md), so both come from its docs only.
 
 ## Verification
 
