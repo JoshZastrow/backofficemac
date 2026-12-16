@@ -41,11 +41,12 @@ def regrade(d: Path) -> dict:
     events = Episode(d).events()
     end = events[-1]
     assert end["kind"] == "ended", f"{d.name} has not ended"
-    if end["data"]["reason"] == "masked":
+    if end["data"]["reason"] == "masked":  # episode_started names the digest; a reset masked before it has only instance/
         meta = d / "instance/meta.json"
+        digest = json.loads(meta.read_text())["digest"] if meta.is_file() else ""
         return {
             "masked": json.loads((d / "reward.json").read_text()).get("masked"),
-            "digest": json.loads(meta.read_text())["digest"] if meta.is_file() else "",
+            "digest": events[0]["data"]["digest"] if events[0]["kind"] == "episode_started" else digest,
         }
     start = events[0]["data"]
     with tempfile.TemporaryDirectory() as tmp:

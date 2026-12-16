@@ -20,6 +20,7 @@ import json
 import math
 import re
 from collections import Counter
+from itertools import accumulate
 from pathlib import Path
 
 from .episode import Episode
@@ -52,7 +53,8 @@ def concurrency(spans: list[tuple[float, float]]) -> dict:
         else:
             groups.append([a, b, 1])
     busy = [g for g in groups if g[2] > 1]
-    return {"max": max((g[2] for g in groups), default=0),
+    edges = sorted([(a, 1) for a, _ in spans] + [(b, -1) for _, b in spans])  # an end sorts before a start at the same time
+    return {"max": max(accumulate(d for _, d in edges), default=0),
             "groups": [{"n": n, "span_s": round(b - a, 1)} for a, b, n in busy],
             "episodes_per_hour": round(3600 * sum(g[2] for g in busy) / sum(g[1] - g[0] for g in busy), 1) if busy else 0}
 

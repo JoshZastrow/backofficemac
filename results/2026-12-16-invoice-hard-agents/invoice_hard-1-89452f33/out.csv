@@ -1,0 +1,8 @@
+Invoice #,Vendor,Date,Amount,Status
+INV-2033,Acme Office Supply,2026-01-18,6286.76,Paid
+INV-2537,Delta Print Works,2026-09-26,5352.94,NO INVOICE
+INV-2931,Granite IT Services,2026-04-03,19909.50,Paid
+INV-5179,Ironwood Legal Group,2026-02-25,6531.19,Open
+INV-7219,Harborview Couriers,2026-06-18,11943.50,Open
+INV-8737,Evergreen Facilities,2026-01-21,1986.45,Open
+INV-9117,Delta Print Works,2026-01-11,6909.29,Open

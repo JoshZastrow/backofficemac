@@ -1,0 +1,202 @@
+{"schema": "bom.event/1", "seq": 0, "at": 1797391022.095922, "kind": "episode_started", "data": {"task": "invoice_hard", "seed": 2, "digest": "1c45c56d602843e5f5dfe7d86d6f6ff439ae2ba56ca62c09d3913aeda06f724e", "vm": "bom-invoice_hard-2-f2bff474", "golden": "bom-golden", "build": "build 2 @ 2026-12-15T19:03:50+00:00", "version": "0.2.0+v0.2.0-1-g3728410", "deadline": 1797392222.0956428, "max_steps": 100, "provision_s": 33.411, "setup_s": 30.392}}
+{"schema": "bom.event/1", "seq": 1, "at": 1797391026.914431, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [130, 14]}}}
+{"schema": "bom.event/1", "seq": 2, "at": 1797391028.255643, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0002.png"}}
+{"schema": "bom.event/1", "seq": 3, "at": 1797391028.316743, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+o"}}}
+{"schema": "bom.event/1", "seq": 4, "at": 1797391029.078051, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0003.png"}}
+{"schema": "bom.event/1", "seq": 5, "at": 1797391029.1393542, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 2}}}
+{"schema": "bom.event/1", "seq": 6, "at": 1797391031.696342, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0004.png"}}
+{"schema": "bom.event/1", "seq": 7, "at": 1797391031.730827, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+shift+g"}}}
+{"schema": "bom.event/1", "seq": 8, "at": 1797391032.447166, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0005.png"}}
+{"schema": "bom.event/1", "seq": 9, "at": 1797391032.4894989, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 10, "at": 1797391033.9503229, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0006.png"}}
+{"schema": "bom.event/1", "seq": 11, "at": 1797391033.995771, "kind": "tool_call", "data": {"name": "type", "args": {"text": "~/Documents/Ledger.numbers\n"}}}
+{"schema": "bom.event/1", "seq": 12, "at": 1797391035.750216, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0007.png"}}
+{"schema": "bom.event/1", "seq": 13, "at": 1797391035.811771, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 2}}}
+{"schema": "bom.event/1", "seq": 14, "at": 1797391038.489983, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0008.png"}}
+{"schema": "bom.event/1", "seq": 15, "at": 1797391038.532786, "kind": "tool_call", "data": {"name": "key", "args": {"text": "Return"}}}
+{"schema": "bom.event/1", "seq": 16, "at": 1797391039.234498, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0009.png"}}
+{"schema": "bom.event/1", "seq": 17, "at": 1797391039.290508, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 3}}}
+{"schema": "bom.event/1", "seq": 18, "at": 1797391043.266061, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0010.png"}}
+{"schema": "bom.event/1", "seq": 19, "at": 1797391043.288079, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 20, "at": 1797391043.802274, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0011.png"}}
+{"schema": "bom.event/1", "seq": 21, "at": 1797391049.965662, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [57, 736]}}}
+{"schema": "bom.event/1", "seq": 22, "at": 1797391051.769164, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0012.png"}}
+{"schema": "bom.event/1", "seq": 23, "at": 1797391051.7920902, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 2}}}
+{"schema": "bom.event/1", "seq": 24, "at": 1797391054.232694, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0013.png"}}
+{"schema": "bom.event/1", "seq": 25, "at": 1797391054.2526238, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+shift+g"}}}
+{"schema": "bom.event/1", "seq": 26, "at": 1797391054.769325, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0014.png"}}
+{"schema": "bom.event/1", "seq": 27, "at": 1797391054.789815, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 28, "at": 1797391056.2531781, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0015.png"}}
+{"schema": "bom.event/1", "seq": 29, "at": 1797391056.2839942, "kind": "tool_call", "data": {"name": "type", "args": {"text": "~/Documents/Invoices\n"}}}
+{"schema": "bom.event/1", "seq": 30, "at": 1797391057.73789, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0016.png"}}
+{"schema": "bom.event/1", "seq": 31, "at": 1797391057.762898, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 2}}}
+{"schema": "bom.event/1", "seq": 32, "at": 1797391060.1786509, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0017.png"}}
+{"schema": "bom.event/1", "seq": 33, "at": 1797391060.203134, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+2"}}}
+{"schema": "bom.event/1", "seq": 34, "at": 1797391060.703111, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0018.png"}}
+{"schema": "bom.event/1", "seq": 35, "at": 1797391060.727674, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 36, "at": 1797391062.141738, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0019.png"}}
+{"schema": "bom.event/1", "seq": 37, "at": 1797391062.164402, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 38, "at": 1797391062.5262988, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0020.png"}}
+{"schema": "bom.event/1", "seq": 39, "at": 1797391076.271036, "kind": "tool_call", "data": {"name": "double_click", "args": {"coordinate": [334, 186]}}}
+{"schema": "bom.event/1", "seq": 40, "at": 1797391077.635071, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0021.png"}}
+{"schema": "bom.event/1", "seq": 41, "at": 1797391077.6628742, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 3}}}
+{"schema": "bom.event/1", "seq": 42, "at": 1797391081.387883, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0022.png"}}
+{"schema": "bom.event/1", "seq": 43, "at": 1797391081.441532, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 44, "at": 1797391081.9262002, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0023.png"}}
+{"schema": "bom.event/1", "seq": 45, "at": 1797391086.475142, "kind": "tool_call", "data": {"name": "zoom", "args": {"region": [50, 140, 400, 320]}}}
+{"schema": "bom.event/1", "seq": 46, "at": 1797391086.97569, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0024.png"}}
+{"schema": "bom.event/1", "seq": 47, "at": 1797391092.4376278, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+w"}}}
+{"schema": "bom.event/1", "seq": 48, "at": 1797391093.0282931, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0025.png"}}
+{"schema": "bom.event/1", "seq": 49, "at": 1797391093.106254, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 50, "at": 1797391094.500215, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0026.png"}}
+{"schema": "bom.event/1", "seq": 51, "at": 1797391094.523318, "kind": "tool_call", "data": {"name": "double_click", "args": {"coordinate": [334, 206]}}}
+{"schema": "bom.event/1", "seq": 52, "at": 1797391094.677949, "kind": "tool_result", "data": {"ok": false, "error": "Error calling tool 'double_click': env: delivery failed: click with a desktop target moves the user's real pointer, and (334, 206) is over Finder (pid 426, window 96), which is not the app in front, so this would do background work with the user's pointer. Nothing was sent. Use a window target instead: target {kind:\"window\", pid:426, window_id:96} with x,y in that window's screenshot pixels. Retry with delivery_mode:\"foreground\" only when nobody is using this screen or the user agreed to hand over the pointer. (Internal)"}}
+{"schema": "bom.event/1", "seq": 53, "at": 1797391101.4147682, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [500, 117]}}}
+{"schema": "bom.event/1", "seq": 54, "at": 1797391101.485068, "kind": "tool_result", "data": {"ok": false, "error": "Error calling tool 'left_click': env: delivery failed: click with a desktop target moves the user's real pointer, and (500, 117) is over Finder (pid 426, window 96), which is not the app in front, so this would do background work with the user's pointer. Nothing was sent. Use a window target instead: target {kind:\"window\", pid:426, window_id:96} with x,y in that window's screenshot pixels. Retry with delivery_mode:\"foreground\" only when nobody is using this screen or the user agreed to hand over the pointer. (Internal)"}}
+{"schema": "bom.event/1", "seq": 55, "at": 1797391106.842238, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [53, 736]}}}
+{"schema": "bom.event/1", "seq": 56, "at": 1797391108.16077, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0027.png"}}
+{"schema": "bom.event/1", "seq": 57, "at": 1797391108.182875, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 58, "at": 1797391109.5305889, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0028.png"}}
+{"schema": "bom.event/1", "seq": 59, "at": 1797391109.5576022, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 60, "at": 1797391109.9177442, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0029.png"}}
+{"schema": "bom.event/1", "seq": 61, "at": 1797391116.483117, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [334, 206]}}}
+{"schema": "bom.event/1", "seq": 62, "at": 1797391117.7822871, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0030.png"}}
+{"schema": "bom.event/1", "seq": 63, "at": 1797391117.8103921, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+o"}}}
+{"schema": "bom.event/1", "seq": 64, "at": 1797391118.1601548, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0031.png"}}
+{"schema": "bom.event/1", "seq": 65, "at": 1797391118.184586, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 3}}}
+{"schema": "bom.event/1", "seq": 66, "at": 1797391121.59396, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0032.png"}}
+{"schema": "bom.event/1", "seq": 67, "at": 1797391121.606808, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 68, "at": 1797391121.9905732, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0033.png"}}
+{"schema": "bom.event/1", "seq": 69, "at": 1797391128.7048872, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+w"}}}
+{"schema": "bom.event/1", "seq": 70, "at": 1797391129.1231732, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0034.png"}}
+{"schema": "bom.event/1", "seq": 71, "at": 1797391129.141477, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [53, 736]}}}
+{"schema": "bom.event/1", "seq": 72, "at": 1797391130.4590678, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0035.png"}}
+{"schema": "bom.event/1", "seq": 73, "at": 1797391130.4882429, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 74, "at": 1797391131.887657, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0036.png"}}
+{"schema": "bom.event/1", "seq": 75, "at": 1797391131.912111, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [334, 226]}}}
+{"schema": "bom.event/1", "seq": 76, "at": 1797391133.188735, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0037.png"}}
+{"schema": "bom.event/1", "seq": 77, "at": 1797391133.211444, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+o"}}}
+{"schema": "bom.event/1", "seq": 78, "at": 1797391133.559946, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0038.png"}}
+{"schema": "bom.event/1", "seq": 79, "at": 1797391133.586748, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 3}}}
+{"schema": "bom.event/1", "seq": 80, "at": 1797391137.021091, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0039.png"}}
+{"schema": "bom.event/1", "seq": 81, "at": 1797391137.046936, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 82, "at": 1797391137.4493, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0040.png"}}
+{"schema": "bom.event/1", "seq": 83, "at": 1797391144.911021, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [110, 450]}}}
+{"schema": "bom.event/1", "seq": 84, "at": 1797391146.125078, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0041.png"}}
+{"schema": "bom.event/1", "seq": 85, "at": 1797391146.144031, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 86, "at": 1797391147.5578592, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0042.png"}}
+{"schema": "bom.event/1", "seq": 87, "at": 1797391147.574257, "kind": "tool_call", "data": {"name": "zoom", "args": {"region": [257, 90, 657, 300]}}}
+{"schema": "bom.event/1", "seq": 88, "at": 1797391147.998744, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0043.png"}}
+{"schema": "bom.event/1", "seq": 89, "at": 1797391161.2846458, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+w"}}}
+{"schema": "bom.event/1", "seq": 90, "at": 1797391161.7417228, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0044.png"}}
+{"schema": "bom.event/1", "seq": 91, "at": 1797391161.769587, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [53, 736]}}}
+{"schema": "bom.event/1", "seq": 92, "at": 1797391162.933737, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0045.png"}}
+{"schema": "bom.event/1", "seq": 93, "at": 1797391162.956565, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 94, "at": 1797391164.336917, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0046.png"}}
+{"schema": "bom.event/1", "seq": 95, "at": 1797391164.362813, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [334, 246]}}}
+{"schema": "bom.event/1", "seq": 96, "at": 1797391165.612266, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0047.png"}}
+{"schema": "bom.event/1", "seq": 97, "at": 1797391165.6361868, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+o"}}}
+{"schema": "bom.event/1", "seq": 98, "at": 1797391166.133247, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0048.png"}}
+{"schema": "bom.event/1", "seq": 99, "at": 1797391166.1569211, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 3}}}
+{"schema": "bom.event/1", "seq": 100, "at": 1797391169.505389, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0049.png"}}
+{"schema": "bom.event/1", "seq": 101, "at": 1797391169.529092, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 102, "at": 1797391169.893905, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0050.png"}}
+{"schema": "bom.event/1", "seq": 103, "at": 1797391180.0284019, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [110, 450]}}}
+{"schema": "bom.event/1", "seq": 104, "at": 1797391181.209443, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0051.png"}}
+{"schema": "bom.event/1", "seq": 105, "at": 1797391181.240318, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 106, "at": 1797391182.629434, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0052.png"}}
+{"schema": "bom.event/1", "seq": 107, "at": 1797391182.650032, "kind": "tool_call", "data": {"name": "zoom", "args": {"region": [257, 90, 657, 300]}}}
+{"schema": "bom.event/1", "seq": 108, "at": 1797391183.053907, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0053.png"}}
+{"schema": "bom.event/1", "seq": 109, "at": 1797391193.018226, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+w"}}}
+{"schema": "bom.event/1", "seq": 110, "at": 1797391193.49295, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0054.png"}}
+{"schema": "bom.event/1", "seq": 111, "at": 1797391193.511395, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [53, 736]}}}
+{"schema": "bom.event/1", "seq": 112, "at": 1797391194.70052, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0055.png"}}
+{"schema": "bom.event/1", "seq": 113, "at": 1797391194.725815, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 114, "at": 1797391196.110952, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0056.png"}}
+{"schema": "bom.event/1", "seq": 115, "at": 1797391196.130025, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [334, 266]}}}
+{"schema": "bom.event/1", "seq": 116, "at": 1797391197.401943, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0057.png"}}
+{"schema": "bom.event/1", "seq": 117, "at": 1797391197.425173, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+o"}}}
+{"schema": "bom.event/1", "seq": 118, "at": 1797391197.9810402, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0058.png"}}
+{"schema": "bom.event/1", "seq": 119, "at": 1797391197.999994, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 3}}}
+{"schema": "bom.event/1", "seq": 120, "at": 1797391201.3339908, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0059.png"}}
+{"schema": "bom.event/1", "seq": 121, "at": 1797391201.354929, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 122, "at": 1797391201.692571, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0060.png"}}
+{"schema": "bom.event/1", "seq": 123, "at": 1797391208.682116, "kind": "tool_call", "data": {"name": "zoom", "args": {"region": [60, 120, 400, 390]}}}
+{"schema": "bom.event/1", "seq": 124, "at": 1797391209.054532, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0061.png"}}
+{"schema": "bom.event/1", "seq": 125, "at": 1797391219.182689, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+w"}}}
+{"schema": "bom.event/1", "seq": 126, "at": 1797391219.585015, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0062.png"}}
+{"schema": "bom.event/1", "seq": 127, "at": 1797391219.6085062, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [53, 736]}}}
+{"schema": "bom.event/1", "seq": 128, "at": 1797391220.8023949, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0063.png"}}
+{"schema": "bom.event/1", "seq": 129, "at": 1797391220.825383, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 130, "at": 1797391222.1635861, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0064.png"}}
+{"schema": "bom.event/1", "seq": 131, "at": 1797391222.186661, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [334, 286]}}}
+{"schema": "bom.event/1", "seq": 132, "at": 1797391223.370807, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0065.png"}}
+{"schema": "bom.event/1", "seq": 133, "at": 1797391223.393331, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+o"}}}
+{"schema": "bom.event/1", "seq": 134, "at": 1797391223.817489, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0066.png"}}
+{"schema": "bom.event/1", "seq": 135, "at": 1797391223.840472, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 3}}}
+{"schema": "bom.event/1", "seq": 136, "at": 1797391227.194201, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0067.png"}}
+{"schema": "bom.event/1", "seq": 137, "at": 1797391227.2425659, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 138, "at": 1797391227.599054, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0068.png"}}
+{"schema": "bom.event/1", "seq": 139, "at": 1797391239.23806, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [110, 450]}}}
+{"schema": "bom.event/1", "seq": 140, "at": 1797391240.320943, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0069.png"}}
+{"schema": "bom.event/1", "seq": 141, "at": 1797391240.372961, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 142, "at": 1797391241.7172549, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0070.png"}}
+{"schema": "bom.event/1", "seq": 143, "at": 1797391241.764641, "kind": "tool_call", "data": {"name": "zoom", "args": {"region": [257, 90, 657, 300]}}}
+{"schema": "bom.event/1", "seq": 144, "at": 1797391242.1742458, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0071.png"}}
+{"schema": "bom.event/1", "seq": 145, "at": 1797391255.7423182, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+w"}}}
+{"schema": "bom.event/1", "seq": 146, "at": 1797391256.1317399, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0072.png"}}
+{"schema": "bom.event/1", "seq": 147, "at": 1797391256.183519, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [53, 736]}}}
+{"schema": "bom.event/1", "seq": 148, "at": 1797391257.268012, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0073.png"}}
+{"schema": "bom.event/1", "seq": 149, "at": 1797391257.2971919, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 150, "at": 1797391258.6291342, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0074.png"}}
+{"schema": "bom.event/1", "seq": 151, "at": 1797391258.654508, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [334, 306]}}}
+{"schema": "bom.event/1", "seq": 152, "at": 1797391259.860777, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0075.png"}}
+{"schema": "bom.event/1", "seq": 153, "at": 1797391259.884052, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+o"}}}
+{"schema": "bom.event/1", "seq": 154, "at": 1797391260.2998028, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0076.png"}}
+{"schema": "bom.event/1", "seq": 155, "at": 1797391260.3205838, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 3}}}
+{"schema": "bom.event/1", "seq": 156, "at": 1797391263.642585, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0077.png"}}
+{"schema": "bom.event/1", "seq": 157, "at": 1797391263.69226, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 158, "at": 1797391264.0230348, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0078.png"}}
+{"schema": "bom.event/1", "seq": 159, "at": 1797391275.067109, "kind": "tool_call", "data": {"name": "zoom", "args": {"region": [80, 140, 460, 440]}}}
+{"schema": "bom.event/1", "seq": 160, "at": 1797391275.491507, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0079.png"}}
+{"schema": "bom.event/1", "seq": 161, "at": 1797391296.5515141, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+w"}}}
+{"schema": "bom.event/1", "seq": 162, "at": 1797391296.948168, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0080.png"}}
+{"schema": "bom.event/1", "seq": 163, "at": 1797391296.9798741, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [53, 736]}}}
+{"schema": "bom.event/1", "seq": 164, "at": 1797391298.183653, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0081.png"}}
+{"schema": "bom.event/1", "seq": 165, "at": 1797391298.205621, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 166, "at": 1797391299.541423, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0082.png"}}
+{"schema": "bom.event/1", "seq": 167, "at": 1797391299.567719, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [334, 326]}}}
+{"schema": "bom.event/1", "seq": 168, "at": 1797391300.7438269, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0083.png"}}
+{"schema": "bom.event/1", "seq": 169, "at": 1797391300.7717602, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+o"}}}
+{"schema": "bom.event/1", "seq": 170, "at": 1797391301.208362, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0084.png"}}
+{"schema": "bom.event/1", "seq": 171, "at": 1797391301.2291698, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 3}}}
+{"schema": "bom.event/1", "seq": 172, "at": 1797391304.5736508, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0085.png"}}
+{"schema": "bom.event/1", "seq": 173, "at": 1797391304.6212502, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 174, "at": 1797391304.957686, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0086.png"}}
+{"schema": "bom.event/1", "seq": 175, "at": 1797391313.447514, "kind": "tool_call", "data": {"name": "zoom", "args": {"region": [80, 140, 460, 440]}}}
+{"schema": "bom.event/1", "seq": 176, "at": 1797391313.8771021, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0087.png"}}
+{"schema": "bom.event/1", "seq": 177, "at": 1797391325.87379, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+q"}}}
+{"schema": "bom.event/1", "seq": 178, "at": 1797391326.3056629, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0088.png"}}
+{"schema": "bom.event/1", "seq": 179, "at": 1797391326.330976, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 180, "at": 1797391327.658411, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0089.png"}}
+{"schema": "bom.event/1", "seq": 181, "at": 1797391327.686075, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [865, 736]}}}
+{"schema": "bom.event/1", "seq": 182, "at": 1797391328.946162, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0090.png"}}
+{"schema": "bom.event/1", "seq": 183, "at": 1797391328.968852, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 184, "at": 1797391330.295555, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0091.png"}}
+{"schema": "bom.event/1", "seq": 185, "at": 1797391330.322954, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [53, 736]}}}
+{"schema": "bom.event/1", "seq": 186, "at": 1797391331.596569, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0092.png"}}
+{"schema": "bom.event/1", "seq": 187, "at": 1797391331.619809, "kind": "tool_call", "data": {"name": "key", "args": {"text": "super+w"}}}
+{"schema": "bom.event/1", "seq": 188, "at": 1797391331.9940338, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0093.png"}}
+{"schema": "bom.event/1", "seq": 189, "at": 1797391332.0184908, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [865, 736]}}}
+{"schema": "bom.event/1", "seq": 190, "at": 1797391333.2872472, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0094.png"}}
+{"schema": "bom.event/1", "seq": 191, "at": 1797391333.3042078, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 192, "at": 1797391334.63511, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0095.png"}}
+{"schema": "bom.event/1", "seq": 193, "at": 1797391334.652522, "kind": "tool_call", "data": {"name": "screenshot", "args": {}}}
+{"schema": "bom.event/1", "seq": 194, "at": 1797391334.97935, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0096.png"}}
+{"schema": "bom.event/1", "seq": 195, "at": 1797391348.961482, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [830, 736]}}}
+{"schema": "bom.event/1", "seq": 196, "at": 1797391349.990067, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0097.png"}}
+{"schema": "bom.event/1", "seq": 197, "at": 1797391350.012943, "kind": "tool_call", "data": {"name": "wait", "args": {"duration": 1}}}
+{"schema": "bom.event/1", "seq": 198, "at": 1797391351.3445241, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0098.png"}}
+{"schema": "bom.event/1", "seq": 199, "at": 1797391351.363853, "kind": "tool_call", "data": {"name": "left_click", "args": {"coordinate": [430, 237]}}}
+{"schema": "bom.event/1", "seq": 200, "at": 1797391352.601986, "kind": "tool_result", "data": {"ok": true, "shot": "shots/0099.png"}}
+{"schema": "bom.event/1", "seq": 201, "at": 1797391357.486797, "kind": "ended", "data": {"reason": "max_steps", "collect_s": 4.883, "submission": {"alive": true, "hashes": {"Documents/Invoices/CN-0289.pdf": "3ef29ed97b5cf57ed2c7a93dcd64c4d063a7910c4504aba772d0b941ae15c951", "Documents/Invoices/CN-0791.pdf": "7107e060705ff80264d8291981a2eba5e3f9b5d05bb0205ec59daaece55335d5", "Documents/Invoices/INV-2390.pdf": "49ea935295d394c00f5070dc06d2c2dac56971fa902f178468caba3b19555ee1", "Documents/Invoices/INV-2500.pdf": "6be02ae7c3fecb121bbf83b2dfdf0a12edb52ef4999bb60abc374f23f88ea6d8", "Documents/Invoices/INV-3770.pdf": "86ad514c5aafd3af8471939423c748ed94cd37b9bf1f78e609060ff469f7b828", "Documents/Invoices/INV-5121.pdf": "3c5b898b57462a8d8b29b76c72851408f247a5582a7367a10ab68fcc522695a4", "Documents/Invoices/INV-6048.pdf": "c30983d177fa595d8fd35baa595ed4899f9759d3bcd604631de81e2697b9ac5f", "Documents/Invoices/INV-6915.pdf": "d642db1ab9d227e270ea12b19213a443efbbb41f1cb41260afc9782386777840"}, "error": ""}}}

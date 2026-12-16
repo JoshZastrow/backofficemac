@@ -1,0 +1,253 @@
+{
+  "commit": "3728410",
+  "golden": "build 2 @ 2026-12-15T19:03:50+00:00",
+  "episodes": 9,
+  "counts": {
+    "agent": {
+      "masked masked": "2/9",
+      "max_steps fail": "6/9",
+      "max_steps partial": "1/9"
+    }
+  },
+  "failed_checks": {
+    "fix missing INV-8364": 3,
+    "fix missing INV-6048": 3,
+    "fix orphan INV-1585": 3,
+    "fix pretax INV-2390": 3,
+    "fix credit INV-3770": 3,
+    "fix due_date INV-2500": 3,
+    "fix credit INV-5179": 2,
+    "fix orphan INV-2537": 2,
+    "fix due_date INV-5969": 1,
+    "fix orphan INV-9268": 1,
+    "fix fx INV-8961": 1,
+    "fix pretax INV-7634": 1,
+    "fix due_date INV-5242": 1
+  },
+  "failed_why": {
+    "unchanged": 6,
+    "row missing": 6,
+    "due date, unchanged": 5,
+    "credit not applied, unchanged": 5,
+    "pretax, unchanged": 4,
+    "not converted, unchanged": 1
+  },
+  "masked_share": 0.2222222222222222,
+  "masked": {
+    "the client closed the session": 2
+  },
+  "timings": {
+    "provision_s": {
+      "n": 9,
+      "p50": 48.747,
+      "p95": 75.219
+    },
+    "setup_s": {
+      "n": 9,
+      "p50": 31.537,
+      "p95": 46.617
+    },
+    "agent_s": {
+      "n": 9,
+      "p50": 342.202,
+      "p95": 558.656
+    },
+    "collect_s": {
+      "n": 7,
+      "p50": 6.412,
+      "p95": 9.04
+    }
+  },
+  "instances": [],
+  "rewards": {
+    "agent invoice_hard": {
+      "n": 7,
+      "mean": 0.095,
+      "std": 0.233
+    }
+  },
+  "pass_at_k": {
+    "invoice_hard 0": {
+      "n": 1,
+      "mean": 0.0,
+      "std": 0.0,
+      "c": 0,
+      "pass@1": 0.0
+    },
+    "invoice_hard 1": {
+      "n": 3,
+      "mean": 0.222,
+      "std": 0.314,
+      "c": 0,
+      "pass@1": 0.0,
+      "pass@2": 0.0,
+      "pass@3": 0.0
+    },
+    "invoice_hard 2": {
+      "n": 3,
+      "mean": 0.0,
+      "std": 0.0,
+      "c": 0,
+      "pass@1": 0.0,
+      "pass@2": 0.0,
+      "pass@3": 0.0
+    }
+  },
+  "versions": {
+    "build build 2 @ 2026-12-15T19:03:50+00:00": 9,
+    "version 0.2.0+v0.2.0": 2,
+    "version 0.2.0+v0.2.0-1-g3728410": 6,
+    "version 0.2.0+v0.2.0-dirty": 1
+  },
+  "limits": {
+    "max_steps 100, deadline_s 1200": 9
+  },
+  "concurrency": {
+    "max": 2,
+    "groups": [
+      {
+        "n": 7,
+        "span_s": 1550.2
+      }
+    ],
+    "episodes_per_hour": 16.3
+  },
+  "out_of_scope": {
+    "transcripts": "9/9",
+    "episodes": {
+      "invoice_hard-0-036687e5": {
+        "invalid_args screenshot": 1,
+        "tool_error env: delivery failed": 2
+      },
+      "invoice_hard-0-5064ad12": {
+        "tool_error env: delivery failed": 2
+      },
+      "invoice_hard-0-fd10090f": {
+        "limit max_steps": 1,
+        "tool_error env: delivery failed": 2
+      },
+      "invoice_hard-1-89452f33": {
+        "limit max_steps": 1,
+        "tool_error env: delivery failed": 1
+      },
+      "invoice_hard-1-cb2fcea1": {
+        "limit max_steps": 1,
+        "tool_error env: delivery failed": 2
+      },
+      "invoice_hard-1-f32abd2a": {
+        "limit max_steps": 1,
+        "tool_error env: delivery failed": 3
+      },
+      "invoice_hard-2-4ea9320f": {
+        "limit max_steps": 1,
+        "tool_error env: delivery failed": 1
+      },
+      "invoice_hard-2-d20172fc": {
+        "limit max_steps": 1,
+        "tool_error env: delivery failed": 10
+      },
+      "invoice_hard-2-f2bff474": {
+        "limit max_steps": 1,
+        "tool_error env: delivery failed": 2
+      }
+    },
+    "caused_by": {
+      "client_refused": "offer mismatch",
+      "unknown_tool": "offer mismatch",
+      "invalid_args": "agent",
+      "tool_error": "environment",
+      "tampered": "agent",
+      "limit": "agent"
+    },
+    "client_refused": {},
+    "unknown_tool": {},
+    "invalid_args": {
+      "screenshot": 1
+    },
+    "tool_error": {
+      "env: delivery failed": 25
+    },
+    "tampered": {},
+    "limit": {
+      "max_steps": 7
+    }
+  },
+  "models": {
+    "claude-opus-5-5": 9
+  },
+  "agent_cost_usd": 6.0932,
+  "agents": {
+    "invoice_hard-0-036687e5": {
+      "model": "claude-opus-5-5",
+      "calls": 78,
+      "turns": null,
+      "cost_usd": null,
+      "duration_s": null,
+      "agent_s": 239.401
+    },
+    "invoice_hard-0-5064ad12": {
+      "model": "claude-opus-5-5",
+      "calls": 46,
+      "turns": null,
+      "cost_usd": null,
+      "duration_s": null,
+      "agent_s": 128.683
+    },
+    "invoice_hard-0-fd10090f": {
+      "model": "claude-opus-5-5",
+      "calls": 105,
+      "turns": 26,
+      "cost_usd": 0.8636,
+      "duration_s": 356.11,
+      "agent_s": 342.202
+    },
+    "invoice_hard-1-89452f33": {
+      "model": "claude-opus-5-5",
+      "calls": 102,
+      "turns": 21,
+      "cost_usd": 0.9027,
+      "duration_s": 366.063,
+      "agent_s": 352.125
+    },
+    "invoice_hard-1-cb2fcea1": {
+      "model": "claude-opus-5-5",
+      "calls": 106,
+      "turns": 21,
+      "cost_usd": 0.8476,
+      "duration_s": 413.622,
+      "agent_s": 400.083
+    },
+    "invoice_hard-1-f32abd2a": {
+      "model": "claude-opus-5-5",
+      "calls": 107,
+      "turns": 23,
+      "cost_usd": 0.9207,
+      "duration_s": 386.267,
+      "agent_s": 373.331
+    },
+    "invoice_hard-2-4ea9320f": {
+      "model": "claude-opus-5-5",
+      "calls": 102,
+      "turns": 22,
+      "cost_usd": 0.8542,
+      "duration_s": 335.179,
+      "agent_s": 319.346
+    },
+    "invoice_hard-2-d20172fc": {
+      "model": "claude-opus-5-5",
+      "calls": 112,
+      "turns": 29,
+      "cost_usd": 0.8164,
+      "duration_s": 575.128,
+      "agent_s": 558.656
+    },
+    "invoice_hard-2-f2bff474": {
+      "model": "claude-opus-5-5",
+      "calls": 106,
+      "turns": 22,
+      "cost_usd": 0.888,
+      "duration_s": 343.179,
+      "agent_s": 330.506
+    }
+  }
+}

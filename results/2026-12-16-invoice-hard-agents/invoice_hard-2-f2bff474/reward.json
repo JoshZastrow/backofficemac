@@ -1,0 +1,32 @@
+{
+  "reward": 0.0,
+  "label": "fail",
+  "checks": [
+    {
+      "name": "fix missing INV-6048",
+      "ok": false,
+      "detail": "row missing"
+    },
+    {
+      "name": "fix orphan INV-1585",
+      "ok": false,
+      "detail": "unchanged"
+    },
+    {
+      "name": "fix pretax INV-2390",
+      "ok": false,
+      "detail": "pretax, unchanged"
+    },
+    {
+      "name": "fix credit INV-3770",
+      "ok": false,
+      "detail": "credit not applied, unchanged"
+    },
+    {
+      "name": "fix due_date INV-2500",
+      "ok": false,
+      "detail": "due date, unchanged"
+    }
+  ],
+  "digest": "1c45c56d602843e5f5dfe7d86d6f6ff439ae2ba56ca62c09d3913aeda06f724e"
+}

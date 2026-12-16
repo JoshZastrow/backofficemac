@@ -8,7 +8,7 @@ from openenv.core.env_server.mcp_types import CallToolAction
 from test_env import Rig, run
 
 from backofficemac.cli import main, run_episode
-from backofficemac.report import CAUSED_BY, pct, report, transcript
+from backofficemac.report import CAUSED_BY, concurrency, pct, report, transcript
 
 T0 = 1797324000.0
 
@@ -284,3 +284,10 @@ def test_each_out_of_scope_kind_names_who_caused_it():
     page = (Path(__file__).parents[1] / "docs/manual/records.mdx").read_text()
     for kind in KINDS:
         assert f"| `{kind}` |" in page
+
+
+def test_concurrency_counts_the_most_at_once_not_the_group_size():
+    # two lanes, three episodes each: the overlaps chain into one group of 6, but never more than 2 run at once
+    lanes = [(0, 10), (10, 20), (20, 30)], [(5, 15), (15, 25), (25, 35)]
+    c = concurrency([s for lane in lanes for s in lane])
+    assert c["max"] == 2 and c["groups"] == [{"n": 6, "span_s": 35}]

@@ -1,0 +1,32 @@
+{
+  "reward": 0.0,
+  "label": "fail",
+  "checks": [
+    {
+      "name": "fix due_date INV-5969",
+      "ok": false,
+      "detail": "due date, unchanged"
+    },
+    {
+      "name": "fix orphan INV-9268",
+      "ok": false,
+      "detail": "unchanged"
+    },
+    {
+      "name": "fix fx INV-8961",
+      "ok": false,
+      "detail": "not converted, unchanged"
+    },
+    {
+      "name": "fix pretax INV-7634",
+      "ok": false,
+      "detail": "pretax, unchanged"
+    },
+    {
+      "name": "fix due_date INV-5242",
+      "ok": false,
+      "detail": "due date, unchanged"
+    }
+  ],
+  "digest": "c24789697bd376669064f1352c4e039f3966cfb9b9fb86d45a60341cac440599"
+}

@@ -1,0 +1,32 @@
+{
+  "reward": 0.8,
+  "label": "partial",
+  "checks": [
+    {
+      "name": "fix due_date INV-5969",
+      "ok": false,
+      "detail": "other"
+    },
+    {
+      "name": "fix orphan INV-9268",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fix fx INV-8961",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fix pretax INV-7634",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fix due_date INV-5242",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "digest": "c24789697bd376669064f1352c4e039f3966cfb9b9fb86d45a60341cac440599"
+}

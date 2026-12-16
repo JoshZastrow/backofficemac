@@ -1,0 +1,22 @@
+{
+  "reward": 0.0,
+  "label": "fail",
+  "checks": [
+    {
+      "name": "fix credit INV-5179",
+      "ok": false,
+      "detail": "credit not applied, unchanged"
+    },
+    {
+      "name": "fix orphan INV-2537",
+      "ok": false,
+      "detail": "unchanged"
+    },
+    {
+      "name": "fix missing INV-8364",
+      "ok": false,
+      "detail": "row missing"
+    }
+  ],
+  "digest": "7319c128b6f1e0c3d526ce43543ca92826b445db585f01a501ceb22d08d5a94a"
+}
