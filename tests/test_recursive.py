@@ -188,9 +188,15 @@ def test_a_paused_turn_with_tool_calls_gets_their_results():
     assert [b["tool_use_id"] for b in answered] == ["p1"]
 
 
-def test_the_root_asks_for_one_tool_call_per_turn():
-    """Two code runs at once gave a turn the API rejects when sent back, in either block order (2026-12-16)."""
+def test_a_turn_the_api_rejects_starts_the_criterion_over():
+    """Two code runs at once gave a turn the API rejects when sent back (2026-12-16): start over, counted."""
+    import anthropic, httpx
+
+    def rejected(kw):
+        req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+        raise anthropic.BadRequestError("tool_use ids were found without tool_result blocks", response=httpx.Response(400, request=req), body=None)
+
     final = lambda kw: reply([N(type="text", text="<score>1</score>")], "end_turn", kw)
-    rlm = rlm_with([final])
-    asyncio.run(rlm.complete("<submission>x</submission> grade"))
-    assert rlm._api.requests[0]["tool_choice"] == {"type": "auto", "disable_parallel_tool_use": True}
+    rlm = rlm_with([rejected, final])
+    assert asyncio.run(rlm.complete("<submission>x</submission> grade")) == "<score>1</score>"
+    assert rlm.usage["restarts"] == 1

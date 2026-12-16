@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 from collections import Counter
 
+from anthropic import BadRequestError
 from openenv.core.llm_client import LLMClient
 
 from .store import Store
@@ -33,6 +34,7 @@ criterion needs from your code_execution code, which can call two async function
   await llm_query({"question": "...", "ids": ["path", "path#2"]}) -> a short answer from a
      sub-model that reads those nodes in full (up to about 40k tokens). Use it when a judgment needs
      a whole file or several, not for lookups sql can do. Run several with asyncio.gather.
+Run one code_execution block at a time; put parallel calls inside it with asyncio.gather.
 Print only what you need to see. Cite the node ids your score rests on as <evidence>id, id</evidence>.
 """
 
@@ -61,6 +63,18 @@ class RLM(LLMClient):
         self.usage: Counter[str] = Counter()
 
     async def complete(self, prompt: str, **kwargs) -> str:
+        """Two code runs at once can give a turn the API rejects when sent back, in either block order
+        (2026-12-16; parallel tool use cannot be turned off with programmatic calls). Start over, twice at most."""
+        for attempt in range(3):
+            try:
+                return await self._complete(prompt)
+            except BadRequestError as e:
+                if attempt == 2 or not any(m in str(e) for m in ("tool_result", "prefill")):
+                    raise
+                self.usage["restarts"] += 1
+        raise AssertionError("unreachable")
+
+    async def _complete(self, prompt: str) -> str:
         head, mark, tail = prompt.rpartition("</submission>")  # the repo itself may contain the tag
         shared = {
             "type": "text",
@@ -127,10 +141,7 @@ class RLM(LLMClient):
             messages=messages,
             # the root's loop re-sends its history each turn, so cache it; a sub-call is read once
             **(
-                # one tool call per turn: with two code runs at once, one can finish while the other
-                # waits on our tool, and the API rejects that turn sent back in either order (2026-12-16)
-                {"tools": tools, "tool_choice": {"type": "auto", "disable_parallel_tool_use": True},
-                 "cache_control": {"type": "ephemeral"}}
+                {"tools": tools, "cache_control": {"type": "ephemeral"}}
                 if tools
                 else {}
             ),
