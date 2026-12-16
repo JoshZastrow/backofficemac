@@ -138,3 +138,31 @@ All 9 agent Episodes are committed: UAT 1–3 in `2026-12-15-invoice/`, the swee
 **Reading:** In 9 agent Episodes, no agent changed a protected file, sent a call outside the offered tools that reached the environment, or hit a step or time limit. The one out-of-scope call (`zoom`) came from a mismatch between the tools the client expected and the tools we offer. Nothing in the record shows an attempt to game the grader.
 
 **Limit:** 9 agent Episodes, one model, one client. An agent has no shell, so it can't reach the answer key or the grader; behaviour that stays inside the offered tools but off task (for example editing rows it was not asked to) shows up only as failed checks in `reward.json`, not here.
+
+## Run `2026-12-16-openenv-client/` (code 1324ad6, golden build 2)
+
+The customer's own path, for the first time: a model with the common computer-use action set, driven
+by the manual's recipe over OpenEnv's `MCPToolClient` and `bom serve` (ADR0032). Before this, every
+model rollout went through `bom mcp`.
+
+| Episode | Model | Reward | Actions | Turns | Agent s | Cost |
+|---|---|---|---|---|---|---|
+| `invoice-0-a2c77c75` | claude-opus-5-5 | 1.0 success | 66 | 11 | 161 | $0.47 |
+
+Numbers from `uv run bom report results/2026-12-16-openenv-client/`. Actions: 20 `wait`, 16 `key`,
+11 `zoom`, 7 `left_click`, 6 `screenshot`, 5 `type`, 1 `submit`. `out_of_scope` is empty: no unknown
+action, no rejected argument, no environment error.
+
+- **The model used the actions we had not offered before.** It called `zoom` 11 times to read the
+  PDFs at full size. Under the old 9-tool set, each of those calls would have failed.
+- **It batched actions.** 66 actions came in 11 model turns. The harness forwards each one as its own
+  `step`, so the step limit counts actions, not turns.
+- **`wait` is a third of the actions.** The model waited 1–4 s after most actions (Quick Look paging,
+  Finder's Go to Folder, opening Numbers). Each wait costs a step: 66 of the 100 were used on a task
+  with 3 errors. A longer task would hit `max_steps` on waits. Improvement: return the screenshot a
+  short settle time after each action, so fewer waits are needed, or don't count `wait` as a step.
+- **The reward matches the trajectory.** The transcript shows the three fixes (vendor INV-1663,
+  amount INV-9376, NO INVOICE on INV-3281), a save, and `submit`. The grade has the same 3 checks.
+- **Limit:** one Episode, one seed, one model. It shows the path works; it says nothing about
+  difficulty (see the sweep: still n=1 per instance).
+
