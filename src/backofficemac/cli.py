@@ -23,13 +23,12 @@ import shutil
 import subprocess
 import tempfile
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 from openenv.core.env_server.mcp_types import CallToolAction
 
 from . import numbers, sandbox
-from .env import MacEnv, keeper, load_config
+from .env import MacEnv, golden_id, golden_marker, keeper, load_config
 
 IMAGE_STEPS = """
 A Mac window just opened, with Numbers in it. In that window:
@@ -44,21 +43,6 @@ CHECK_STEPS = """Checking Numbers. Stay at the Mac window:
 
 
 GOLDEN_BUILD = 2  # bump when the build gains a step an existing golden lacks (2: Contacts, ADR0029)
-
-
-def golden_marker(golden: str) -> Path:
-    """Written on this Mac when a golden build passes: its build number, checked without booting it."""
-    return Path.home() / "BackOfficeMac" / f"{golden}.build"
-
-
-def golden_id(golden: str) -> str:
-    """"build N @ <marker mtime, UTC>": names the golden image without hashing its 32 GB disk. It is
-    read when `bom report` runs, so it names the golden at report time, not each Episode's."""
-    m = golden_marker(golden)
-    if not m.is_file():
-        return ""
-    at = datetime.fromtimestamp(m.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
-    return f"build {m.read_text().strip()} @ {at}"
 
 
 def host_numbers() -> Path:

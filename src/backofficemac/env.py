@@ -16,13 +16,15 @@ import csv
 import io
 import json
 import shlex
+import subprocess
 import threading
 import time
 import tomllib
 import uuid
 from dataclasses import asdict
 from hashlib import sha256
-from importlib.metadata import version
+from datetime import datetime, timezone
+from importlib.metadata import distribution
 from pathlib import Path
 from typing import Literal
 
@@ -51,6 +53,32 @@ def load_config(path: str = "environment.toml") -> dict:
     """./environment.toml when present, else the defaults shipped in the package."""
     p = Path(path) if Path(path).exists() else Path(__file__).with_name("environment.toml")
     return tomllib.loads(p.read_text())
+
+
+def golden_marker(golden: str) -> Path:
+    """Written on this Mac when a golden build passes: its build number, checked without booting it."""
+    return Path.home() / "BackOfficeMac" / f"{golden}.build"
+
+
+def golden_id(golden: str) -> str:
+    """"build N @ <marker mtime, UTC>": names the golden image without hashing its 32 GB disk."""
+    m = golden_marker(golden)
+    if not m.is_file():
+        return ""
+    at = datetime.fromtimestamp(m.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+    return f"build {m.read_text().strip()} @ {at}"
+
+
+def code_version() -> str:
+    """"<version>+<commit>": the git commit of an install from git, or of this checkout (-dirty if
+    it has changes)."""
+    d = distribution("backofficemac")
+    url = json.loads(d.read_text("direct_url.json") or "{}")
+    commit = url.get("vcs_info", {}).get("commit_id", "")[:7]
+    if not commit:
+        git = ["git", "-C", str(Path(__file__).parent), "describe", "--always", "--dirty", "--abbrev=7"]
+        commit = subprocess.run(git, capture_output=True, text=True).stdout.strip()
+    return f"{d.version}+{commit}" if commit else d.version
 
 
 def keeper(config: dict):
@@ -247,7 +275,8 @@ class MacEnv(MCPEnvironment):
                 digest=self.digest,
                 vm=self.sb.name,
                 golden=golden,
-                version=version("backofficemac"),
+                build=golden_id(golden),
+                version=code_version(),
                 deadline=time.time() + cfg["deadline_s"],
                 max_steps=cfg["max_steps"],
                 provision_s=round(provision_s, 3),

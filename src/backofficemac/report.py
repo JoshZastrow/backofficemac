@@ -1,12 +1,15 @@
 """report: a pure fold from Episode folders to a run summary (Evidence plan E1, ADR0024).
 
-report(dirs) -> {episodes, counts, failed_checks, masked_share, masked, timings, instances, out_of_scope,
-                 models, agent_cost_usd, agents}
+report(dirs) -> {episodes, counts, failed_checks, failed_why, masked_share, masked, timings, instances, rewards,
+                 pass_at_k, versions, out_of_scope, models, agent_cost_usd, agents}
 counts[policy]["<end reason> <label>"] = "k/n", n being that policy's episodes ("agent" when the log
 names no policy; label "masked" for a masked one). Timings are p50/p95 seconds per phase: provision,
 setup, agent (episode_started to the last action) and collect (export + judge). An Episode with a
 transcript.jsonl (an agent client's, reduced by `transcript`) adds its model, calls other than start_task,
 turns, cost, client seconds and agent_s to `agents`, and its model to `models` (episodes per model).
+failed_why counts each failed check's detail (invoice_hard names the misreading). rewards["<policy> <task>"] = n, mean and std of the scored rewards. pass_at_k["<task> <seed>"] is for
+agents: n samples, c of them success (reward 1), the mean reward, and the unbiased pass@k for k = 1..n.
+versions counts the code version and golden build named by each episode_started.
 """
 
 from __future__ import annotations
@@ -28,6 +31,16 @@ def pct(values: list[float], p: float) -> float:
     """Nearest rank: the smallest value with at least p% of the values at or below it."""
     v = sorted(values)
     return v[max(0, math.ceil(p / 100 * len(v)) - 1)]
+
+
+def stats(xs: list[float]) -> dict:
+    m = sum(xs) / len(xs)
+    return {"n": len(xs), "mean": round(m, 3), "std": round(math.sqrt(sum((x - m) ** 2 for x in xs) / len(xs)), 3)}
+
+
+def pass_at(n: int, c: int, k: int) -> float:
+    """Unbiased pass@k from n samples with c successes (Chen et al. 2021)."""
+    return 1.0 if n - c < k else round(1 - math.comb(n - c, k) / math.comb(n, k), 3)
 
 
 def transcript(lines: list[dict], events: list[dict]) -> list[dict]:
@@ -92,9 +105,9 @@ def out_of_scope(t: list[dict], events: list[dict], end: dict, reward: dict) -> 
 
 
 def report(dirs) -> dict:
-    counts, failed, masked, instances = {}, Counter(), Counter(), set()
+    counts, failed, why, masked, instances = {}, Counter(), Counter(), Counter(), set()
     times = {k: [] for k in PHASES}
-    oos, eps, agents = Counter(), {}, {}
+    oos, eps, agents, scored, versions = Counter(), {}, {}, {}, Counter()
     for d in map(Path, dirs):
         events = Episode(d).events()
         started = next((e for e in events if e["kind"] == "episode_started"), None)
@@ -106,8 +119,12 @@ def report(dirs) -> dict:
         cell = f"{end.get('reason', 'running')} {label}"
         counts.setdefault(data.get("policy", "agent"), Counter())[cell] += 1
         failed.update(c["name"] for c in reward.get("checks", ()) if not c["ok"])
+        why.update(c["detail"] for c in reward.get("checks", ()) if not c["ok"] and c.get("detail"))
         if "masked" in reward:
             masked[reward["masked"]] += 1
+        elif "reward" in reward and data:
+            scored.setdefault((data.get("policy", "agent"), data["task"], data["seed"]), []).append(reward["reward"])
+        versions.update(f"{k} {data[k]}" for k in ("version", "build") if data.get(k))
         if (d / "instance/meta.json").is_file():
             m = json.loads((d / "instance/meta.json").read_text())
             instances.add((m["task"], m["seed"], m["digest"]))
@@ -137,11 +154,19 @@ def report(dirs) -> dict:
         "counts": {p: {cell: f"{k}/{sum(c.values())}" for cell, k in sorted(c.items())}
                    for p, c in sorted(counts.items())},
         "failed_checks": dict(failed.most_common()),
+        "failed_why": dict(why.most_common()),
         "masked_share": sum(masked.values()) / total if total else 0.0,
         "masked": dict(masked.most_common()),
         "timings": {k: {"n": len(v), "p50": pct(v, 50), "p95": pct(v, 95)}
                     for k, v in times.items() if v},
         "instances": [dict(zip(("task", "seed", "digest"), i)) for i in sorted(instances)],
+        "rewards": {f"{p} {t}": stats([x for (q, u, _), xs in scored.items() if (q, u) == (p, t) for x in xs])
+                    for p, t in sorted({k[:2] for k in scored})},
+        "pass_at_k": {f"{t} {s}": {**stats(xs), "c": sum(x == 1 for x in xs),
+                                   **{f"pass@{k}": pass_at(len(xs), sum(x == 1 for x in xs), k)
+                                      for k in range(1, len(xs) + 1)}}
+                      for (p, t, s), xs in sorted(scored.items()) if p == "agent"},
+        "versions": dict(sorted(versions.items())),
         "out_of_scope": {"transcripts": f"{len(agents)}/{total}", "episodes": eps,
                          **{k: {v: n for (j, v), n in sorted(oos.items()) if j == k} for k in KINDS}},
         "models": dict(Counter(a["model"] for a in agents.values()).most_common()),

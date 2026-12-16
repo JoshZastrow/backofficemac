@@ -90,7 +90,7 @@ async def build(env: MacEnv) -> FastMCP:
     @mcp.tool
     async def start_task(task: str = "invoice", seed: int = 0) -> ToolResult:
         """Start a task in a fresh macOS VM (about a minute). Returns the instruction and the first
-        screenshot. Tasks: invoice, fund_update. Each seed is a different variant."""
+        screenshot. Tasks: invoice, invoice_hard, fund_update. Each seed is a different variant."""
         try:
             obs = await env.reset_async(task=task, seed=seed)
         except Exception as e:

@@ -1,6 +1,6 @@
 [project]
 name = "backofficemac"
-version = "0.1.0"
+version = "0.2.0"
 description = "macOS computer-use RL environments (OpenEnv + Cua Lume)"
 readme = "README.md"
 authors = [
@@ -9,10 +9,11 @@ authors = [
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "cua>=0.31.22,<0.32",
-    "fpdf2>=2.8",
-    "httpx>=0.27",
-    "openenv>=1.0.0",
-    "pillow>=11",
+    "anthropic>=2.21.0,<3",
+    "fpdf2>=2.8,<3",
+    "httpx>=0.27,<1",
+    "openenv>=1.0.0,<1.1",
+    "pillow>=11,<14",
 ]
 
 [project.scripts]
@@ -24,7 +25,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "anthropic>=2.21.0",
     "pytest>=9.2.0",
 ]
 

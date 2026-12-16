@@ -8,7 +8,7 @@ import pytest
 
 from backofficemac import tasks
 
-FLAGS = {"invoice": ["NO INVOICE"], "fund_update": ["REVIEW", "10%"]}
+FLAGS = {"invoice": ["NO INVOICE"], "invoice_hard": ["NO INVOICE", "Net 30", "exchange rate"], "fund_update": ["REVIEW", "10%"]}
 
 
 @pytest.fixture(params=list(tasks.TASKS))

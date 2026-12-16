@@ -30,14 +30,7 @@ FILES = [
 
 def test_the_store_covers_every_file_the_whole_repo_judge_reads():
     store = load_repo(REPO)
-    ids = {
-        r["id"]
-        for r in json.loads(
-            store.sql("SELECT id FROM nodes WHERE kind='file' LIMIT 200").split("\n[")[
-                0
-            ]
-        )
-    }
+    ids = {i for (i,) in store.db.execute("SELECT id FROM nodes WHERE kind='file'")}
     assert ids == {n for n, _ in texts(REPO, tracked(REPO))}
     binaries = store.sql("SELECT id FROM nodes WHERE kind='binary' LIMIT 200")
     assert {r["id"] for r in json.loads(binaries)} | ids == set(tracked(REPO))  # every tracked file

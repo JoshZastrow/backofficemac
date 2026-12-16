@@ -11,7 +11,7 @@ import pytest
 from backofficemac import tasks
 from backofficemac.grading import by_key, norm_amount, norm_date, norm_text
 
-DAMAGE = {"invoice": ("Vendor", "Wrong Vendor Inc"), "fund_update": ("Q3", "1")}
+DAMAGE = {"invoice": ("Vendor", "Wrong Vendor Inc"), "invoice_hard": ("Vendor", "Wrong Vendor Inc"), "fund_update": ("Q3", "1")}
 
 
 @pytest.fixture(params=[(t, s) for t in tasks.TASKS for s in range(3)], ids=str)

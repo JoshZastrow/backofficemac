@@ -9,7 +9,8 @@ if ! command -v brew >/dev/null; then
   eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
 command -v uv >/dev/null || brew install uv
-uv tool install --force --quiet git+https://github.com/JoshZastrow/backofficemac
+REF="${BOM_REF:-v0.2.0}"  # a release tag: the same code for every install
+uv tool install --force --quiet "git+https://github.com/JoshZastrow/backofficemac@$REF"
 uv tool update-shell >/dev/null
 "$(uv tool dir --bin)/bom" install </dev/tty
 echo "Open a new Terminal window to use the bom command."

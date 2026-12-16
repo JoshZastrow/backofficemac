@@ -3,8 +3,6 @@
 [sandbox]
 base = "bom-base"       # the downloaded macOS 26 image (`bom install`)
 golden = "bom-golden"   # a stopped VM: base + Numbers (`bom install`); episodes clone it
-cpu = 4
-memory_mb = 8192
 
 [episode]
 max_steps = 100

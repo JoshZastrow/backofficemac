@@ -129,9 +129,10 @@ wheels = [
 
 [[package]]
 name = "backofficemac"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
+    { name = "anthropic" },
     { name = "cua" },
     { name = "fpdf2" },
     { name = "httpx" },
@@ -141,24 +142,21 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "anthropic" },
     { name = "pytest" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "anthropic", specifier = ">=2.21.0,<3" },
     { name = "cua", specifier = ">=0.31.22,<0.32" },
-    { name = "fpdf2", specifier = ">=2.8" },
-    { name = "httpx", specifier = ">=0.27" },
-    { name = "openenv", specifier = ">=1.0.0" },
-    { name = "pillow", specifier = ">=11" },
+    { name = "fpdf2", specifier = ">=2.8,<3" },
+    { name = "httpx", specifier = ">=0.27,<1" },
+    { name = "openenv", specifier = ">=1.0.0,<1.1" },
+    { name = "pillow", specifier = ">=11,<14" },
 ]
 
 [package.metadata.requires-dev]
-dev = [
-    { name = "anthropic", specifier = ">=2.21.0" },
-    { name = "pytest", specifier = ">=9.2.0" },
-]
+dev = [{ name = "pytest", specifier = ">=9.2.0" }]
 
 [[package]]
 name = "beartype"

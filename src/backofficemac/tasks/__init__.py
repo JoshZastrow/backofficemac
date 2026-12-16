@@ -9,9 +9,9 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import fund_update, invoice
+from . import fund_update, invoice, invoice_hard
 
-TASKS = {"invoice": invoice, "fund_update": fund_update}
+TASKS = {"invoice": invoice, "invoice_hard": invoice_hard, "fund_update": fund_update}
 
 
 def make(name: str, seed: int, out: Path) -> Path:
