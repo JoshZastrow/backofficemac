@@ -16,6 +16,7 @@ We will ship `bom mcp`, a local MCP server the agent starts itself. It offers `s
 ## Consequences
 
 - One small adapter covers every MCP-speaking agent.
+- The tool that starts a task is `start_task`, not OpenEnv's `reset`. The model reads tool names, and `reset` invites it to "start over" mid-task, which masks the episode. OpenEnv also reserves `reset`, `step`, `state` and `close` as tool names, so a non-reserved name keeps these tools valid if OpenEnv's MCP route or harness bridge serves them later.
 - An agent with a shell, like Claude Code, can read the answer keys in `~/BackOfficeMac/runs`. For a score that means something, start it with only these tools (`claude -p --tools ""`), or use Claude Desktop, which has no shell. The proper fix is to keep answer keys somewhere the agent's user account can't read.
 - Verified so far: headless Claude Code with its built-in tools off started a task, clicked, saw the screenshot and got the grade, but against the fake sandbox.
 - Still open: the real-VM test, and a Claude Desktop extension so nobody has to edit JSON.
