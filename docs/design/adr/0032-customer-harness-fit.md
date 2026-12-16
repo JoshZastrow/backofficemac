@@ -40,7 +40,7 @@ We will take option C.
 - A harness that uses the common action set forwards calls unchanged. Only `hold_key` and scroll modifiers fail, and they fail with a clear message.
 - A PyAutoGUI-style policy needs about 40 lines from the manual. The table has rows marked "none" (keyDown/keyUp), and those return an error.
 - The core grew by about 25 lines. `report.py` moved out of the 800-line count (ADR0022, revisited), because it reads finished records and never drives `MacEnv`.
-- Some new paths are proven only in unit tests and the 2026-12-16 VM smoke test, not in a model rollout. These are: modifiers on a real app, `zoom` on small text, and the down/up drag.
+- Some new paths are proven only in unit tests and the 2026-12-16 VM smoke test, not in a model rollout. These are: modifiers on a real app and the down/up drag. (`zoom` has since run 11 times in the 2026-12-16 rollout.)
 - **Revisit when:**
   - a customer names its policy's action format;
   - the guest driver gains key down/up;

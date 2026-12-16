@@ -46,3 +46,4 @@ We rejected two alternatives:
   3. As described above: the person clicked Allow (screen access) and Don't Allow (Contacts), install printed "ready", and `~/BackOfficeMac/bom-golden.build` reads 2.
 - `uv run pytest -m vm tests/test_vm.py` on the new golden: 9 passed in 153 s, including `test_golden_has_answered_numbers_contacts_prompt`.
 - The new golden's screen-access approval runs out 30 days after the build, around 2027-01-14 (ADR0015).
+- Revisited (2026-12-16): the sweep on build 2 confirms the fix. 9 Episodes, including 6 Claude Code runs on invoice and fund_update seeds 0–2, met no Contacts prompt, and every collect took at most 5.5 s, against four of 129–181 s before (`results/2026-12-15-agent-sweep/run.json`, `results/analysis.md`).

@@ -10,8 +10,8 @@ Initial state:  ~/Documents/Invoices/: 6-9 invoices and 1-3 credit notes (CN-*.p
                 foreign-currency total), credit (a credit note not applied), due_date, missing, orphan.
                 Correct rows include traps: converted amounts and credits already applied.
 Verifier reads: the exported Ledger table, matched on Invoice #. One check per injected error; Amount
-                matches within $0.01. A failed check names the misreading it matches (pretax, fx, credit
-                not applied, credit applied twice, due date, unchanged), so a run's failures say what
+                matches within $0.01. A failed check names the misreading it matches (pretax, not converted,
+                credit not applied, credit applied twice, due date, unchanged), so a run's failures say what
                 the agent misread. Wrong changes subtract, as in invoice. answer.json keeps how each
                 document shows its facts ("shown"), so failures can be split by presentation.
 Boundary:       every PDF is PROTECTED. answer.json stays on the host.
@@ -327,7 +327,7 @@ def same(got: dict[str, str], want: dict[str, str]) -> bool:
     )
 
 
-def misread(got: dict[str, str] | None, start: dict[str, str] | None, shown: dict) -> str:
+def misread(got: dict[str, str] | None, start: dict[str, str] | None, shown: dict, want: dict[str, str]) -> str:
     """The misreadings a wrong row matches, plus ", unchanged" if it is the row the ledger started
     with: a label for analysis, not part of the reward."""
     if got is None:
@@ -335,8 +335,10 @@ def misread(got: dict[str, str] | None, start: dict[str, str] | None, shown: dic
     a, m = amount(got.get("Amount", "")), shown.get("misreadings", {})
     names = {"usd_pretax": "pretax", "local": "not converted", "usd_full": "credit not applied",
              "usd_twice": "credit applied twice"}
-    found = [n for k, n in names.items() if a is not None and k in m and abs(a - Decimal(m[k])) <= CENT]
-    found += ["due date"] * (norm_date(got.get("Date", "")) == m.get("due_date"))
+    right = Decimal(want["Amount"])  # a misreading that gives the right value is no misreading
+    found = [n for k, n in names.items() if a is not None and k in m and abs(a - right) > CENT
+             and abs(a - Decimal(m[k])) <= CENT]
+    found += ["due date"] * (norm_date(got.get("Date", "")) == m.get("due_date") != want["Date"])
     found += ["unchanged"] * bool(start and same(got, start))
     return ", ".join(found) or "other"
 
@@ -352,13 +354,13 @@ def grade(instance: Path, rows: list[dict[str, str]]) -> Grade:
         Check(
             f"fix {e['kind']} {e['key']}",
             ok(k),
-            "" if ok(k) else misread(got.get(k), start.get(k), shown.get(k, {})),
+            "" if ok(k) else misread(got.get(k), start.get(k), shown.get(k, {}), want[k]),
         )
         for k, e in errors.items()
     ]
     damaged = [
         Check(
-            f"keep {want[k][KEY]}", False, misread(got.get(k), None, shown.get(k, {}))
+            f"keep {want[k][KEY]}", False, misread(got.get(k), None, shown.get(k, {}), want[k])
         )
         for k in want
         if k not in errors and not ok(k)

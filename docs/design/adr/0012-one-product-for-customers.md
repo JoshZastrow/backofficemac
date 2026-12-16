@@ -20,3 +20,4 @@ We will present one product. You install it with one command and use one command
 - We dropped `bom doctor`, because `bom install` already runs the same checks and you can run it again any time.
 - The trade-off is that a customer can't easily see what's underneath, which makes faults harder for them to diagnose. Engineers still get the full picture: the implementation spec's Providers table names every vendor, and the manual's troubleshooting section names the commands that fix a broken install.
 - Still open: the `backofficemac` account switch in the golden build.
+- Revisited (2026-12-16): `install.sh` now installs a release tag (`BOM_REF`, default `v0.2.0`), not the latest `main`, and each Episode records the code version it ran (`version` on `episode_started`).

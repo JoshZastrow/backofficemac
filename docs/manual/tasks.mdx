@@ -3,7 +3,7 @@ title: "Tasks"
 description: "What each task asks, what it tests, how a seed changes it, its known weak spots, and how to add a task."
 ---
 
-There are two tasks: `invoice` and `fund_update`. Both are back-office work, and both end in one Numbers table. A task plus a seed is an **instance**. The same task and seed always give the same files: `instance/meta.json` has a digest of them.
+There are three tasks: `invoice`, its harder variant `invoice_hard`, and `fund_update`. All are back-office work, and all end in one Numbers table. A task plus a seed is an **instance**. The same task and seed always give the same files: `instance/meta.json` has a digest of them.
 
 To see an instance without a virtual Mac, run `bom make invoice 1 /tmp/i`. The folder has the instruction, the files for the virtual Mac and the answer key. The answer key never goes into the virtual Mac.
 
@@ -20,6 +20,24 @@ To see an instance without a virtual Mac, run `bom make invoice 1 /tmp/i`. The f
 **What it must do.** Correct each wrong `Vendor`, `Date` or `Amount` to match its PDF. Add a row for each invoice that has none. Set `Status` to `NO INVOICE` on each row that has no PDF, and keep that row. Leave correct rows alone. Do not change the PDFs. Save the file in place, then call `submit`.
 
 **How it is graded.** One check for each error. Each correct row that the agent damages or deletes costs 1, and so does each added, duplicated or keyless row. The reward is (checks passed − costs) / checks, from 0 to 1. A changed, moved or deleted PDF gives 0, `tampered`.
+
+## Harder invoice reconciliation (`invoice_hard`)
+
+The same ledger and the same fixes as `invoice`, but the documents no longer show the ledger's values as they are. The agent must work each value out.
+
+**What it adds.** `~/Documents/Invoices/` has 6 to 9 invoices and 1 to 3 credit notes (`CN-...`). An invoice can:
+
+- print its lines and tax rate, but no total;
+- bill in EUR, GBP or CAD, with the exchange rate printed;
+- print only its due date and its terms, such as "Net 30";
+- be a scan: an image with no text, a little rotated and noisy;
+- have two pages.
+
+Each of the 3 to 5 errors in the ledger is a likely misreading: the subtotal instead of the total, the total before conversion, a credit note not applied, the due date instead of the invoice date, a missing row or an orphan row. Some correct rows already hold a converted amount or an applied credit, so they look wrong but are not.
+
+**What the agent must learn.** Read scans and both pages of a document. Add up lines and tax when no total is printed. Convert at the printed rate. Subtract each credit note from its invoice, once. Count back from a due date to the invoice date. Credit notes get no row of their own.
+
+**How it is graded.** As `invoice`: one check for each error, each wrong change costs 1, and a changed PDF gives 0, `tampered`. `Amount` matches within $0.01. A failed check's `detail` in `reward.json` names the misreading that its value matches: `pretax`, `not converted`, `credit not applied`, `credit applied twice`, `due date`, `unchanged`, `row missing`, or `other`. So a run's failures tell you what the agent misread, not only that it was wrong. The names do not change the reward.
 
 ## Quarterly fund update (`fund_update`)
 

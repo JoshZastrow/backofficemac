@@ -27,3 +27,4 @@ We will add two pages. "Connect your agent" covers `bom serve` with a Python cli
 - Checked the `claude` and `codex` flags with their `--help`, and the Codex and opencode config keys in their current docs.
 - `mint validate` and `mint broken-links` pass. No vendor names appear in the new pages or the README.
 - Not run: the headless Claude Code command and the snippet against a real VM. That is WP-7 check 1.
+- Revisited (2026-12-16): both have run on real VMs. Headless Claude Code ran 9 Episodes (`results/2026-12-15-agent-sweep/`), and the manual's client code drove one model rollout through `bom serve` (`results/2026-12-16-openenv-client/`, ADR0032).

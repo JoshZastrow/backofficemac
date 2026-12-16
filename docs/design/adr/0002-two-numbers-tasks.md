@@ -2,7 +2,7 @@
 id: adrs-adr0002
 title: 'ADR0002: Two tasks that end in one Numbers table'
 description: Architecture Decision Record (ADR) for choosing invoice reconciliation and the quarterly fund update
-status: WIP
+status: Complete
 ---
 
 The email part is superseded by ADR0025: the emails are files in the VM, and AgentMail is gone.
@@ -27,3 +27,4 @@ We will build invoice reconciliation and the quarterly fund update. Both end in 
 - We looked at a personal mailbox like iCloud, but that puts an Apple ID password in the VM and every customer would need their own. We also looked at fund notices as files in Preview. That drops email entirely, but then the agent never touches Mail.
 - Still open: `mail.py` is built (ADR0018), but the current key can't delete messages or set the sender name, so a real fund update episode is still masked until the key gets those permissions. Mail in the VM reading the inbox, and how fast it shows new mail, are unchecked VM items.
 - Revisited 2026-12-15: ADR0025 closed the item above. The emails are files, AgentMail is gone, and fund_update is no longer masked. It ran on real VMs: oracle, noop and partial on seeds 0–2, and Claude Code at 1.0 on seeds 0–2 (`results/analysis.md`).
+- Revisited (2026-12-16): both tasks are built and run on real VMs, so the status is Complete; the email part stays superseded. A third task, `invoice_hard`, ends in the same Numbers table and uses the same grader core (`grading.py`).

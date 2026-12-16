@@ -3,12 +3,12 @@
 | ADR | Title | Status | Revisit when |
 |---|---|---|---|
 | [0001](0001-design-principles.md) | Simple Unix rules for the code | Complete | a rule blocks a fix to verification or cleanup |
-| [0002](0002-two-numbers-tasks.md) | Two tasks that end in one Numbers table | WIP; email superseded by 0025 | a task needs an app other than Numbers |
-| [0003](0003-local-macos-vms.md) | Local macOS VMs, one golden VM, one clone per episode | WIP | cloud Macs drop the 24 h minimum |
+| [0002](0002-two-numbers-tasks.md) | Two tasks that end in one Numbers table | Complete; email superseded by 0025 | a task needs an app other than Numbers |
+| [0003](0003-local-macos-vms.md) | Local macOS VMs, one golden VM, one clone per episode | Complete | cloud Macs drop the 24 h minimum |
 | [0004](0004-macos-26-base.md) | The base image is macOS 26 | Complete | a macOS 27 base image ships |
 | [0005](0005-image-helper.md) | Talk to whatever helper the base image ships | Complete | the base image changes its guest service |
 | [0006](0006-two-planes.md) | Two planes, pixels for the agent and a side channel for grading | Complete | a task needs the agent to have a shell |
-| [0007](0007-final-state-grading.md) | Grade the final table, with partial credit | WIP | a task's process matters, not just its end |
+| [0007](0007-final-state-grading.md) | Grade the final table, with partial credit | Complete | a task's process matters, not just its end |
 | [0008](0008-masked-is-not-zero.md) | Masked is not zero | Complete | the mask rate climbs on a host or image |
 | [0009](0009-openenv-interface.md) | OpenEnv interface with computer-use tool names | Complete | a customer's stack can't speak OpenEnv (A3) |
 | [0010](0010-episode-is-a-folder.md) | An episode is a folder; its state is a fold over its log | Complete | the log misses state a reader needs |
@@ -27,9 +27,11 @@
 | [0023](0023-fund-update-flag-weight.md) | In fund_update, a blank flag is an answer | Complete | the flag rule or threshold changes |
 | [0024](0024-evidence-made-by-code.md) | Evidence is made by code and checked by tests | Complete | a result needs a number no test recomputes |
 | [0025](0025-task-emails-without-a-credential.md) | fund_update's emails are files in the VM | Complete | Mail runs without a typed password |
-| [0026](0026-apps-seeded-only-in-the-golden-image.md) | Apps are seeded once, by hand, into the golden image | WIP | before 2027-01-14 (screen access expires) |
+| [0026](0026-apps-seeded-only-in-the-golden-image.md) | Apps are seeded once, by hand, into the golden image | Complete | before 2027-01-14 (screen access expires) |
 | [0027](0027-judge-reading-limit.md) | The self-grader reads the whole repo | Complete | the judge's input passes 250,000 tokens (raised from 200,000 on 2026-12-16) |
 | [0028](0028-sweep-takes-episodes-past-their-deadline.md) | The sweep takes the VM of an Episode past its deadline | Complete | VMs still leak after the SIGTERM fix |
-| [0029](0029-numbers-contacts-answered-in-golden.md) | The golden VM answers Numbers' Contacts prompt | WIP | a new app or document type raises another prompt |
-| [0030](0030-recursive-judge.md) | A recursive judge searches the input instead of reading all of it | WIP | the judge input passes 200,000 tokens, or a trajectory score is wanted |
+| [0029](0029-numbers-contacts-answered-in-golden.md) | The golden VM answers Numbers' Contacts prompt | Complete | a new app or document type raises another prompt |
+| [0030](0030-recursive-judge.md) | A recursive judge searches the input instead of reading all of it | WIP | default for `bom evaluate self` since 2026-12-16; revisit if a trajectory score is wanted |
 | [0032](0032-customer-harness-fit.md) | The environment takes the customer's computer-use actions as they are | WIP | a customer names its policy's action format, or the guest driver gains key down/up |
+
+What the build reused, modified or built: [0002-implementation-spec.md](../specs/0002-implementation-spec.md#reused-modified-or-built).

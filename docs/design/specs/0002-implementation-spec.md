@@ -1,6 +1,6 @@
 # Back Office Mac: breadboard implementation spec (v2, amended)
 
-Version 8. The change log (v2–v8) is in `0008-spec-changelog.md`.
+Version 9. The change log (v2–v9) is in `0008-spec-changelog.md`.
 
 ## Context
 
@@ -42,18 +42,45 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 | Environment protocol | OpenEnv 1.x (`MCPEnvironment`, `create_app`) | WebSocket `reset` / `step`, served on `127.0.0.1:8000` (`bom serve --host --port`) | `env.py`, `server.py` |
 | Tool schemas | FastMCP (through OpenEnv) | `@mcp.tool` functions on `MacEnv` | `env.py` |
 | Email (fund_update) | none: email files | `make` writes each email (RFC 822, saved as `.txt`) to `guest/Documents/Mail/`, and the agent reads them with Quick Look or TextEdit. Mail on macOS 26 won't stay open without an account, and adding one needs a typed password (ADR0025) | `tasks/fund_update.py` |
-| Install | Homebrew, uv | `install.sh`: `uv tool install git+https://github.com/JoshZastrow/backofficemac` | `install.sh` |
+| Install | Homebrew, uv | `install.sh`: `uv tool install git+https://github.com/JoshZastrow/backofficemac@$BOM_REF` (a release tag, default `v0.2.0`) | `install.sh` |
 | Docs site | Mintlify | `docs/docs.json`, monorepo path `/docs` | `docs/` |
 | MCP for coding agents | FastMCP stdio server (`bom mcp`); Claude Desktop extension as an MCPB bundle (`extension/`) | `start_task` + the environment's own tools, each run through `MacEnv.step_async` | `mcp.py` |
-| Repo self-grading (not the environment) | Anthropic API, `claude-opus-5-5` | `anthropic` SDK, a dev dependency | `rubrics/judge.py` |
+| Repo self-grading (not the environment) | Anthropic API, `claude-opus-5-5` | `anthropic` SDK, a runtime dependency so `bom evaluate self` runs on an install | `rubrics/judge.py` |
+
+## Reused, modified or built
+
+What we took from others and what we wrote. Providers above say how we call each one.
+
+| Component | Reused, modified or built | Why |
+|---|---|---|
+| Lume VM service | Reused | Clones, boots and deletes macOS VMs over HTTP. We only call its API (`sandbox.py`). |
+| cua-spacesd guest driver and the `cua` SDK | Reused | It ships in the base image and already drives screen, input, shell and files. We send pointer requests with foreground delivery (ADR0014) and give each VM its own token (ADR0013); the driver is unchanged. |
+| OpenEnv `MCPEnvironment`, `create_app`, `MCPToolClient` | Reused | `MacEnv` subclasses `MCPEnvironment`, `server.py` is one `create_app` call, and a harness uses the stock `MCPToolClient` (ADR0009). |
+| FastMCP | Reused | Tool schemas for `MacEnv`, and the stdio server behind `bom mcp`. |
+| Numbers | Reused | The app the agent works in, copied from the host into the golden VM (ADR0017). |
+| fpdf2 | Reused | Writes the invoice and credit-note PDFs. |
+| Pillow | Reused | `zoom` crops and enlarges a screenshot; `invoice_hard` renders its scans. |
+| Tinker-style rubric format | Modified | Tinker cookbook's rubric recipe names and fields, plus `name` and `weight` per criterion for the grade log and `WeightedSum` (`rubrics/rubric.py`). |
+| OpenEnv `LLMJudge`, `WeightedSum` | Modified | `Judge` subclasses `LLMJudge` only to keep the judge's reply. `WeightedSum` is used as is. |
+| FinQA / TAT-QA, Augraphy, OSWorld `compare_table` | Ideas only | `invoice_hard` borrows derived values, seeded scan noise, and "spurious rows subtract, only cells that must change count". No code copied. |
+| `env.py`, `server.py` | Built | `MacEnv`: reset, step and finish over the pure core, with masking (ADR0008). No existing environment grades a native macOS app this way. |
+| `sandbox.py` | Built | The one module that talks to a VM, so the rest is testable without one. |
+| `episode.py` | Built | The Episode folder and the fold over `events.jsonl` (ADR0010). |
+| `grading.py` | Built | Final-table scoring: rows matched by key, values normalized, wrong changes subtract (ADR0007, ADR0019). |
+| `numbers.py` | Built | AppleScript to seed and export the Numbers table. |
+| `tasks/` | Built | The original tasks: seeded generators and graders for `invoice`, `invoice_hard` and `fund_update`. |
+| `report.py` | Built | Folds finished Episodes into `run.json`. |
+| `mcp.py` | Built | OpenEnv's `/mcp` endpoint doesn't work with MCP clients (ADR0011). |
+| `cli.py` | Built | One command, `bom`, for install, episodes, serve, mcp, report and prune (ADR0012). |
+| `src/backofficemac/rubrics/`, `rubrics/` | Built | The repo's self-grader (`bom evaluate self`) and recursive judge (ADR0030) on OpenEnv's rubric primitives. Not part of the environment. |
 
 ## Repo layout
 
 ```
 CLAUDE.md                 design rules + glossary
-install.sh                one-line installer: Homebrew, uv, `uv tool install` from GitHub, then `bom install`
+install.sh                one-line installer: Homebrew, uv, `uv tool install` of a release tag from GitHub, then `bom install`
 src/backofficemac/
-  environment.toml  [sandbox] golden, cpu, memory · [episode] max_steps, deadline_s   (R3: no seeds here; ./environment.toml overrides)
+  environment.toml  [sandbox] golden · [episode] max_steps, deadline_s   (R3: no seeds here; ./environment.toml overrides)
   sandbox.py   MacSandbox, provision(), sweep(), vms(), up()     (the only module that talks to Lume or cua-spacesd)
   numbers.py   seed_table(sb, csv_remote, dst) · export_table(sb, src, csv_remote)
   episode.py   Episode(dir): event(kind, **data) · events() · shot(png) · reward(obj); state(events) -> State
@@ -64,8 +91,8 @@ src/backofficemac/
   cli.py       bom make | episode | serve | mcp | prune | install | evaluate self   (thin dispatch only)
   mcp.py       `bom mcp` for coding agents over stdio (server.py serves training harnesses); outside the core (ADR0022)
   rubrics/     the repo's own LLM-judge grader for `bom evaluate self`; not part of the environment (a test keeps it out)
-  tasks/__init__.py  TASKS = {"invoice": invoice, "fund_update": fund_update}
-  tasks/invoice.py · tasks/fund_update.py   (module docstring = integration manifest, A4)
+  tasks/__init__.py  TASKS = {"invoice": invoice, "invoice_hard": invoice_hard, "fund_update": fund_update}
+  tasks/invoice.py · tasks/invoice_hard.py · tasks/fund_update.py   (module docstring = integration manifest, A4)
 tests/  one file per module, test_boundaries.py, and opt-in VM tests (`-m vm`)
 rubrics/  self.example.md (committed); self.md and its grade log are private
 results/  committed demo episodes + analysis.md (A5)
@@ -170,6 +197,10 @@ def finish(reason):
 - **invoice**:
   - `guest/Documents/Invoices/*.pdf` holds 6–10 invoices (fpdf2, 2 layouts). `guest/Documents/Ledger.csv` has the columns `Invoice #, Vendor, Date, Amount, Status`.
   - Each seed injects 3–5 errors from {amount transposition, date, vendor misspelling, missing row, orphan row}. The orphan fix is `Status = NO INVOICE`.
+  - Key: `Invoice #`. PROTECTED: the PDFs.
+- **invoice_hard**: invoice's ledger and columns, but no ledger value is printed as is.
+  - `guest/Documents/Invoices/` holds 6–9 invoices and 1–3 credit notes (`CN-*.pdf`). Some print no total, some bill in EUR, GBP or CAD with the rate printed, some print only the due date and terms. Some are scans (an image with no text layer, rotated and noisy) and some have two pages.
+  - Each seed injects 3–5 errors from {pretax, fx, credit, due_date, missing, orphan}. `Amount` matches within $0.01. A failed check names the misreading it matches.
   - Key: `Invoice #`. PROTECTED: the PDFs.
 - **fund_update**:
   - `guest/Documents/Portfolio.csv` has the columns `Fund, Q2, Q3 (empty), Flag`. `guest/Documents/Mail/` holds 4–6 fund emails plus one later correction, as `.txt` email files named in arrival order.

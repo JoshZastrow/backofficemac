@@ -2,7 +2,7 @@
 id: adrs-adr0026
 title: 'ADR0026: Apps are seeded once, by hand, into the golden image, and that is our scaling bottleneck'
 description: Architecture Decision Record (ADR) for how App Store apps like Numbers reach the VMs, and what that costs at fleet scale
-status: WIP
+status: Complete
 ---
 
 ## Context
@@ -72,3 +72,4 @@ Mitigations and open items:
 - The golden VM was built this way on 2026-12-15 through `cli.install`. The build's CSV round trip passed, and the person's clicks were the ones listed in Context.
 - On that image: `uv run pytest -m vm` passed 8/8 twice. The invoice oracle scored 1.0 and noop scored 0.0.
 - Not verified: distributing the image to a second host, an image rebuild on a different build Mac, the fleet-wide expiry, MDM or PPPC, and licensing. Status stays WIP until the image tag is recorded and the first rebuild is done before the approval runs out.
+- Revisited (2026-12-16): both are done. Golden build 2 replaced build 1 on 2026-12-15 (ADR0029), and each Episode's `episode_started` records the image as `build` ("build 2 @ <time>"), which `bom report` counts under `versions`. Status is Complete. Still not built: a warning before the approval expires, and masking a system prompt (ADR0015).

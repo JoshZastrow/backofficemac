@@ -2,7 +2,7 @@
 id: adrs-adr0007
 title: 'ADR0007: Grade the final table, with partial credit'
 description: Architecture Decision Record (ADR) for how the graders score an episode
-status: WIP
+status: Complete
 ---
 
 ## Context
@@ -20,3 +20,4 @@ We will grade once, at the end, from the Numbers table exported as CSV. Rows are
 - Good intermediate steps that don't change the final table earn nothing. That's the price of grading outcomes.
 - Revisited 2026-12-15: the code labels the two cases differently. A changed or missing source file is `tampered`. A missing or unreadable output is `fail`, with the check `output readable` (`grading.py`, `judge`; `test_env.py`). Both score 0.
 - A review found two gaps: the invoice grader didn't penalize rows the agent added, and two rows with the same key could both count. ADR0019 closes both.
+- Revisited (2026-12-16): confirmed on real Numbers for both tasks (assumption A11, `results/analysis.md`), so the status is Complete. `invoice_hard` keeps this score and also labels each failed check with the misreading it matches.

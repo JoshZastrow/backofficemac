@@ -68,7 +68,7 @@ can write it; and ADR0027 B adopted now. The proof is one side-by-side `bom eval
   and the answer (43 rows) was right. RA7 holds.
 - **Built:** `rubrics/store.py` (113 text files, 430 sections, 300-odd edges, the non-text files
   listed; loads in about 3 s) and `rubrics/recursive.py`. The engine is an OpenEnv `LLMClient`, so
-  `Judge`, `WeightedSum` and the grade log are unchanged. Run it with `bom evaluate self --recursive`.
+  `Judge`, `WeightedSum` and the grade log are unchanged. It is the default of `bom evaluate self` since 2026-12-16; `--full` runs the whole-repo judge.
   `tests/test_recursive.py` covers the store, read-only and capped `sql`, the tool loop, and the
   turn limit, with a scripted fake API.
 - **Comparison** (`results/2026-12-15-judge-comparison/run.json`, pre-registered in

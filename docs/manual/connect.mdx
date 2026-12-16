@@ -13,7 +13,7 @@ bom serve
 
 This serves OpenEnv at `http://127.0.0.1:8000`. One server drives one VM, so it takes one session at a time.
 
-- `reset` takes `task` and `seed`. Tasks are `invoice` and `fund_update`; each seed is a different variant, and the same seed always gives the same one. In `fund_update` the agent reads its emails as files in the virtual Mac's `Documents/Mail` folder.
+- `reset` takes `task` and `seed`. Tasks are `invoice`, `invoice_hard` and `fund_update`; each seed is a different variant, and the same seed always gives the same one. In `fund_update` the agent reads its emails as files in the virtual Mac's `Documents/Mail` folder.
 - `step` takes one tool call. The tools are `screenshot`, `zoom`, `left_click`, `right_click`, `middle_click`, `double_click`, `triple_click`, `left_click_drag`, `mouse_move`, `left_mouse_down`, `left_mouse_up`, `cursor_position`, `scroll`, `type`, `key`, `wait` and `submit`. All but `submit` are actions of the common computer-use action set (16 of its 17: not `hold_key`), by the same names and arguments; see [Bring your own harness](#bring-your-own-harness). `list_tools()` gives the argument schemas.
 - Every action but `cursor_position` returns a 1024 × 768 PNG screenshot, taken after it; `cursor_position` returns text. `done` becomes true after `submit`, on the 100th action, or at 20 minutes. Then `reward` is set and `observation.metadata` has `reason`, `grade` and `episode_id`.
 
@@ -214,7 +214,7 @@ claude -p "Start the invoice task, seed 0, do it, then submit." \
   --strict-mcp-config --tools "" --allowedTools mcp__backofficemac
 ```
 
-**Codex**: run `codex mcp add backofficemac -- bom mcp`, or add to `~/.codex/config.toml`:
+**Codex** (untested): run `codex mcp add backofficemac -- bom mcp`, or add to `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.backofficemac]
@@ -229,7 +229,7 @@ tool_timeout_sec = 600  # start_task takes about a minute
 {"mcp": {"servers": {"backofficemac": {"type": "local", "command": ["bom", "mcp"]}}}}
 ```
 
-**Claude Desktop**: download [the extension](https://backofficemac.mintlify.site/extension), double-click `backofficemac.mcpb` and click **Install**. It runs the `bom` that the installer set up. Then start a chat with "Start the invoice task, seed 0, do it, then submit." If Claude asks to use a tool, allow it.
+**Claude Desktop** (installs; no episode run yet): download [the extension](https://backofficemac.mintlify.site/extension), double-click `backofficemac.mcpb` and click **Install**. It runs the `bom` that the installer set up. Then start a chat with "Start the invoice task, seed 0, do it, then submit." If Claude asks to use a tool, allow it.
 
 To set it up by hand instead: Claude Desktop does not see your Terminal's PATH, so it needs the full path. Run `which bom`, then put that path in `~/Library/Application Support/Claude/claude_desktop_config.json` and restart Claude Desktop:
 

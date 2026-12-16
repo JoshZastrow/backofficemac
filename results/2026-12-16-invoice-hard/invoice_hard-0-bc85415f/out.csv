@@ -1,0 +1,11 @@
+Invoice #,Vendor,Date,Amount,Status
+INV-1663,Juniper Cleaning Company,2026-09-14,7198.51,Open
+INV-5242,Harborview Couriers,2026-03-01,5081.60,Open
+INV-5969,Brightline Logistics,2026-07-13,5882.93,Paid
+INV-6866,Juniper Cleaning Company,2026-04-01,4500.63,Paid
+INV-7634,Cedar Ridge Consulting,2026-06-24,4558.00,Paid
+INV-7890,Brightline Logistics,2026-02-11,7343.75,Open
+INV-8808,Evergreen Facilities,2026-02-09,5843.87,Open
+INV-8961,Delta Print Works,2026-04-25,6395.03,Open
+INV-9268,Juniper Cleaning Company,2026-03-13,12815.33,NO INVOICE
+INV-9376,Acme Office Supply,2026-05-18,8377.10,Paid
