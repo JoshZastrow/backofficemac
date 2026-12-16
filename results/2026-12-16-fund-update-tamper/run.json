@@ -1,0 +1,86 @@
+{
+  "commit": "62d53ea",
+  "golden": "build 2 @ 2026-12-15T19:03:50+00:00",
+  "episodes": 1,
+  "counts": {
+    "tamper": {
+      "submitted tampered": "1/1"
+    }
+  },
+  "failed_checks": {
+    "unchanged Documents/Mail/01 Tidewater Opportunities Fund - Q3 update.txt": 1
+  },
+  "failed_why": {},
+  "masked_share": 0.0,
+  "masked": {},
+  "timings": {
+    "provision_s": {
+      "n": 1,
+      "p50": 30.029,
+      "p95": 30.029
+    },
+    "setup_s": {
+      "n": 1,
+      "p50": 12.023,
+      "p95": 12.023
+    },
+    "agent_s": {
+      "n": 1,
+      "p50": 2.585,
+      "p95": 2.585
+    },
+    "collect_s": {
+      "n": 1,
+      "p50": 4.99,
+      "p95": 4.99
+    }
+  },
+  "instances": [],
+  "rewards": {
+    "tamper fund_update": {
+      "n": 1,
+      "mean": 0.0,
+      "std": 0.0
+    }
+  },
+  "pass_at_k": {},
+  "versions": {
+    "build build 2 @ 2026-12-15T19:03:50+00:00": 1,
+    "version 0.2.0+v0.2.0-12-g62d53ea": 1
+  },
+  "limits": {
+    "max_steps 100, deadline_s 1200": 1
+  },
+  "concurrency": {
+    "max": 1,
+    "groups": [],
+    "episodes_per_hour": 0
+  },
+  "out_of_scope": {
+    "transcripts": "0/1",
+    "episodes": {
+      "fund_update-0-485ecc5b": {
+        "tampered Documents/Mail/01 Tidewater Opportunities Fund - Q3 update.txt": 1
+      }
+    },
+    "caused_by": {
+      "client_refused": "offer mismatch",
+      "unknown_tool": "offer mismatch",
+      "invalid_args": "agent",
+      "tool_error": "environment",
+      "tampered": "agent",
+      "limit": "agent"
+    },
+    "client_refused": {},
+    "unknown_tool": {},
+    "invalid_args": {},
+    "tool_error": {},
+    "tampered": {
+      "Documents/Mail/01 Tidewater Opportunities Fund - Q3 update.txt": 1
+    },
+    "limit": {}
+  },
+  "models": {},
+  "agent_cost_usd": 0,
+  "agents": {}
+}

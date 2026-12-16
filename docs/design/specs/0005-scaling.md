@@ -30,7 +30,7 @@ harness ──WS──▶ router ──▶ host k: slot 0 = OpenEnv server :8000
 | `t_boot` | clone + boot + first frame (s) | One VM: 57 (p50 `provision_s` 28.1 + `setup_s` 29.1). Two agent VMs at once, the case the fleet runs: 80.2 p50, 121.8 p95 (`provision_s` 48.7 / 75.2 + `setup_s` 31.5 / 46.6, n 9, `results/2026-12-16-invoice-hard-agents/run.json`) |
 | `t_ep` | agent time per episode (s) | `invoice`: 77.5 p50, 111.6 p95 (n 3, Claude Code on invoice 0). `invoice_hard`: 342 p50, 559 p95 (n 9, two at once, every scored run at the 100-step limit). At most `deadline_s` = 1200 |
 | `t_down` | export, grade, delete (s) | 12 measured (`collect_s` 4.5 + teardown 7.5, p50) |
-| `m` | mask rate | 3 of 80 measured (one connection drop took two; one harness credential failure) |
+| `m` | mask rate | 3 of 82 measured (one connection drop took two; one harness credential failure) |
 | `t_pair` | two episodes on one host at once, provision to `ended` (s) | 87.4, 98.8, 101.8 in 3 trials (scripted `invoice_hard`, agent time near 0; `concurrency` in `results/2026-12-16-invoice-hard/run.json`). Paired: `provision_s` p50 54.2, p95 67.2 (n 6); `setup_s` p50 23.4, p95 33.8 |
 | `t_*` paired, agents | the same phases with two agent Episodes at once (s), n 9 | `provision_s` 48.7 p50, 75.2 p95; `setup_s` 31.5, 46.6; `collect_s` 6.4, 9.0 (n 7); `results/2026-12-16-invoice-hard-agents/run.json` |
 | `H_spare` | spare hosts for loss and image rollouts | a choice |

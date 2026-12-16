@@ -132,6 +132,15 @@ def test_run_numbers_come_from_committed_episodes():
         assert {k: again.get(k) for k in keys} == {k: stored.get(k) for k in keys}, f.parent.name
 
 
+def test_every_episode_after_the_first_runs_records_its_code_and_golden():
+    """The code version and golden image are on `episode_started` since 2026-12-16; the PARTIAL runs came first."""
+    for f in sorted(RESULTS.glob("*/*/events.jsonl")):
+        started = json.loads(f.open().readline())
+        assert started["kind"] == "episode_started", f
+        if f.parents[1].name not in PARTIAL:
+            assert started["data"].get("version") and started["data"].get("golden"), f
+
+
 def test_results_leak_nothing():
     assert leaks(RESULTS) == []
 

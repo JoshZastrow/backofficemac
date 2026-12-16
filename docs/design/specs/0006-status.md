@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-16, after the k = 3 runs. "Verified" means a test or a run we can point to. The fast suite gives 276 passed and 10 VM tests deselected (`uv run pytest`). Real-VM Episodes in all: 80, 3 masked (3.8%); 53 of them are committed in `results/`.
+As of 2026-12-16, after the k = 3 runs. "Verified" means a test or a run we can point to. The fast suite gives 276 passed and 10 VM tests deselected (`uv run pytest`). Real-VM Episodes in all: 82, 3 masked (3.7%); 54 of them are committed in `results/`.
 
 | Component | State | Evidence | How the rest gets done |
 |---|---|---|---|
@@ -40,7 +40,7 @@ As of 2026-12-16, after the k = 3 runs. "Verified" means a test or a run we can 
 | Agent time, invoice_hard over OpenEnv | 342 / 559 s p50/p95, n = 9, every scored run at the 100-step limit; provision 48.7 / 75.2 s and setup 31.5 / 46.6 s with two at once | `results/2026-12-16-invoice-hard-agents/run.json` |
 | Teardown | 7.5 / 8.3 s p50/p95 (n=13) | 0007-spike.md |
 | Two VMs on one host | 1.35× one slot | 0007-spike.md |
-| Mask rate | 3 of 80: two when two servers' connections dropped at once (invoice_hard agents), one when the harness's credential refresh failed (k3 agents); 0 in the other 77 | run.json |
-| Guest failures after the agent acted (`sandbox_lost`, scored 0) | 0 of 80 | run.json `counts` |
+| Mask rate | 3 of 82: two when two servers' connections dropped at once (invoice_hard agents), one when the harness's credential refresh failed (k3 agents); 0 in the other 79 | run.json |
+| Guest failures after the agent acted (`sandbox_lost`, scored 0) | 0 of 82 | run.json `counts` |
 | PNG size per step | about 320 KB with Numbers open, about 1 MB on the desktop | 0005-scaling.md |
 | Golden image screen access | 30 days; today's image expires 2027-01-14 | ADR0015, ADR0026 |
