@@ -16,11 +16,13 @@ import csv
 import io
 import json
 import shlex
+import threading
 import time
 import tomllib
 import uuid
 from dataclasses import asdict
 from hashlib import sha256
+from importlib.metadata import version
 from pathlib import Path
 from typing import Literal
 
@@ -42,6 +44,7 @@ SCROLL = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 HELD = "text: modifier keys held (shift, ctrl, alt, super, or a chord such as ctrl+shift)."
 CLICKS = {"left_click": ("left", 1), "right_click": ("right", 1), "middle_click": ("middle", 1),
           "double_click": ("left", 2), "triple_click": ("left", 3)}  # name: (button, count)
+WAIT_MAX = 10  # seconds: a longer wait or hold_key is cut to this, so no action holds the VM for long
 
 
 def load_config(path: str = "environment.toml") -> dict:
@@ -148,12 +151,13 @@ class MacEnv(MCPEnvironment):
 
         @mcp.tool
         async def scroll(
-            scroll_direction: Direction, scroll_amount: int, coordinate: list[int] | None = None
+            scroll_direction: Direction, scroll_amount: int, coordinate: list[int] | None = None,
+            text: str = "",
         ) -> Image:
-            """Scroll scroll_amount wheel clicks at [x, y], or at the pointer if omitted."""
+            """Scroll scroll_amount wheel clicks at [x, y], or at the pointer if omitted. text: modifier keys held."""
             x, y = coordinate or await env.sb.cursor()
             dx, dy = SCROLL[scroll_direction]
-            return await env._shot(env.sb.scroll(x, y, dx * scroll_amount, dy * scroll_amount))
+            return await env._shot(env.sb.scroll(x, y, dx * scroll_amount, dy * scroll_amount, text))
 
         @mcp.tool(name="type")
         async def type_(text: str) -> Image:
@@ -166,9 +170,14 @@ class MacEnv(MCPEnvironment):
             return await env._shot(env.sb.key(text.split("+"), repeat))
 
         @mcp.tool
+        async def hold_key(text: str, duration: float) -> Image:
+            """Hold a key or chord, e.g. "shift" or "ctrl+shift", for duration seconds (at most 10)."""
+            return await env._shot(env.sb.hold(text, min(duration, WAIT_MAX)))
+
+        @mcp.tool
         async def wait(duration: float) -> Image:
-            """Wait duration seconds, then take a screenshot."""
-            return await env._shot(asyncio.sleep(duration))
+            """Wait duration seconds (at most 10), then take a screenshot."""
+            return await env._shot(asyncio.sleep(min(duration, WAIT_MAX)))
 
         @mcp.tool
         async def submit() -> str:
@@ -237,6 +246,8 @@ class MacEnv(MCPEnvironment):
                 seed=seed,
                 digest=self.digest,
                 vm=self.sb.name,
+                golden=golden,
+                version=version("backofficemac"),
                 deadline=time.time() + cfg["deadline_s"],
                 max_steps=cfg["max_steps"],
                 provision_s=round(provision_s, 3),
@@ -254,6 +265,7 @@ class MacEnv(MCPEnvironment):
         obs.metadata = {
             "instruction": (self.inst / "instruction.md").read_text(),
             "episode_id": self.ep.id,
+            "screen": list(Picture.open(io.BytesIO((self.ep.dir / self.last_shot).read_bytes())).size),
         }
         return obs
 
@@ -273,8 +285,6 @@ class MacEnv(MCPEnvironment):
         st = fold(self.ep.events()) if self.ep else None
         if st is None or st.ended:
             raise RuntimeError("no running episode: call reset first")
-        if st.steps >= st.max_steps:
-            return await self._finish("max_steps", action.tool_name)
         if time.time() >= st.deadline:
             return await self._finish("deadline", action.tool_name)
         self.ep.event("tool_call", name=action.tool_name, args=action.arguments)
@@ -293,6 +303,10 @@ class MacEnv(MCPEnvironment):
         self.ep.event("tool_result", **result)
         if obs.error and not await alive(self.sb):
             return await self._finish("sandbox_lost", action.tool_name)
+        if st.steps + 1 >= st.max_steps:  # that was the last action allowed
+            return await self._finish("max_steps", action.tool_name)
+        if time.time() >= st.deadline:  # the action ran past the deadline
+            return await self._finish("deadline", action.tool_name)
         return obs
 
     async def _finish(self, reason: str, tool_name: str) -> CallToolObservation:
@@ -363,3 +377,14 @@ class MacEnv(MCPEnvironment):
         if self.sb is not None:
             with contextlib.suppress(Exception):
                 await self.sb.stop()
+
+    def close(self) -> None:
+        """OpenEnv calls this when a session ends: a WebSocket closed (in the session's worker thread),
+        or after a stateless HTTP reset or step (on the server's loop). An Episode still running is
+        masked and its VM deleted, on a loop of its own: sandbox.stop goes through the VM service,
+        never the cua connection, which belongs to the loop that made it. Safe to call again."""
+        if self.ep is not None and fold(self.ep.events()).ended is None:
+            t = threading.Thread(target=asyncio.run, args=(self._mask("the client closed the session"),))
+            t.start()
+            t.join()
+        super().close()

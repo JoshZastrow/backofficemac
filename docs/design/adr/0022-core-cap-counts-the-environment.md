@@ -7,6 +7,8 @@ status: Complete
 
 Update: ADR0025 removed `mail.py`, so it is no longer part of the core.
 
+Revisited (2026-12-16): `report.py` is out of the count too. It reads finished Episode folders and folds them into `run.json`, after the fact, the same way `cli.py` reads records. It never drives `MacEnv`, so nothing a harness sees depends on it. The core was at 795 of 800, and the next change belongs in the environment: ending an Episode when an OpenEnv session closes. We moved the line again, knowing the last bullet below says not to make a habit of it. The rule we kept is the one in the Decision: the core is what a harness talks to.
+
 ## Context
 
 Rule 9 caps the core at 800 non-blank lines, and a test enforces it. The point is to keep the part a reviewer has to trust small: the environment, its grading and its effects. On 2026-12-15 the cap broke at 809 lines. Nothing in the environment got bloated. Two honest changes landed together: the grader fixes for added and duplicate rows (ADR0019, +10 lines), and `bom install` growing real steps for the golden build (copying Numbers in, the screen-access prompt; ADR0015, ADR0017). `mail.py` still has to come, and it is core.

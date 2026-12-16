@@ -39,7 +39,7 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 | Base image | trycua `ghcr.io/trycua/macos:26`. It ships user `lume`, password `lume`, which the golden VM keeps for the take-home; moving to a `backofficemac` account is later work (0006-status.md) | `lume pull macos:26 bom-base`, about 24 GB | `cli.py install` |
 | CUA service (guest input, shell and files) | trycua cua-spacesd 0.7, baked into the macOS 26 image and started at login by `/opt/cua/bin/start-spacesd.sh` | gRPC `<vm-ip>:3211` (`cua.env.v1`) through the `cua` SDK's `spacesd` client: `screenshot`, `click` / `double_click` / `right_click`, `drag`, `move_to` + `scroll`, `type_text`, `press` / `hotkey`, `sh`, `upload` / `download`. Bearer token per VM, handed over through a read-only share at boot (ADR0013) | `sandbox.py` |
 | Spreadsheet app | Apple Numbers from the App Store, installed on the host and copied into the golden VM by `bom install` (v5) | AppleScript via `osascript` in the guest | `numbers.py` |
-| Environment protocol | OpenEnv 1.x (`MCPEnvironment`, `create_app`) | WebSocket `reset` / `step`, served on `127.0.0.1:8000` | `env.py`, `server.py` |
+| Environment protocol | OpenEnv 1.x (`MCPEnvironment`, `create_app`) | WebSocket `reset` / `step`, served on `127.0.0.1:8000` (`bom serve --host --port`) | `env.py`, `server.py` |
 | Tool schemas | FastMCP (through OpenEnv) | `@mcp.tool` functions on `MacEnv` | `env.py` |
 | Email (fund_update) | none: email files | `make` writes each email (RFC 822, saved as `.txt`) to `guest/Documents/Mail/`, and the agent reads them with Quick Look or TextEdit. Mail on macOS 26 won't stay open without an account, and adding one needs a typed password (ADR0025) | `tasks/fund_update.py` |
 | Install | Homebrew, uv | `install.sh`: `uv tool install git+https://github.com/JoshZastrow/backofficemac` | `install.sh` |
@@ -123,12 +123,12 @@ class MacSandbox:  name: str
     async def stop(self, keep=False)                        # delete the clone (keep=True only for the golden build)
 ```
 
-**C5. Agent tools** (FastMCP on `MacEnv`). Names and arguments are Anthropic's `computer_toolset_20260801` members, so a harness forwards each `tool_use` block's `name` and `input` unchanged: `screenshot`, `zoom`, `left_click`, `right_click`, `middle_click`, `double_click`, `triple_click`, `left_click_drag`, `mouse_move`, `left_mouse_down`, `left_mouse_up`, `cursor_position`, `scroll`, `type`, `key`, `wait`, plus our own `submit`. A click or scroll without `coordinate` acts at the pointer; a click's or drag's `text` holds modifier keys (`super` is Command). Not implemented: `hold_key`, and `text` on `scroll` (the guest service's scroll takes no modifiers). An unknown name fails the step (`ok: false`) with a message that lists the supported names. Each action returns the screenshot taken after it; `zoom` returns its region scaled up to the screen size, and `cursor_position` returns text.
+**C5. Agent tools** (FastMCP on `MacEnv`). Names and arguments are Anthropic's `computer_toolset_20260801` members, so a harness forwards each `tool_use` block's `name` and `input` unchanged: `screenshot`, `zoom`, `left_click`, `right_click`, `middle_click`, `double_click`, `triple_click`, `left_click_drag`, `mouse_move`, `left_mouse_down`, `left_mouse_up`, `cursor_position`, `scroll`, `type`, `key`, `hold_key`, `wait`, plus our own `submit`. A click or scroll without `coordinate` acts at the pointer; a click's, drag's or scroll's `text` holds modifier keys (`super` is Command; the guest service's scroll takes no modifiers, so the sandbox holds the keys down around it). `wait` and `hold_key` last at most 10 s; a longer `duration` is cut to 10 s. An unknown name fails the step (`ok: false`) with a message that lists the supported names. Each action returns the screenshot taken after it; `zoom` returns its region scaled up to the screen size, and `cursor_position` returns text.
 
 **C6. Episode log** (`episode.py`; C4):
 - `events.jsonl` lines: `{"schema": "bom.event/1", "seq", "at", "kind", "data"}`.
 - Required data per kind:
-  - `episode_started{task, seed, digest, vm, deadline, max_steps}`, + `provision_s`, `setup_s`, optional `policy` (ADR0024)
+  - `episode_started{task, seed, digest, vm, deadline, max_steps}`, + `golden` (the image name), `version` (the package's), `provision_s`, `setup_s`, optional `policy` (ADR0024)
   - `tool_call{name, args}`
   - `tool_result{ok, shot?, error?}`
   - `ended{reason}`, where reason ∈ `submitted | max_steps | deadline | sandbox_lost | masked`; a graded end adds `collect_s` and `submission{alive, hashes, error}`, for re-judging
@@ -143,13 +143,18 @@ def reset(task, seed):
     inst = make(task, seed, ep.dir / "instance")       # pure (+ digest)
     sb   = provision(golden, f"bom-{ep.id}")           # host failure → masked
     base = setup(sb, inst, seed_table=numbers.seed_table)   # upload, CSV→Numbers, hash PROTECTED
-    ep.event("episode_started", ...); return obs(instruction, screenshot)
+    ep.event("episode_started", ...); return obs(instruction, screenshot, screen=[w, h])
 
 def step(call):
     st = state(ep.events())                            # pure fold
-    if limit(st): return finish(limit(st))             # max_steps / deadline
+    if past(deadline): return finish("deadline")
     ep.event("tool_call"); png = act(sb, call); ep.event("tool_result")
-    return finish("submitted") if call.tool_name == "submit" else obs(png)
+    if call.tool_name == "submit": return finish("submitted")
+    if limit(st + this call): return finish(limit)     # max_steps on the last allowed call; deadline after a long one
+    return obs(png)
+
+def close():                                           # OpenEnv: the session ended (WebSocket closed, or a stateless HTTP call)
+    if running: mask("the client closed the session")  # deletes the VM through the VM service, from any thread
 
 def finish(reason):
     sub   = collect(sb, task, export_table=numbers.export_table)   # alive? hash protected files → export (export_table quits Numbers first) → get
@@ -180,6 +185,7 @@ def finish(reason):
 | `test_contract.py` | Every graded column and flag string appears in `instruction.md`. Same seed → same digest | no |
 | `test_episode.py` | The log refuses bad events; the fold is correct | no |
 | `test_env.py` | Wiring with the folder fake and copy functions: oracle → 1.0, noop → 0, step limit, deadline, masked on a host exception, sweep called | no |
+| `test_server.py` | The documented OpenEnv client over a real WebSocket to `create_app(MacEnv)` on the folder fake: reset → steps → submit; a session closed without `submit` is masked and its VM deleted; a stateless HTTP `/reset` leaks no VM | no |
 | `test_boundaries.py` | Import rules, and core ≤ 800 lines (A3) | no |
 
 ## Work packages (agents on worktrees, shared task board)

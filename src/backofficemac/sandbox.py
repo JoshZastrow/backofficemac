@@ -13,6 +13,7 @@ callers with the VM's bearer token. Only MacEnv's agent tools call the input met
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import secrets
 import shutil
@@ -145,8 +146,25 @@ class MacSandbox:
             modifiers=_mods(chord),
         )
 
-    async def scroll(self, x: int, y: int, dx: int, dy: int) -> None:
-        await self._pointer("scroll", position=_pt(x, y), deltaX=dx, deltaY=dy)  # +dy: down
+    async def scroll(self, x: int, y: int, dx: int, dy: int, chord: str = "") -> None:
+        async with self._held(chord):  # PointerScroll has no modifiers field
+            await self._pointer("scroll", position=_pt(x, y), deltaX=dx, deltaY=dy)  # +dy: down
+
+    async def hold(self, chord: str, seconds: float) -> None:
+        async with self._held(chord):
+            await asyncio.sleep(seconds)
+
+    @contextlib.asynccontextmanager
+    async def _held(self, chord: str):
+        """Press the chord's keys (KeyboardDown) for the block, then release them in reverse order."""
+        keys, fg = _mods(chord), {"delivery": "DELIVERY_FOREGROUND"}
+        for k in keys:
+            await self.guest.keyboard_json(json.dumps({"target": fg, "down": {"key": {"named": k}}}))
+        try:
+            yield
+        finally:
+            for k in reversed(keys):
+                await self.guest.keyboard_json(json.dumps({"target": fg, "up": {"key": {"named": k}}}))
 
     async def move(self, x: int, y: int, action: str = "move") -> None:
         """Move the pointer, or press ("down") or release ("up") the left button there."""
@@ -182,7 +200,8 @@ class MacSandbox:
         Path(local).write_bytes(await self.guest.download(remote))
 
     async def stop(self, keep: bool = False) -> None:
-        """Delete the VM; keep=True only shuts it down (the golden image)."""
+        """Delete the VM; keep=True only shuts it down (the golden image). Through the VM service
+        only, never the guest connection, so MacEnv.close can call it from any thread or loop."""
         if keep:
             await _lume("POST", f"/vms/{self.name}/stop")
         else:

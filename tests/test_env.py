@@ -12,13 +12,20 @@ from pathlib import Path
 
 import pytest
 from openenv.core.env_server.mcp_types import CallToolAction, ListToolsAction
+from PIL import Image as Picture
 
 from backofficemac.cli import run_episode
 from backofficemac.env import MacEnv, keeper
 from backofficemac.episode import Episode, state
 from backofficemac.grading import Grade
 
-PNG = b"\x89PNG\r\n\x1a\nfake"
+def png(size=(1024, 768)) -> bytes:
+    buf = io.BytesIO()
+    Picture.new("RGB", size, "white").save(buf, "PNG")
+    return buf.getvalue()
+
+
+PNG = png()
 HEADER = ["Invoice #", "Vendor", "Amount"]
 INITIAL = [{"Invoice #": "1", "Vendor": "Acme", "Amount": "10"}]
 EXPECTED = [{"Invoice #": "1", "Vendor": "Acme", "Amount": "12"}]
@@ -54,8 +61,11 @@ class FolderSandbox:
         self._enter("cursor")
         return self.pointer
 
-    async def scroll(self, x, y, dx, dy):
-        self._enter(("scroll", x, y, dx, dy))
+    async def scroll(self, x, y, dx, dy, chord=""):
+        self._enter(("scroll", x, y, dx, dy, chord))
+
+    async def hold(self, chord, seconds):
+        self._enter(("hold", chord, seconds))
 
     async def type(self, text):
         self._enter(("type", text))
@@ -237,11 +247,13 @@ def test_reset_seeds_the_guest_and_logs(tmp_path):
     assert obs.result.content[0].type == "image"
     assert (r.sb.dir / "Documents/Ledger.numbers").exists()
     assert not (r.sb.dir / "Documents/Ledger.csv").exists()
+    assert obs.metadata["screen"] == [1024, 768]  # read from the first screenshot
     (started,) = r.env.ep.events()
     assert (
         started["kind"] == "episode_started"
         and started["data"]["vm"] == f"bom-{r.env.ep.id}"
     )
+    assert started["data"]["golden"] == "bom-golden" and started["data"]["version"]
     assert r.env.base.hashes == {
         "Documents/Invoices/1.pdf": hashlib.sha256(b"%PDF invoice 1").hexdigest()
     }
@@ -264,7 +276,7 @@ def test_actions_log_calls_and_shots(tmp_path):
     assert names == TOOLSET | {"submit"}
     assert not obs.done and obs.result.content[0].mime_type == "image/png"
     assert ("click", 10, 20, "left", 1, "") in r.sb.calls
-    assert ("scroll", 5, 5, 0, -3) in r.sb.calls
+    assert ("scroll", 5, 5, 0, -3, "") in r.sb.calls
     assert ("key", ["cmd", "s"]) in r.sb.calls
     results = [e["data"] for e in r.env.ep.events() if e["kind"] == "tool_result"]
     assert [d["shot"] for d in results] == [
@@ -276,11 +288,11 @@ def test_actions_log_calls_and_shots(tmp_path):
     assert r.env.state.step_count == 3
 
 
-# The computer-use toolset's members, minus hold_key (not implemented: see the commit message).
+# The computer-use toolset's 17 members.
 TOOLSET = {
     "screenshot", "zoom", "left_click", "right_click", "middle_click", "double_click",
     "triple_click", "left_click_drag", "mouse_move", "left_mouse_down", "left_mouse_up",
-    "cursor_position", "scroll", "type", "key", "wait",
+    "cursor_position", "scroll", "type", "key", "hold_key", "wait",
 }
 
 
@@ -299,7 +311,9 @@ def test_toolset_calls_pass_straight_through(tmp_path):
         ("mouse_move", {"coordinate": [7, 8]}, ("move", 7, 8)),
         ("left_mouse_down", {}, ("down", 512, 384)),
         ("left_mouse_up", {}, ("up", 512, 384)),
-        ("scroll", {"scroll_direction": "down", "scroll_amount": 2}, ("scroll", 512, 384, 0, 2)),
+        ("scroll", {"scroll_direction": "down", "scroll_amount": 2}, ("scroll", 512, 384, 0, 2, "")),
+        ("scroll", {"scroll_direction": "up", "scroll_amount": 1, "text": "super"}, ("scroll", 512, 384, 0, -1, "super")),
+        ("hold_key", {"text": "shift", "duration": 0.5}, ("hold", "shift", 0.5)),
         ("key", {"text": "super+s"}, ("key", ["super", "s"])),
         ("type", {"text": "hi"}, ("type", "hi")),
     ]
@@ -346,27 +360,49 @@ def test_an_unsupported_action_is_logged_as_failed_and_names_the_supported_ones(
 
     async def go():
         await r.env.reset_async(task="fake", seed=0)
-        return await r.env.step_async(call("hold_key", text="shift", duration=1))
+        return await r.env.step_async(call("open_app", name="Numbers"))
 
     obs = run(go())
-    assert not obs.done and "unsupported action 'hold_key'" in obs.error.message
+    assert not obs.done and "unsupported action 'open_app'" in obs.error.message
     assert all(name in obs.error.message for name in TOOLSET | {"submit"})
     tool_call, result = r.env.ep.events()[-2:]
-    assert tool_call["kind"] == "tool_call" and tool_call["data"]["name"] == "hold_key"
+    assert tool_call["kind"] == "tool_call" and tool_call["data"]["name"] == "open_app"
     assert result["kind"] == "tool_result" and result["data"]["ok"] is False
 
 
-def test_step_limit(tmp_path):
+def test_step_limit_ends_on_the_last_allowed_action(tmp_path):
     r = Rig(tmp_path, max_steps=2)
 
     async def go():
         await r.env.reset_async(task="fake", seed=0)
-        return [await r.env.step_async(call("screenshot")) for _ in range(3)]
+        return [await r.env.step_async(call("screenshot")) for _ in range(2)]
 
     obs = run(go())
-    assert [o.done for o in obs] == [False, False, True]
+    assert [o.done for o in obs] == [False, True]
     assert r.ended() == "max_steps" and obs[-1].metadata["reason"] == "max_steps"
     assert r.env.state.step_count == 2
+
+
+def test_wait_is_cut_to_the_maximum_and_the_deadline_is_checked_after_it(tmp_path, monkeypatch):
+    from backofficemac import env as env_mod
+
+    slept, real, later = [], asyncio.sleep, env_mod.time.time() + 1e7
+
+    def sleep(seconds):  # the wait outlives the deadline
+        slept.append(seconds)
+        monkeypatch.setattr(env_mod.time, "time", lambda: later)
+        return real(0)
+
+    monkeypatch.setattr(env_mod.asyncio, "sleep", sleep)
+    r = Rig(tmp_path)
+
+    async def go():
+        await r.env.reset_async(task="fake", seed=0)
+        return await r.env.step_async(call("wait", duration=1e6))
+
+    obs = run(go())
+    assert slept == [env_mod.WAIT_MAX]
+    assert obs.done and r.ended() == "deadline" and r.env.state.step_count == 1
 
 
 def test_deadline(tmp_path):
@@ -466,6 +502,23 @@ def test_reset_masks_an_unfinished_episode(tmp_path):
     run(r.env.reset_async(task="fake", seed=1))
     assert state(Episode(first.dir).events()).ended == "masked"
     assert not first_vm.exists()
+
+
+def test_close_masks_a_running_episode_and_deletes_its_vm_once(tmp_path):
+    r = Rig(tmp_path)
+    run(r.env.reset_async(task="fake", seed=0))
+    r.env.close()  # OpenEnv: the session ended without submit
+    assert r.ended() == "masked" and r.reward()["masked"] == "the client closed the session"
+    assert not r.sb.dir.exists()
+    r.env.close()  # again: nothing more to do
+    assert r.sb.calls.count("stop") == 1
+
+
+def test_close_after_submit_leaves_the_record_alone(tmp_path):
+    r = Rig(tmp_path)
+    run(run_episode(r.env, "fake", 0, "oracle"))
+    r.env.close()
+    assert r.ended() == "submitted" and r.reward()["label"] == "success"
 
 
 def test_every_sandbox_call_is_on_one_loop(tmp_path):

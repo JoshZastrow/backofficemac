@@ -3,7 +3,7 @@
 bom make TASK SEED OUT                       # an instance folder
 bom episode TASK SEED --policy oracle|noop|tamper|partial   # one Episode in-process; prints reward.json, reward
                                              # and the runner's teardown and wall seconds
-bom serve                                    # the OpenEnv server on 127.0.0.1:8000
+bom serve [--host H] [--port P]              # the OpenEnv server, by default on 127.0.0.1:8000
 bom mcp                                      # the environment as a local MCP server (Claude Desktop, Claude Code, Codex, opencode)
 bom prune [--all [-f]]                       # delete leftover episode VMs; --all also the base and golden VMs
 bom install                                  # Lume, its service, the base and golden VMs; rerun to resume
@@ -199,7 +199,9 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("task")
     e.add_argument("seed", type=int)
     e.add_argument("--policy", choices=["oracle", "noop", "tamper", "partial"], default="noop")
-    sub.add_parser("serve")
+    sv = sub.add_parser("serve", help="the OpenEnv server for training harnesses")
+    sv.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to take harnesses on other machines (no auth)")
+    sv.add_argument("--port", type=int, default=8000, help="one port per server, one server per VM slot")
     pr = sub.add_parser("prune", help="delete leftover episode VMs")
     pr.add_argument("--all", action="store_true", help="also delete the base and golden VMs (bom install rebuilds them)")
     pr.add_argument("-f", "--force", action="store_true", help="do not ask before --all")
@@ -232,7 +234,7 @@ def main(argv: list[str] | None = None) -> None:
     elif a.cmd == "serve":
         import uvicorn
 
-        uvicorn.run("backofficemac.server:app", host="127.0.0.1", port=8000)
+        uvicorn.run("backofficemac.server:app", host=a.host, port=a.port)
     elif a.cmd == "evaluate":
         evaluate_self(a.trend, a.why, a.recursive)
     elif a.cmd == "install":

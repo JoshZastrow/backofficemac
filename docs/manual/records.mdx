@@ -24,7 +24,7 @@ Every line has `schema` (`bom.event/1`), `seq` (0, 1, 2, ...), `at` (Unix time i
 
 | `kind` | `data` |
 | --- | --- |
-| `episode_started` | `task`, `seed`, `digest`, `vm`, `deadline` (Unix time), `max_steps`; `provision_s`, the seconds it took to start the VM, and `setup_s`, the seconds for the rest of the start (making the task and copying it in); `policy` when `bom episode --policy` ran it |
+| `episode_started` | `task`, `seed`, `digest`, `vm`, `deadline` (Unix time), `max_steps`; `golden`, the image the VM was cloned from, and `version`, the package's; `provision_s`, the seconds it took to start the VM, and `setup_s`, the seconds for the rest of the start (making the task and copying it in); `policy` when `bom episode --policy` ran it |
 | `tool_call` | `name`, `args`: every action the agent sent, `submit` included |
 | `tool_result` | `ok`; `shot`, the screenshot's path; `error` when the action failed |
 | `ended` | `reason`: `submitted`, `max_steps`, `deadline`, `sandbox_lost` or `masked`. A graded end also has `collect_s`, the seconds to export the table and grade it, and `submission`: `alive`, `hashes` (the protected files' SHA-256) and `error`, which with `out.csv` is everything the grade was computed from |
@@ -74,7 +74,7 @@ A masked episode has no reward, only the reason:
 
 ## Masked is not 0
 
-A 0 means the agent tried and got it wrong. **Masked** means the episode does not count, because something failed that the agent could not cause: the VM did not start, the host failed, the agent's client disconnected, or a new task started before this one ended. Leave masked episodes out of training and out of averages, and run the task again. Over OpenEnv and MCP, the call fails with an error instead of returning a reward.
+A 0 means the agent tried and got it wrong. **Masked** means the episode does not count, because something failed that the agent could not cause: the VM did not start, the host failed, the agent's client disconnected (over OpenEnv: the session closed before `submit`), or a new task started before this one ended. Leave masked episodes out of training and out of averages, and run the task again. Over OpenEnv and MCP, the call fails with an error instead of returning a reward.
 
 A failure inside the VM after the agent has acted is never masked. It scores 0 (`sandbox_lost`, or `fail` if the table is unreadable), so a policy cannot escape a bad score by crashing the VM. If many episodes end masked, the problem is on the Mac, not the agent: see [If something goes wrong](/manual/index#if-something-goes-wrong).
 
