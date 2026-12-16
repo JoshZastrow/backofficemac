@@ -81,3 +81,12 @@ decision says, and raised the line to 250,000 tokens. Here's why:
 - Past 250,000 tokens, the default should become the recursive judge, which scored the same reward
   at 10% of the tokens. That's the next rethink, not another raise.
 
+## Revisited again (2026-12-16)
+
+The repo crossed 250,000 tokens: 668k characters, about 267k tokens, after the manual's restyle and the
+`invoice_hard` agent records. The rethink named above was already done: the recursive judge (ADR0030) is the
+default of `bom evaluate self`, and it reads by query, so the repo's size does not bound it. Its overview
+stays short because each run's Episode folders are one line (`store.py`, under 8,000 characters, tested).
+`--full` stays for comparison. Its test now checks only that the repo fits the model's 1M-token context with
+room for the rubric and the answer. `--full` cuts any file over 20,000 characters with a visible note;
+`results/analysis.md` is now one of them.

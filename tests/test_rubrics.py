@@ -151,8 +151,9 @@ def test_the_judge_reads_the_whole_repo_and_marks_cut_files(tmp_path):
 
 
 def test_this_repo_fits_the_judge():
-    """ADR0027: past 250,000 tokens (about 2.5 characters each) we rethink, rather than trim quietly.
-    Raised from 200,000 on 2026-12-16 (ADR0027, Revisited)."""
+    """ADR0027: the whole repo (about 2.5 characters a token) must fit `bom evaluate self --full`'s 1M-token
+    context with room for the rubric and the answer. Past 250,000 tokens the recursive judge became the
+    default, as the decision said (ADR0027, Revisited twice); this line now guards only --full."""
     from backofficemac.rubrics.submission import collect
 
-    assert len(collect(Path(__file__).parents[1])) < 250_000 * 2.5
+    assert len(collect(Path(__file__).parents[1])) < 900_000 * 2.5

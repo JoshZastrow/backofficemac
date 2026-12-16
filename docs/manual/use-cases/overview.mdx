@@ -71,6 +71,7 @@ An agent with a shell on the host could read the answer key. That is why scored 
 
 - **Not every seed tests every skill.** `invoice` seeds 0 and 1 have no missing row. An agent that never adds a row loses nothing on them. Only seed 2 asks for a new row.
 - **The threshold is never close.** A fund's move from Q2 is 0.5% to 7% or 13% to 35%. No value is near 10%, so the arithmetic is easy.
-- **The tasks are easy for a strong agent.** In our runs, one agent solved all six instances on its first try, with one run for each instance. We have not yet measured a success rate over many runs, or used a weaker agent.
+- **`invoice` and `fund_update` are easy for a strong agent.** In our runs, one agent solved all six instances on its first try, with one run for each instance.
+- **`invoice_hard` at 100 steps is mostly 0, and the step limit is why.** Over 7 scored runs the mean was 0.1, and every run stopped at the step limit before it changed most rows (see [Harder Invoice Reconciliation](/manual/use-cases/invoice-hard)). A reward that is almost always 0 gives a weak learning signal. To give an agent more actions, copy the package's `environment.toml` into the folder where you run `bom serve` and raise `max_steps`. That file replaces the packaged one, so copy it whole.
 
 To measure an agent fairly, use many seeds, not only 0 to 2.

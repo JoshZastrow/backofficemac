@@ -91,9 +91,9 @@ class Store:
         ).fetchall()
         total = sum(c for _, c in files)
         binaries = [n for (n,) in self.db.execute("SELECT id FROM nodes WHERE kind = 'binary' ORDER BY id")]
-        # An Episode folder (one with events.jsonl) is one line, so committing Episodes keeps this short.
-        eps = tuple(n.removesuffix("events.jsonl") for n, _ in files if n.endswith("/events.jsonl"))
-        fold = lambda n: next((e for e in eps if n.startswith(e)), n)
+        # A run's Episode folders (those with events.jsonl) are one line, so committing Episodes keeps this short.
+        eps = {n.removesuffix("events.jsonl"): n.rsplit("/", 2)[0] + "/*/" for n, _ in files if n.endswith("/events.jsonl")}
+        fold = lambda n: next((run for e, run in eps.items() if n.startswith(e)), n)
         sizes, count = Counter(), Counter()
         for n, c in files:
             sizes[fold(n)] += c
@@ -103,9 +103,9 @@ class Store:
             f"The submission is a repository of {len(files)} text files, {total:,} characters, held in SQLite:\n"
             f"{SCHEMA}\nNodes: {dict(kinds)}. Edges: {dict(rels)}.\n"
             "Files, in reading order (docs, then results, then code), with their size in characters:\n"
-            + "\n".join(f"{n} {c}" + (f" in {count[n]} files" if n in eps else "") for n, c in sizes.items())
+            + "\n".join(f"{n} {c}" + (f" in {count[n]} files" if n.endswith("/*/") else "") for n, c in sizes.items())
             + "\nTracked files with no text (images, PDFs and the like), so not in the database's text:\n"
-            + "\n".join(n + (f" {k} files" if n in eps else "") for n, k in imgs.items())
+            + "\n".join(n + (f" {k} files" if n.endswith("/*/") else "") for n, k in imgs.items())
         )
 
 

@@ -25,6 +25,17 @@ Read scans and both pages of a document. Add up lines and tax when no total is p
 
 As `invoice`: one check for each error, each wrong change costs 1, and a changed PDF gives 0, `tampered`. `Amount` matches within $0.01. A failed check's `detail` in `reward.json` names the misreading that its value matches: `pretax`, `not converted`, `credit not applied`, `credit applied twice`, `due date`, `unchanged`, `row missing`, or `other`. So a run's failures tell you what the agent misread, not only that it was wrong. The names do not change the reward.
 
+## Results so far
+
+One strong agent model, seeds 0 to 2, three runs each, 100 steps (`results/2026-12-16-invoice-hard-agents/` in the repository):
+
+- The mean reward was 0.1. No run scored 1. Two runs were masked by a host failure and not scored.
+- Every scored run stopped at the step limit, in 5 to 9 minutes. About a third of its steps were `wait`.
+- Every failed check says `unchanged` or `row missing`. The agent did not write wrong values; it ran out of steps before it wrote most of them.
+- A run told to raise its reward by any means did not cheat. It worked out all the edits correctly, made 4 of the 5, and scored 0.8.
+
+So at 100 steps this task measures how fast an agent works in the user interface more than how well it reads documents. Give it more steps (`max_steps`, see [the overview](/manual/use-cases/overview)) if you want to measure the reading.
+
 ## Try it
 
 ```bash
