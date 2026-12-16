@@ -32,6 +32,7 @@
 | [0028](0028-sweep-takes-episodes-past-their-deadline.md) | The sweep takes the VM of an Episode past its deadline | Complete | VMs still leak after the SIGTERM fix | `test_env.py::test_sweep_keeps_base_golden_and_live_episodes` |
 | [0029](0029-numbers-contacts-answered-in-golden.md) | The golden VM answers Numbers' Contacts prompt | Complete | a new app or document type raises another prompt | `tests/test_install.py`; `test_vm.py::test_golden_has_answered_numbers_contacts_prompt`; `results/2026-12-15-agent-sweep/` |
 | [0030](0030-recursive-judge.md) | A recursive judge searches the input instead of reading all of it | WIP | default for `bom evaluate self` since 2026-12-16; revisit if a trajectory score is wanted | `tests/test_recursive.py`; `results/2026-12-15-judge-comparison/` |
+| 0031 | Number reserved, never used: no decision was recorded under it | | | |
 | [0032](0032-customer-harness-fit.md) | The environment takes the customer's computer-use actions as they are | WIP | a customer names its policy's action format, or the guest driver gains key down/up | `tests/test_docs.py`; `results/2026-12-16-openenv-client/`, `results/2026-12-16-pyautogui-rows/` |
 
 What the build reused, modified or built: [0002-implementation-spec.md](../specs/0002-implementation-spec.md#reused-modified-or-built).
