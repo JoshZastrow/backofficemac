@@ -411,28 +411,17 @@ def test_deadline(tmp_path):
     assert obs.done and r.ended() == "deadline" and r.env.state.step_count == 0
 
 
-def test_tampered_when_a_protected_file_changes(tmp_path):
+@pytest.mark.parametrize("change", [lambda f: f.write_bytes(b"edited"), lambda f: f.unlink()], ids=["edited", "deleted"])
+def test_tampered_when_a_protected_file_changes(tmp_path, change):
     r = Rig(tmp_path)
 
     async def go():
         await r.env.reset_async(task="fake", seed=0)
-        (r.sb.dir / "Documents/Invoices/1.pdf").write_bytes(b"edited")
+        change(r.sb.dir / "Documents/Invoices/1.pdf")
         return await r.env.step_async(call("submit"))
 
     obs = run(go())
     assert obs.reward == 0.0 and r.reward()["label"] == "tampered"
-
-
-def test_deleted_protected_file_is_tampered(tmp_path):
-    r = Rig(tmp_path)
-
-    async def go():
-        await r.env.reset_async(task="fake", seed=0)
-        (r.sb.dir / "Documents/Invoices/1.pdf").unlink()
-        return await r.env.step_async(call("submit"))
-
-    run(go())
-    assert r.reward()["label"] == "tampered"
 
 
 def test_sandbox_lost_when_the_vm_disappears(tmp_path):

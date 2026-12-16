@@ -1,0 +1,3 @@
+# Episodes whose task generator changed after they ran: their seed now makes another instance, so they
+# can't be re-judged. They stay committed as records of what happened. One line: episode, date, reason.
+fund_update-0-26540b52 2026-12-16 fund_update seed 0 had no REVIEW fund, so a blank Flag column scored 1; make now forces one

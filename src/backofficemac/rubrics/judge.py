@@ -20,7 +20,7 @@ from .rubric import RubricBasedDatapoint, RubricItem
 
 
 class ClaudeClient(LLMClient):
-    """Claude through the Anthropic SDK (a dev dependency, imported on first use).
+    """Claude through the Anthropic SDK (imported on first use).
 
     OpenEnv's AnthropicClient sends temperature, which current Claude models reject. Opus 5.5 always
     thinks; effort sets how hard. Server-side fallbacks rerun a declined request on a fallback model in

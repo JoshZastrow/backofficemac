@@ -44,14 +44,19 @@ Measured values come from `results/2026-12-15-invoice/run.json` and `docs/design
 
 **Two slots on one host, measured in 4 trials.** The first (2026-12-15) gave 2 oracle Episodes in 105 s. Three more (2026-12-16) gave 87–102 s per pair, 75 scripted Episodes per host per hour (`bom report` `concurrency`). Boots contend: paired `provision_s` p50 is 54 s against 28 s alone. So for agent episodes a host does `2 * 3600 / (t_boot_paired + t_ep + t_down)` = 2 × 3600 / (78 + 78 + 12) ≈ 43 episodes per hour at the measured `t_ep` p50, and 2 × 3600 / (78 + 1200 + 12) ≈ 5.6 at the deadline. For 100 concurrent rollouts that is 50 hosts plus spares; at the p50 they finish about 2,100 episodes per hour.
 
-**Example (estimates written before the measurements).**
-- For `C` = 100: `hosts = ceil(100/2)` = 50 before spares. That's exact arithmetic.
-- Inputs:
-  - `t_boot` ≈ 60 s. Estimate from ADR0001's "a VM takes a minute to boot" and ADR0016's three clones in about 3 min.
-  - `t_ep` = 1200 s, the deadline cap, so this is the worst case.
-  - `t_down` = 0, unknown.
-- Result: 3600 / 1260 ≈ 2.9 episodes per slot per hour, or about 286 per hour across 100 slots at `m` = 0. Real episodes end earlier, so this is a floor.
-- The screenshot is a 1024x768 PNG, measured at about 320 KB with Numbers open and about 1 MB showing the desktop.
+The first estimate (before any measurement: `t_boot` 60 s, `t_ep` at the 1200 s cap, `t_down` 0) gave 2.9 episodes per slot per hour; it is the deadline-bound floor and is kept only in git history.
+
+**Main bottleneck.** The two-VM licence limit per host makes hosts, not CPU or memory, the unit of scale: 100 concurrent rollouts need 50 hosts, whatever the hardware. Within a host, agent time dominates (`t_ep` p50 78 s for `invoice`, against 78 s for a paired boot and 12 s down), so faster boots give at most about 1.5x. A screenshot is a 1024x768 PNG of about 320 KB with Numbers open.
+
+**Built and not built.**
+
+| Part | State |
+|---|---|
+| One slot: `bom serve --host --port`, one VM per server, masked close | Built and tested (`tests/test_server.py`) |
+| Two slots on one host | Run: 4 paired trials (above) |
+| Sweep of leftover VMs | Built (`bom prune`, the sweep before each reset; ADR0028) |
+| Episode names its code and image (`version`, `build`) | Built |
+| Router, warm pool, registry push and pull, per-slot auth, screen-prompt check | Not built: this document is their design |
 
 ## Golden image distribution
 

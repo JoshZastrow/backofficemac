@@ -31,7 +31,6 @@ class State:
     deadline: float | None = None  # epoch seconds
     max_steps: int | None = None
     ended: str | None = None  # the end reason, or None while the Episode runs
-    digest: str = ""
 
 
 def state(events: list[dict]) -> State:
@@ -39,12 +38,7 @@ def state(events: list[dict]) -> State:
     for e in events:
         kind, data = e["kind"], e["data"]
         if kind == "episode_started":
-            s = replace(
-                s,
-                deadline=data["deadline"],
-                max_steps=data["max_steps"],
-                digest=data["digest"],
-            )
+            s = replace(s, deadline=data["deadline"], max_steps=data["max_steps"])
         elif kind == "tool_call":
             s = replace(s, steps=s.steps + 1)
         elif kind == "ended":

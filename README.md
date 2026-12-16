@@ -7,7 +7,10 @@ See [`docs/design/specs/0001-macos-rl-environments.md`](docs/design/specs/0001-m
 ## Prerequisites
 
 - Apple Silicon Mac on macOS 26 or later (the VM runs macOS 26, and a VM cannot be newer than its host)
-- 16 GB of memory or more
+- 16 GB of memory for one episode at a time; 24 GB or more for two at once (two VMs used 7.3 GB of host memory together, measured)
+- About 70 GB of free disk: the macOS image (29 GB) and the golden VM (30 GB) as measured, room for the download, and about 1.5 GB per running episode
+- An Apple ID signed in to the App Store on this Mac, and Numbers installed from it (free). The VM has no account: the installer copies your Numbers into it
+- About 10 minutes at the Mac during `bom install`, to click Allow and Continue in the VM (macOS asks a person, not a script)
 
 ## Install
 

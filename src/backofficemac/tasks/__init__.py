@@ -21,8 +21,7 @@ def make(name: str, seed: int, out: Path) -> Path:
     guest = out / "guest"
     for p in sorted(p for p in guest.rglob("*") if p.is_file()):
         h.update(p.relative_to(guest).as_posix().encode() + b"\0" + p.read_bytes())
-    if (out / "answer.json").is_file():
-        h.update((out / "answer.json").read_bytes())
+    h.update((out / "answer.json").read_bytes())
     meta = {"task": name, "seed": seed, "digest": h.hexdigest()}
     (out / "meta.json").write_text(json.dumps(meta) + "\n")
     return out

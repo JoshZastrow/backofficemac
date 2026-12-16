@@ -52,7 +52,7 @@ def test_lines_and_fold(tmp_path):
     assert set(lines[0]) == {"schema", "seq", "at", "kind", "data"}
     assert lines[4]["data"]["shot"] == "shots/0002.png"
     assert state(ep.events()) == State(
-        steps=2, deadline=99.0, max_steps=5, ended="submitted", digest="d"
+        steps=2, deadline=99.0, max_steps=5, ended="submitted"
     )
 
 

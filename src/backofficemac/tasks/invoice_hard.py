@@ -276,14 +276,15 @@ def make(seed: int, out: Path) -> None:
     initial = [
         wrong.get(r[KEY], r) for r in map(row, invs) if r[KEY] not in missing
     ] + [row(o) for o in orphans]
+    initial.sort(key=lambda r: r[KEY])
     with open(docs / "Ledger.csv", "w", newline="") as f:
         w = csv.DictWriter(f, COLUMNS, lineterminator="\n")
         w.writeheader()
-        w.writerows(sorted(initial, key=lambda r: r[KEY]))
+        w.writerows(initial)
     (out / "instruction.md").write_text(INSTRUCTION)
     answer = {
         "key": KEY,
-        "initial": sorted(initial, key=lambda r: r[KEY]),
+        "initial": initial,
         "expected": sorted(expected, key=lambda r: r[KEY]),
         "errors": errors,
         "shown": {

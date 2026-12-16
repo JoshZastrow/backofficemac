@@ -28,7 +28,7 @@ from ..grading import Check, Grade, by_key, label, norm_amount, norm_text, score
 
 NAME = "fund_update"
 OUTPUT = "Documents/Portfolio.numbers"
-PROTECTED: list[str] = []
+PROTECTED = ["Documents/Mail/*.txt"]  # the emails are the input; changing one is tampering
 KEY = "Fund"
 COLUMNS = [KEY, "Q2", "Q3", "Flag"]
 FUNDS = [
@@ -106,6 +106,11 @@ def make(seed: int, out: Path) -> None:
         mail.append(
             _email(fund, sender, "{fund}: Q3 update", rng.choice(TEMPLATES), q3)
         )
+    if not any(r["Flag"] for r in expected):  # no blank-Flag answer may score 1 (seed 0 had none)
+        r, (fund, sender) = expected[0], picks[0]
+        r["Q3"] = str(round(int(r["Q2"]) * 1.2 / 1000) * 1000)
+        r["Flag"] = "REVIEW"
+        mail[0] = _email(fund, sender, "{fund}: Q3 update", TEMPLATES[0], int(r["Q3"]))
     fix = rng.randrange(len(picks))
     row, (fund, sender) = expected[fix], picks[fix]
     wrong = _q3(

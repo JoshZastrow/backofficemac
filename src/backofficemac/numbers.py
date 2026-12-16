@@ -3,7 +3,7 @@
     await seed_table(sb, csv_remote, dst_remote)    # open the CSV in Numbers, save as dst (.numbers), remove the CSV
     await export_table(sb, src_remote, csv_remote)  # quit Numbers, open src, export its table as CSV
     await contacts_answered(sb)                     # the VM has a Contacts decision for Numbers (ADR0029)
-Remote paths are relative to the guest home (~). Both raise RuntimeError on failure.
+Remote paths are relative to the guest home (~). seed_table and export_table raise RuntimeError on failure.
 """
 
 from __future__ import annotations

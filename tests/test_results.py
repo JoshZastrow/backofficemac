@@ -55,14 +55,16 @@ def regrade(d: Path) -> dict:
         assert digest == start["digest"], f"{d.name}: seed {start['seed']} makes another instance"
         task = tasks.TASKS[start["task"]]
         guest = inst / "guest"
+        s = end["data"]["submission"]
         base = Baseline(
             {
                 f.relative_to(guest).as_posix(): sha256(f.read_bytes()).hexdigest()
                 for pattern in task.PROTECTED
                 for f in sorted(guest.glob(pattern))
+                if f.relative_to(guest).as_posix() in s["hashes"]  # PROTECTED grew after older episodes
             }
         )
-        s, rows = end["data"]["submission"], None
+        rows = None
         if s["alive"] and not s["error"]:
             with (d / "out.csv").open(newline="", encoding="utf-8-sig") as f:
                 rows = list(csv.DictReader(f))
@@ -89,9 +91,23 @@ def leaks(root: Path) -> list[str]:
     return found
 
 
+SUPERSEDED = {line.split()[0] for line in (RESULTS / "superseded.txt").read_text().splitlines()
+              if line.strip() and not line.startswith("#")}
+
+
 def test_every_committed_episode_rejudges_to_its_reward():
+    """Except the ones results/superseded.txt names; the next test shows those really are stale."""
     for d in episodes(RESULTS):
+        if d.name in SUPERSEDED:
+            continue
         assert regrade(d) == json.loads((d / "reward.json").read_text()), d.name
+
+
+def test_superseded_episodes_no_longer_match_their_seed():
+    for d in episodes(RESULTS):
+        if d.name in SUPERSEDED:
+            with pytest.raises(AssertionError, match="makes another instance"):
+                regrade(d)
 
 
 def test_agent_numbers_come_from_committed_transcripts():

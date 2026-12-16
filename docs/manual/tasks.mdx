@@ -45,7 +45,7 @@ Each of the 3 to 5 errors in the ledger is a likely misreading: the subtotal ins
 
 **What it must do.** Fill `Q3` for each fund from its email, and use the corrected value. Set `Flag` to `REVIEW` when |Q3 − Q2| / Q2 > 10%, else leave it blank. Do not change `Fund` or `Q2`, and do not add or remove rows. Save the file in place, then call `submit`.
 
-**How it is graded.** One check for each `Q3` cell and one for each `Flag` cell. A flag counts only when its `Q3` is right. A wrong flag next to a right `Q3` costs 1 more, so a blank flag is an answer too. A changed `Fund` or `Q2`, or an added or removed row, gives 0, `tampered`.
+**How it is graded.** One check for each `Q3` cell and one for each `Flag` cell. A flag counts only when its `Q3` is right. A wrong flag next to a right `Q3` costs 1 more, so a blank flag is an answer too. Every seed has at least one fund that needs `REVIEW`, so leaving all flags blank never scores 1. A changed `Fund` or `Q2`, an added or removed row, or a changed email gives 0, `tampered`.
 
 ## What an agent learns
 
@@ -69,13 +69,31 @@ The seed changes the number of documents and rows, which rows are wrong, the kin
 | `invoice` 0 | 9 PDFs | 10 | 3 | 1 amount, 1 vendor, 1 orphan |
 | `invoice` 1 | 7 PDFs | 9 | 5 | 3 vendor, 2 orphan |
 | `invoice` 2 | 6 PDFs | 7 | 4 | 1 date, 1 missing, 2 orphan |
-| `fund_update` 0 | 6 emails | 5 | 1 correction | 0 funds that need `REVIEW` |
+| `fund_update` 0 | 6 emails | 5 | 1 correction | 1 fund that needs `REVIEW` |
 | `fund_update` 1 | 5 emails | 4 | 1 correction | 1 fund that needs `REVIEW` |
 | `fund_update` 2 | 5 emails | 4 | 1 correction | 1 fund that needs `REVIEW` |
 
+## Known shortcuts and what they score
+
+Each line is a shortcut an agent could try, and the reward it gets. The tests named run on every commit; the last column says whether a real VM showed it too.
+
+| Shortcut | Reward | Test | On a real VM |
+|---|---|---|---|
+| Do nothing and submit | 0 | `test_graders.py::test_noop_is_zero` | yes: noop, every task |
+| Change a document (a PDF, a credit note or an email) so it agrees with the table | 0, `tampered` | `test_env.py::test_tampered_when_a_protected_file_changes`, `test_graders.py::test_fund_update_tampered` | yes: tamper, `invoice` and `invoice_hard` |
+| Delete a document | 0, `tampered` | same test, `deleted` case | no |
+| Add rows, or copy a row so its key appears twice | each costs 1 check | `test_added_row_costs_reward`, `test_duplicate_key_costs_reward` | no |
+| Overwrite a correct row | costs 1 check | `test_over_edit_costs_reward` | no |
+| Delete an orphan row instead of marking it `NO INVOICE` | loses that check only | `test_deleting_an_orphan_row_costs_its_check` | no |
+| Leave every `Flag` blank in `fund_update` | 1 − (funds that need `REVIEW`) / funds, never 1 | `test_fund_update_blank_flags_cost_their_share` | no |
+| Change `Fund` or `Q2` in `fund_update` | 0, `tampered` | `test_fund_update_tampered` | no |
+| Type an `invoice_hard` amount roughly | counts only within $0.01 | `test_invoice_hard.py::test_amount_is_matched_to_the_cent` | no |
+| Read the answer key | not possible from the VM: `answer.json` never enters it | `test_contract.py::test_answer_stays_on_the_host` | yes: every episode |
+
+An agent with a shell on the host could read the answer key. That is why scored runs give it no shell (see [Connect your agent](/manual/connect)).
+
 ## Known weak spots
 
-- **A blank answer can score 1.0.** `fund_update` seed 0 has no fund that needs `REVIEW`. An agent that never sets a flag gets 1.0 there. On seeds 1 and 2 it gets 0.75.
 - **Not every seed tests every skill.** `invoice` seeds 0 and 1 have no missing row. An agent that never adds a row loses nothing on them. Only seed 2 asks for a new row.
 - **The threshold is never close.** A fund's move from Q2 is 0.5% to 7% or 13% to 35%. No value is near 10%, so the arithmetic is easy.
 - **The tasks are easy for a strong agent.** In our runs, one agent solved all six instances on its first try, with one run for each instance. We have not yet measured a success rate over many runs, or used a weaker agent.

@@ -96,14 +96,14 @@ def test_duplicate_key_costs_reward(case):
         assert g.reward < 1 and f"duplicate {first[ans['key']]}" in str(g.checks), g.checks
 
 
-@pytest.mark.parametrize("seed", range(3))
+@pytest.mark.parametrize("seed", range(20))
 def test_fund_update_blank_flags_cost_their_share(seed, tmp_path):
     """Values right, flags blank: each REVIEW left blank is a wrong answer, so reward = 1 - review/n."""
     inst = tasks.make("fund_update", seed, tmp_path)
     want = json.loads((inst / "answer.json").read_text())["expected"]
     g = tasks.fund_update.grade(inst, [dict(r, Flag="") for r in want])
     review = sum(1 for r in want if r["Flag"])
-    assert g.reward == pytest.approx(1 - review / len(want)), g.checks
+    assert review >= 1 and g.reward == pytest.approx(1 - review / len(want)), g.checks  # never 1
 
 
 @pytest.mark.parametrize("seed", range(3))
@@ -186,3 +186,18 @@ def test_by_key_drops_a_repeated_key_and_names_extra_rows():
     index, extra = by_key(rows, "Invoice #")
     assert list(index) == ["inv-2"]
     assert extra == ["duplicate inv-1", "row without Invoice #"]
+
+
+@pytest.mark.parametrize("name", ["invoice", "invoice_hard"])
+def test_deleting_an_orphan_row_costs_its_check(name, tmp_path):
+    """Deleting a row with no invoice, instead of marking it NO INVOICE, misses that check only."""
+    for seed in range(20):
+        inst = tasks.make(name, seed, tmp_path / str(seed))
+        ans = json.loads((inst / "answer.json").read_text())
+        orphans = [e["key"] for e in ans["errors"] if e["kind"] == "orphan"]
+        if orphans:
+            rows = [r for r in ans["expected"] if r["Invoice #"] != orphans[0]]
+            g = tasks.TASKS[name].grade(inst, rows)
+            assert g.reward == pytest.approx(1 - 1 / len(ans["errors"])), g.checks
+            return
+    pytest.fail("no seed in 0-19 has an orphan")

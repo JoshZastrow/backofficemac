@@ -90,3 +90,11 @@ def test_the_episode_loop_steps_every_translated_row_and_ends_graded(url):
         h for h in ns["history"] if isinstance(h[2], str)
     ] == []  # no action came back as an error
     assert ns["reward"] == 0.0 and ns["grade"]["label"] == "fail"
+
+
+def test_the_first_client_example_runs_as_printed(url, capsys):
+    """The page's first block: reset, one click, submit; it prints the instruction, then reward and label."""
+    first = BLOCKS[0].replace("http://127.0.0.1:8000", url)
+    exec(first, {"__name__": "__main__"})
+    out = capsys.readouterr().out.strip().splitlines()
+    assert out[-1] == "0.0 fail" and out[0]

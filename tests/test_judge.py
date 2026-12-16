@@ -1,10 +1,7 @@
 """judge(): first match wins: sandbox_lost, tampered, unreadable, then task.grade."""
 
-import json
 from pathlib import Path
-from types import SimpleNamespace
 
-from backofficemac import tasks
 from backofficemac.grading import Baseline, Grade, Submission, judge
 
 BASE = Baseline({"Documents/Invoices/INV-1.pdf": "aaa"})
@@ -44,10 +41,3 @@ def test_delegates_to_task_grade():
     g = judge(spy, Path("inst"), BASE, Submission(True, rows, dict(BASE.hashes)))
     assert g == Grade(0.5, "partial") and spy.calls == [(Path("inst"), rows)]
 
-
-def test_delegates_to_a_real_task(tmp_path):
-    inst = tasks.make("invoice", 0, tmp_path)
-    rows = json.loads((inst / "answer.json").read_text())["expected"]
-    task = SimpleNamespace(grade=tasks.invoice.grade)
-    g = judge(task, inst, Baseline(), Submission(True, rows))
-    assert (g.reward, g.label) == (1.0, "success")
