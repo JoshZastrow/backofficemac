@@ -76,8 +76,10 @@ class RLM(LLMClient):
                 messages, self.effort, 16_000, TOOLS, container=container
             )
             container = r.container.id if r.container else container
-            messages.append({"role": "assistant", "content": r.content})
             calls = [b for b in r.content if b.type == "tool_use"]
+            # tool calls go last: a finished code run's result can follow them, and the API 400s on that order
+            rest = [b for b in r.content if b.type != "tool_use"]
+            messages.append({"role": "assistant", "content": rest + calls})
             if not calls:  # a paused turn can still carry tool calls: they need results first
                 if r.stop_reason == "pause_turn":
                     continue
