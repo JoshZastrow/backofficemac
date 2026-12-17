@@ -82,7 +82,7 @@ A failure inside the VM after the agent has acted is never masked. It scores 0 (
 
 ## Run summary
 
-`bom report RUN_DIR... -o run.json` folds a set of episode folders into one summary. It has `commit` and `golden`, `episodes`, `counts` per policy (`"<end reason> <label>": "k/n"`), `failed_checks`, `masked_share` and `masked` by reason, `timings` (p50 and p95 seconds per phase), `instances` and `out_of_scope`. Episodes with a `transcript.jsonl` add `agents` (per episode: `model`, `calls` other than `start_task`, `turns`, `cost_usd`, `duration_s`, the client's own time, and `agent_s`), `models` (episodes per model) and `agent_cost_usd`.
+`bom report RUN_DIR...` prints a summary of a set of episode folders, and `-o run.json` saves the same numbers as JSON. The JSON has `commit` and `golden`, `episodes`, `counts` per policy (`"<end reason> <label>": "k/n"`), `failed_checks`, `masked_share` and `masked` by reason, `timings` (p50 and p95 seconds per phase), `instances` and `out_of_scope`. Episodes with a `transcript.jsonl` add `agents` (per episode: `model`, `calls` other than `start_task`, `turns`, `cost_usd`, `duration_s`, the client's own time, and `agent_s`), `models` (episodes per model) and `agent_cost_usd`.
 
 `out_of_scope` shows what agents did that the task does not allow or the environment does not offer. Each key counts by detail. `episodes` names each episode that has a count, and `transcripts` says how many episodes had a `transcript.jsonl`. `caused_by` gives the last column of this table as data (`agent`, `environment` or `offer mismatch`), so a reader of `run.json` alone can tell whose fault each count is.
 

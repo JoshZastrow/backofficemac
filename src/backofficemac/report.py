@@ -200,3 +200,78 @@ def report(dirs) -> dict:
         "agent_cost_usd": round(sum(a["cost_usd"] or 0 for a in agents.values()), 4),
         "agents": dict(sorted(agents.items())),
     }
+
+
+def render(r: dict, color: bool = False) -> str:
+    """The summary for a person: headings and aligned tables, the same numbers as the JSON."""
+    b = (lambda s: f"\033[1m{s}\033[0m") if color else str
+    hue = {"success": 32, "partial": 33, "fail": 31, "tampered": 31, "masked": 90}
+    paint = (lambda s, w: f"\033[{hue[s.strip()]}m{s}\033[0m" if s.strip() in hue else s) if color else (lambda s, w: s)
+
+    def table(head: list[str], rows: list[list], indent: str = "  ") -> list[str]:
+        rows = [[str(c) for c in r] for r in rows]
+        w = [max(len(x) for x in col) for col in zip(head, *rows)]
+        num = [all(_isnum(r[i]) for r in rows) for i in range(len(head))]
+        cell = lambda s, i: s.rjust(w[i]) if num[i] else s.ljust(w[i])
+        out = [indent + "  ".join(cell(h, i) for i, h in enumerate(head)).rstrip()]
+        return out + [indent + "  ".join(paint(cell(c, i), w[i]) for i, c in enumerate(r)).rstrip() for r in rows]
+
+    n = r["episodes"]
+    head = [f"{n} episode{'s' * (n != 1)}"] + [f"{k} {r[k]}" for k in ("commit", "golden") if r.get(k)]
+    out = [b("Back Office Mac run report"), " · ".join(head)]
+    out += ["", b("Results")]
+    out += table(["policy", "ended", "label", "count"],
+                 [[p, *cell.split(" ", 1), k] for p, c in r["counts"].items() for cell, k in c.items()])
+    if r.get("rewards"):
+        out += ["", b("Rewards") + " (scored episodes only)"]
+        out += table(["policy", "task", "n", "mean", "std"],
+                     [[*key.split(" ", 1), s["n"], f"{s['mean']:.3f}", f"{s['std']:.3f}"] for key, s in r["rewards"].items()])
+    if r.get("pass_at_k"):
+        out += ["", b("pass@k") + " (agent attempts; c = attempts with reward 1)"]
+        out += table(["task", "seed", "n", "c", "mean", "pass@1", "pass@n"],
+                     [[*key.split(" ", 1), s["n"], s["c"], f"{s['mean']:.3f}", f"{s['pass@1']:.3f}", f"{s[f'pass@{s[chr(110)]}']:.3f}"]
+                      for key, s in r["pass_at_k"].items()])
+    masked = sum(r["masked"].values())
+    out += ["", b("Masked") + f"  {masked} of {n} ({r['masked_share']:.0%}), not scored and left out of every average"]
+    out += table(["reason", "episodes"], list(r["masked"].items())) if masked else []
+    if r["failed_checks"]:
+        top = list(r["failed_checks"].items())[:10]
+        more = f" (top {len(top)} of {len(r['failed_checks'])})" if len(r["failed_checks"]) > len(top) else ""
+        out += ["", b("Failed checks") + more]
+        out += table(["check", "episodes"], top)
+        if r.get("failed_why"):
+            out += ["", b("Why checks failed")] + table(["detail", "checks"], list(r["failed_why"].items())[:10])
+    if r["timings"]:
+        out += ["", b("Timings") + " (seconds)"]
+        out += table(["phase", "n", "p50", "p95"],
+                     [[k.removesuffix("_s"), t["n"], f"{t['p50']:.1f}", f"{t['p95']:.1f}"] for k, t in r["timings"].items()])
+    c = r["concurrency"]
+    if c["groups"]:
+        together = sum(g["n"] for g in c["groups"])
+        busy = sum(g["span_s"] for g in c["groups"])
+        out += ["", b("Throughput") + f"  {c['episodes_per_hour']} episodes per hour: {together} ran together in "
+                f"{busy:.0f} s, at most {c['max']} at once"]
+    if r.get("models"):
+        known = sum(a["cost_usd"] is not None for a in r["agents"].values())
+        models = ", ".join(f"{m} ×{k}" for m, k in r["models"].items())
+        out += ["", b("Agents") + f"  {r['out_of_scope']['transcripts']} with a transcript · {models} · "
+                f"cost ${r['agent_cost_usd']:.2f} (known for {known} of {len(r['agents'])})"]
+    oos = [[k, v, m] for k in KINDS for v, m in r["out_of_scope"].get(k, {}).items()]
+    if oos:
+        out += ["", b("Out of scope") + " (what was tried that the task does not allow or the environment does not offer)"]
+        out += table(["kind", "detail", "count"], oos)
+    for title, d in (("Versions", r.get("versions", {})), ("Limits", r.get("limits", {}))):
+        if d:
+            mixed = title == "Limits" and len(d) > 1 or title == "Versions" and sum(k.startswith("version") for k in d) > 1
+            out += ["", b(title) + ("  mixed: check before you compare" if mixed else "")]
+            out += table(["kind", "value", "episodes"] if title == "Versions" else ["value", "episodes"],
+                         [[*k.split(" ", 1), m] if title == "Versions" else [k, m] for k, m in d.items()])
+    return "\n".join(out)
+
+
+def _isnum(s: str) -> bool:
+    try:
+        float(s.split("/")[0].lstrip("$"))
+        return True
+    except ValueError:
+        return False

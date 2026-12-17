@@ -8,7 +8,8 @@ bom mcp                                      # the environment as a local MCP se
 bom prune [--all [-f]]                       # delete leftover episode VMs; --all also the base and golden VMs
 bom install                                  # Lume, its service, the base and golden VMs; rerun to resume
 bom evaluate self [--trend | --why NAME | --full]  # grade this checkout against rubrics/self.md
-bom report RUN_DIR... [-o FILE]              # counts, masked share and timings of the episodes under RUN_DIRs, as JSON,
+bom report RUN_DIR... [-o FILE]              # counts, masked share and timings of the episodes under RUN_DIRs, as a readable
+                                             # summary; -o FILE also saves it as JSON,
                                              # with the commit and the golden build this Mac has now
 """
 
@@ -247,9 +248,9 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--trend", action="store_true", help="every logged grading, oldest first")
     ev.add_argument("--why", metavar="CRITERION", help="the judge's latest reasoning for one criterion")
     ev.add_argument("--full", action="store_true", help="each judge reads the whole repo instead of searching it (ADR0027; ADR0030 is the default)")
-    rp = sub.add_parser("report", help="summarize episode folders as JSON")
+    rp = sub.add_parser("report", help="summarize episode folders: results, rewards, failed checks, timings")
     rp.add_argument("dirs", nargs="+", type=Path, metavar="RUN_DIR")
-    rp.add_argument("-o", "--out", type=Path)
+    rp.add_argument("-o", "--out", type=Path, help="also save the summary as JSON (run.json)")
     vw = sub.add_parser("view", help="look at episodes in the browser (read-only, this Mac only)")
     vw.add_argument("path", nargs="*", type=Path,
                     help="an episode folder, or a folder of them (default: the runs folder); "
@@ -292,17 +293,20 @@ def main(argv: list[str] | None = None) -> None:
             keep = lambda vm: False
         print(*asyncio.run(sandbox.sweep(keep)), sep="\n")
     elif a.cmd == "report":
-        from .report import report
+        import os
+        import sys
+
+        from .report import render, report
 
         git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
         eps = sorted({f.parent for d in a.dirs for f in d.glob("**/events.jsonl")})
         head = {"commit": git.stdout.strip() if git.returncode == 0 else "",
                 "golden": golden_id(load_config()["sandbox"]["golden"])}
-        out = json.dumps({**head, **report(eps)}, indent=2)
+        summary = {**head, **report(eps)}
+        print(render(summary, color=sys.stdout.isatty() and not os.environ.get("NO_COLOR")))
         if a.out:
-            a.out.write_text(out + "\n")
-        else:
-            print(out)
+            a.out.write_text(json.dumps(summary, indent=2) + "\n")
+            print(f"\nSaved the JSON summary to {a.out}")
     elif a.cmd == "view":
         view(a.path, a.no_open, a.port, a.edit)
     elif a.cmd == "mcp":

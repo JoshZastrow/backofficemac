@@ -15,7 +15,7 @@ In the examples below, lines starting with `$` are what you type and lines start
 | [`bom serve`](#bom-serve) | Serve tasks to a training harness over OpenEnv |
 | [`bom mcp`](#bom-mcp) | Serve tasks to a coding agent over MCP |
 | [`bom view`](#bom-view) | Browse, replay and compare episodes in your browser |
-| [`bom report`](#bom-report) | Summarize a set of episodes as JSON |
+| [`bom report`](#bom-report) | Sum up a set of episodes, and save the numbers as JSON |
 | [`bom prune`](#bom-prune) | Delete leftover virtual Macs |
 
 ## bom install
@@ -198,35 +198,56 @@ options:
 
 ## bom report
 
-Turn a set of episodes into one JSON summary: results per policy, the checks that failed most, masked attempts and timings.
+Sum up a set of episodes in your terminal: results per policy, rewards, the checks that failed most, masked attempts and timings.
 
 ```console
-$ bom report ~/BackOfficeMac/runs/fund_update-2-88f44c52
-{
-  "commit": "",
-  "golden": "build 2 @ 2026-12-15T19:03:50+00:00",
-  "episodes": 1,
-  "counts": {
-    "partial": {
-      "submitted partial": "1/1"
-    }
-  },
-  "failed_checks": {
-    "Q3 Summit Ridge Ventures III": 1,
-    "Flag Summit Ridge Ventures III": 1,
-    "Q3 Aldergrove Secondaries Fund": 1,
-    "Flag Aldergrove Secondaries Fund": 1
-  },
-  "failed_why": {},
-  "masked_share": 0.0,
-  "masked": {},
-// ... timings, instances and out_of_scope follow
+$ bom report ~/BackOfficeMac/runs/invoice-0-a01500ed ~/BackOfficeMac/runs/invoice-0-58b17288 \
+             ~/BackOfficeMac/runs/invoice-0-b80a5a34 ~/BackOfficeMac/runs/invoice-0-528ab8bf
+Back Office Mac run report
+4 episodes · golden build 2 @ 2026-12-15T19:03:50+00:00
 
-// Save it to a file instead
+Results
+  policy   ended      label     count
+  noop     submitted  fail        1/1
+  oracle   submitted  success     1/1
+  partial  submitted  partial     1/1
+  tamper   submitted  tampered    1/1
+
+Rewards (scored episodes only)
+  policy   task     n   mean    std
+  noop     invoice  1  0.000  0.000
+  oracle   invoice  1  1.000  0.000
+  partial  invoice  1  0.333  0.000
+  tamper   invoice  1  0.000  0.000
+
+Masked  0 of 4 (0%), not scored and left out of every average
+
+Failed checks
+  check                                      episodes
+  fix amount INV-9376                               2
+  fix orphan INV-3281                               2
+  unchanged Documents/Invoices/INV-1663.pdf         1
+  fix vendor INV-1663                               1
+
+Timings (seconds)
+  phase      n   p50   p95
+  provision  4  28.5  32.2
+  setup      4  12.2  31.9
+  agent      4   1.3   3.7
+  collect    4   5.8   6.5
+
+Out of scope (what was tried that the task does not allow or the environment does not offer)
+  kind      detail                           count
+  tampered  Documents/Invoices/INV-1663.pdf      1
+// ... then the versions and limits the episodes ran with
+
+// Also save the same numbers as JSON, for scripts and for comparing runs later
 $ bom report ~/BackOfficeMac/runs/* -o run.json
+// ... the same summary, then:
+Saved the JSON summary to run.json
 ```
 
-Every field: [Run summary](/manual/records#run-summary).
+Runs of agents add pass@k per task and seed, episodes per hour, and the agents' models and cost. In a terminal, labels are colored; set `NO_COLOR` to turn that off. Every field of the JSON: [Run summary](/manual/records#run-summary).
 
 ## bom prune
 

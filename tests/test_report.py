@@ -291,3 +291,33 @@ def test_concurrency_counts_the_most_at_once_not_the_group_size():
     lanes = [(0, 10), (10, 20), (20, 30)], [(5, 15), (15, 25), (25, 35)]
     c = concurrency([s for lane in lanes for s in lane])
     assert c["max"] == 2 and c["groups"] == [{"n": 6, "span_s": 35}]
+
+
+def test_bom_report_prints_a_summary_not_json(tmp_path, monkeypatch, capsys):
+    """A person reads the printed summary; -o saves the same numbers as JSON."""
+    fixture(tmp_path / "run")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    main(["report", str(tmp_path / "run")])
+    shown = capsys.readouterr().out
+    assert not shown.lstrip().startswith("{") and "\033[" not in shown  # no JSON, no colour when piped
+    r = report(sorted(p.parent for p in (tmp_path / "run").rglob("events.jsonl")))
+    assert f"{r['episodes']} episodes" in shown and "Results" in shown and "Timings (seconds)" in shown
+    for policy, cells in r["counts"].items():
+        for cell, k in cells.items():
+            assert all(x in shown for x in (policy, *cell.split(" ", 1), k))
+    out = tmp_path / "run.json"
+    main(["report", str(tmp_path / "run"), "-o", str(out)])
+    assert f"Saved the JSON summary to {out}" in capsys.readouterr().out
+    assert json.loads(out.read_text())["episodes"] == r["episodes"]
+
+
+def test_render_shows_every_section_of_a_real_run():
+    """The archived invoice_hard agent run: every number a reader needs, as run.json has it."""
+    from backofficemac.report import render
+
+    r = json.loads((Path(__file__).parents[1] / "results/2026-12-16-invoice-hard-agents/run.json").read_text())
+    text = render(r)
+    for s in ("9 episodes", "2/9", "6/9", "0.095", "0.233", "2 of 9 (22%)", "fix missing INV-8364",
+              "16.3 episodes per hour", "$6.09 (known for 7 of 9)", "Versions  mixed", "max_steps 100, deadline_s 1200"):
+        assert s in text, s
+    assert "\033[" in render(r, color=True)
