@@ -1,0 +1,99 @@
+---
+title: "View Episodes"
+description: "Replay, compare and follow Episodes, check a written finding against its evidence, and measure a Run."
+---
+
+`bom view` opens your Episodes in your browser. It only reads the Episode folders, and only your Mac can open the page.
+
+```bash
+$ bom view                                                            # every Episode in your runs folder
+$ bom view results/my-run                                             # one Run
+$ bom view runs/invoice_hard-1-89452f33                               # one Episode, opened in Replay
+$ bom view runs/invoice_hard-1-89452f33 runs/invoice_hard-1-cb2fcea1  # two attempts side by side
+```
+
+The filters at the top (run, task, seed, policy, model, label, stop, failed check) apply to every tab.
+
+## Replay an Episode
+
+Select an Episode in **Traces**, then open **Replay**. The slider moves through the actions in the order the agent made them. Position 0 is the first screen.
+
+- **Play** steps through the frames. **←** and **→** move one action. **Previous frame** and **Next frame** skip to frames this copy holds. **Last action** goes to the end.
+- **Before** shows the screen the agent saw; **After** shows the screen its action returned. A mark shows where the agent clicked.
+- Click a screenshot to enlarge it.
+
+The tabs beside the screen:
+
+| Tab | What it shows |
+| --- | --- |
+| Actions | Every action, with its time. ▣ marks a frame this copy holds; ✓ marks an action that ran without error. Select one to show it. |
+| Checks | Each check of the grade, failed checks first, with the start table and the export side by side. Expected values are never shown. |
+| Output | The table the Mac exported, and the rows missing from it. |
+| Task | The instruction, the task inputs, the digest, the version and the image. |
+| Transcript | The agent's own record: its text, its calls and their results. A call that matches one action opens it. |
+| Timeline | Every call, result, error, collection and end against time. Click a point to show its action. |
+| Filmstrip | Small copies of every frame this copy holds. Click one to show it. |
+
+## Compare two attempts
+
+Two attempts can be compared only if they ran on the same task inputs (the same digest). Open **Compare**, then choose an Episode in **Compare with**; the list holds only Episodes with the same digest. Or give `bom view` two Episode folders. If they have different task inputs, `bom view` says why and exits with code 2.
+
+Both screens move together. **First different action** goes to the first action where the two agents did something different: a different tool, or different arguments. **First different check** marks the first check whose result differs. When one attempt has ended and the other has not, its screen says **Ended after action N**; a running one says **Waiting for action N**. A warning shows if the two ran on different versions or images.
+
+## Follow a running Episode
+
+While an Episode runs, turn on **Follow live**. Every 2 seconds the viewer reads the folder again and shows the newest action. A line that is still being written is not shown until it is complete.
+
+Move the slider, or select an action, to stop following and look at something; the screen stays where you put it. Turn on **Follow live** again to go back to the newest action. Following stops by itself when the Episode is graded.
+
+| State | Meaning |
+| --- | --- |
+| open | The Episode has not ended. |
+| grade pending | The Episode has ended and its grade is still being written. It is not a score of 0. |
+| complete | The Episode has ended and has a grade (or is masked). |
+| source error | A line of the event log cannot be read, or the grade belongs to other task inputs. The viewer shows what came before it. |
+
+## Check a written finding
+
+A report is a markdown file in a `reports` folder beside the Episodes of a Run, with a citation index beside it:
+
+```text
+my-run/
+  invoice_hard-1-89452f33/
+  reports/
+    inv-8364.md                 # the finding, with markers [1], [2], ...
+    inv-8364.citations.json     # what each marker points to
+```
+
+A citation points to an action's arguments, a frame, the exported table, or a check of the grade. Open **Report** to see each marker's state:
+
+| State | Meaning |
+| --- | --- |
+| ✓ Verified | The Episode is the one the report names, and the evidence agrees. |
+| ✗ Changed | The evidence is there, but it no longer agrees: a different file, value or task inputs. |
+| ⚠ Unavailable | The evidence is missing, cannot be read, or is ambiguous. |
+
+Select a citation to see its evidence, and **Open in Replay** to go to it. A frame citation proves that the file is the same; read the image to confirm what it shows. The viewer never changes a report or its evidence.
+
+## Measure a Run
+
+**Metrics** shows the numbers of `bom report` for the Episodes the filters select. Each number shows how many Episodes it uses:
+
+- **Rewards** count only scored Episodes. A masked Episode is not a score; a 0 for tampering is.
+- **pass@k** uses agent attempts of each task and seed: n attempts, c of them with reward 1.
+- **Phase times** (p50, p95) show how many Episodes had each phase.
+- **Episodes per hour** uses only Episodes that ran at the same time. If none overlap, it says **No overlapping Episodes**.
+- **Agent cost** shows how many Episodes have a known cost. An unknown cost is not $0.
+
+## Check that attempts are comparable
+
+**Config** answers one question: did the attempts you compare run under the same conditions? It looks inside each group (the same task inputs, policy and model) at the version, the Mac image and the limits. A difference inside a group can change a score for reasons other than the agent; a difference between groups does not matter.
+
+Each row is a group, and each cell shows the one value, **⚠ N versions** when the group mixed them, or *not recorded* for older runs. Groups with a flag come first. Select a group to see which Episode ran on what.
+
+## When something is missing
+
+- **A frame is not retained.** Results copies keep a few frames to stay small. The viewer uses the full copy in your runs folder when it has one; otherwise it says which frames this copy holds.
+- **A partial score.** The grade gave part of the reward; **Checks** shows which checks failed.
+- **A masked Episode.** Something the agent could not cause went wrong (for example, the Mac could not start). It has no score and is left out of every average.
+- **A delayed grade.** The Episode has ended and the grade is not written yet: **grade pending**, never 0.
