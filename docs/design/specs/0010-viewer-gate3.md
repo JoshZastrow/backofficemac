@@ -164,15 +164,20 @@ Sorts (`runs.sort`): `stream` (the default: `started_at`, newest first), `reward
 
 ## 8a. Replay
 
-1. A header: the Episode, task, seed, model, where its frames come from ("Full record from the runs folder", or "N of M frames in this copy"), and why it stopped.
-2. An **Action** slider (0 is the first screen) and a **Before / After** switch. Arrow keys move the slider after you select it.
-3. The action line: "Action n of N · `name` arguments", then ✓ ok or ✗ error with its first line, and the time.
-4. The screenshot. On **Before**, an SVG marks where the action acted: a dot for a click, a line for a drag, an arrow for a scroll, a box for a zoom. A frame that the copy does not hold says "not retained"; an action with no screenshot says so.
-5. Beside it, tabs made once for each Episode:
-   - **Checks (k of n):** the label and reward; then for each check ✓ Pass or ✗ Fail, its name, the grader's detail, the record's starting row beside its exported row (changed values marked ✎), notes for a missing row, and the input documents named after the record (PDFs shown in the page).
-   - **Output:** `out.csv` as a table.
-   - **Task:** where the inputs come from, the instruction, and every input file.
-6. Expected values from the answer key are never shown.
+The marimo Replay must do everything the gates 1–2 page did.
+
+1. A header: the Episode, task, seed, model, package version, where its frames come from ("Full record from the runs folder", or "N of M frames in this copy"), the label and reward, why it stopped, and a note when a partial last line was skipped.
+2. An **Action** slider (0 is the first screen) and a **Before / After** switch (After first, as before). Arrow keys, Home and End move the slider after you select it.
+3. **Play** shows one frame every 1.5 s (Speed: 0.5 s to 3 s). It skips frames that the copy does not hold, and it stops at the last action. **←** and **→** step one action. **‹ Previous frame** and **Next frame ›** go to the nearest frame the copy holds. **Last action** goes to the end.
+4. The action line: "Action n of N · `name` arguments", then ✓ ok or ✗ error with its first line, the time and the frame file.
+5. The screenshot takes 70% of the width. On **Before**, an SVG marks where the action acted: a dot for a click, a line for a drag, an arrow for a scroll, a box for a zoom. Select the screenshot to see it at full size; Esc closes it. A frame that the copy does not hold says "not retained"; an action with no screenshot says so.
+6. Beside it, in the other 30%, tabs made once for each Episode:
+   - **Actions (N):** every action with its time, arguments, ✓ or ✗ error, and ▣ when the copy holds its frame. Select one to show it.
+   - **Checks (k of n):** the label and reward; then each check, failed checks first: ✓ Pass or ✗ Fail, its name, the grader's detail, the record's starting row beside its exported row (changed values marked ✎), notes for a missing row, and the input documents named after the record (PDFs shown in the page).
+   - **Output:** the rows missing from the export, then `out.csv` as a table.
+   - **Task:** task and seed, where the inputs come from, the instruction, the task digest, package version, image, the action count, step limit and frame count, and every input file.
+7. Expected values from the answer key are never shown.
+8. Not kept from the gates 1–2 page: the address does not follow the slider (`?episode=&action=` opens a position but is not updated), and the arrow keys work on the selected slider, not on the whole page.
 
 ## 9. How a user uses the viewer
 
@@ -223,7 +228,8 @@ Facts checked against the run files on 2026-12-16:
 | `test_row_cache_reads_a_folder_again_only_when_it_changes` | a second call reads no file; after a line is added, the row is read again |
 | `test_filter_values_are_never_paths` | `run=../..` matches no row |
 | `test_marker_draws_where_the_action_acted` | dot, line and box in screenshot pixels; nothing for typing |
-| `test_the_notebook_runs_every_cell` | the app runs as a script on seed 1: the Episode opens with 100 actions, on Replay |
+| `test_previous_and_next_frame_skip_frames_the_copy_does_not_hold` | the frame buttons and Play skip frames a trimmed copy does not hold, both ways, and stop at the ends |
+| `test_the_notebook_runs_every_cell` | the app runs as a script on seed 1: the Episode opens with 100 actions, on Replay, at the first screen, After, not playing |
 
 Also: `tests/test_viewer.py` (the reader: pairing, frames, evidence, inputs, answer keys never read) stays green, and the 800-line core test stays green (`viewer/` is outside the core).
 

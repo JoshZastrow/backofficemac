@@ -101,11 +101,33 @@ def frame(root: Path, shot: str | None, a: dict | None = None):
         )
     w, h = png_size(f)
     data = base64.b64encode(f.read_bytes()).decode()
+    big = "z" + shot.replace("/", "-").replace(".", "-")
     return mo.Html(
-        f'<div style="position:relative;max-width:1100px"><img alt="Mac screenshot {html.escape(shot)}" '
+        f'<button popovertarget="{big}" title="Enlarge" style="all:unset;cursor:zoom-in;display:block;'
+        f'position:relative;max-width:1600px"><img alt="Mac screenshot {html.escape(shot)}" '
         f'src="data:image/png;base64,{data}" style="display:block;width:100%;border-radius:6px">'
-        f"{marker(a, w, h)}</div>"
+        f"{marker(a, w, h)}</button>"
+        f'<div id="{big}" popover style="padding:0;border:0;margin:auto;max-width:96vw;max-height:96vh;overflow:auto">'
+        f'<img alt="Enlarged Mac screenshot" src="data:image/png;base64,{data}" style="display:block;'
+        f'max-width:96vw"></div>'
     )
+
+
+@app.function
+def kept(ep: dict, n: int) -> bool:
+    """Is the frame after action n (0: the first screen) in this copy?"""
+    if n == 0:
+        return "shots/0001.png" in ep["frames"]
+    return ep["actions"][n - 1]["after_kept"]
+
+
+@app.function
+def next_kept(ep: dict, n: int, d: int) -> int | None:
+    """The nearest action after (d=1) or before (d=-1) n whose frame this copy holds; None if there is none."""
+    m = n + d
+    while 0 <= m <= len(ep["actions"]) and not kept(ep, m):
+        m += d
+    return m if 0 <= m <= len(ep["actions"]) else None
 
 
 @app.function
@@ -369,30 +391,129 @@ def _(all_rows, cache, runs_dir, traces):
 
 @app.cell
 def _(ep, query):
+    # One position per Episode. The slider, the buttons, the Actions list and the player all set it.
     _n = len(ep["actions"]) if ep else 0
     try:
         _at = min(max(int(query.get("action") or 0), 0), _n)
     except ValueError:
         _at = 0
+    get_n, set_n = mo.state(_at)
+    get_side, set_side = mo.state("After")
+    get_play, set_play = mo.state(False)
+    return get_n, get_play, get_side, set_n, set_play, set_side
+
+
+@app.cell
+def _(ep, get_n, get_side, set_n, set_side):
+    # Made again when another control moves the position; not when you move it, so arrow keys keep working.
+    _n = len(ep["actions"]) if ep else 0
     step = mo.ui.slider(
         start=0,
         stop=max(_n, 1),
         step=1,
-        value=_at,
+        value=min(get_n(), _n),
         label="Action",
         full_width=True,
         disabled=not _n,
+        on_change=set_n,
     )
-    side = mo.ui.radio(["Before", "After"], value="Before", inline=True)
+    side = mo.ui.radio(
+        ["Before", "After"], value=get_side(), inline=True, on_change=set_side
+    )
     return side, step
 
 
 @app.cell
-def _(ep, src):
+def _(ep, get_n, get_play, set_n, set_play, set_side):
+    _M = len(ep["actions"]) if ep else 0
+
+    def _go(n):
+        if n is not None:
+            set_side("After")
+            set_n(max(0, min(_M, n)))
+
+    def _play(on):
+        set_play(on)
+        if on:
+            set_side("After")
+            if get_n() >= _M:
+                set_n(0)
+
+    play = mo.ui.switch(value=get_play(), label="Play", on_change=_play, disabled=not _M)
+    moves = mo.hstack(
+        [
+            mo.ui.button(label="←", tooltip="Previous action", on_click=lambda _: _go(get_n() - 1)),
+            mo.ui.button(label="→", tooltip="Next action", on_click=lambda _: _go(get_n() + 1)),
+            mo.ui.button(label="‹ Previous frame", tooltip="The nearest earlier frame this copy holds",
+                         on_click=lambda _: _go(next_kept(ep, get_n(), -1)) if ep else None),
+            mo.ui.button(label="Next frame ›", tooltip="The nearest later frame this copy holds",
+                         on_click=lambda _: _go(next_kept(ep, get_n(), 1)) if ep else None),
+            mo.ui.button(label="Last action", on_click=lambda _: _go(_M)),
+        ],
+        justify="start",
+        gap=0.5,
+    )
+    return moves, play
+
+
+@app.cell
+def _(get_play):
+    # Exists only while Play is on; each tick moves to the next frame.
+    tick = (
+        mo.ui.refresh(options=["0.5s", "1s", "1.5s", "3s"], default_interval="1.5s", label="Speed")
+        if get_play()
+        else None
+    )
+    return (tick,)
+
+
+@app.cell
+def _(ep, set_n, set_play, tick):
+    if tick is not None and ep:
+        _to = {}
+
+        def _advance(n):
+            _to["n"] = next_kept(ep, n, 1)
+            return _to["n"] if _to["n"] is not None else n
+
+        set_n(_advance)
+        if _to["n"] is None or _to["n"] >= len(ep["actions"]):
+            set_play(False)
+    return
+
+
+@app.cell
+def _(ep, set_n, set_side, src):
     rail = None
     if ep:
+        _M = len(ep["actions"])
+        _list = [{"#": 0, "t (s)": 0.0, "action": "Starting screen", "": "▣" if kept(ep, 0) else ""}] + [
+            {
+                "#": a["n"],
+                "t (s)": a["t"],
+                "action": f"{a['name']} {args_text(a)}"[:60]
+                + ("" if a["ok"] is not False else " · ✗ " + (a["error"] or "error").partition(chr(10))[0][:80]),
+                "": ("▣" if a["after_kept"] else "") + (" ✓" if a["ok"] else ""),
+            }
+            for a in ep["actions"]
+        ]
+
+        def _pick(rows):
+            if rows:
+                set_side("After")
+                set_n(rows[0]["#"])
+
+        _actions = mo.ui.table(
+            _list,
+            selection="single",
+            on_change=_pick,
+            page_size=25,
+            show_data_types=False,
+            wrapped_columns=["action"],
+            label="Select an action to show it. ▣: this copy holds its frame. ✓: it ran without error.",
+        )
         _checks = []
-        for _c in ep["reward"].get("checks", []):
+        for _c in sorted(ep["reward"].get("checks", []), key=lambda c: c["ok"]):
             _ev = ep["evidence"].get(
                 _c["name"], {"start": None, "out": None, "docs": [], "key": ""}
             )
@@ -431,7 +552,13 @@ def _(ep, src):
         )
         _passed = sum(c["ok"] for c in _r.get("checks", []))
         _out = ep["output"]
+        _absent = [
+            ep["evidence"][c["name"]]["key"]
+            for c in _r.get("checks", [])
+            if not c["ok"] and ep["evidence"].get(c["name"], {}).get("out", 0) is None
+        ]
         _task = ep["task"]
+        _h = ep["header"]
         _note = {
             "here": "Task inputs from this folder.",
             "local": "Task inputs from the full record of this Episode in the runs folder.",
@@ -442,6 +569,7 @@ def _(ep, src):
         )
         rail = mo.ui.tabs(
             {
+                f"Actions ({_M})": _actions,
                 f"Checks ({_passed} of {len(_r.get('checks', []))})": mo.vstack(
                     [
                         mo.md(_score),
@@ -452,18 +580,30 @@ def _(ep, src):
                         ),
                     ]
                 ),
-                "Output": mo.ui.table(
-                    [dict(zip(_out["columns"], r)) for r in _out["rows"]],
-                    selection=None,
-                    show_data_types=False,
-                    label="out.csv: the table the Mac exported",
+                "Output": mo.vstack(
+                    [
+                        mo.callout(mo.md("**Rows missing from the export:** " + ", ".join(_absent)), kind="danger")
+                        if _absent
+                        else mo.md(""),
+                        mo.ui.table(
+                            [dict(zip(_out["columns"], r)) for r in _out["rows"]],
+                            selection=None,
+                            show_data_types=False,
+                            label=f"out.csv: the table the Mac exported · {len(_out['rows'])} rows",
+                        ),
+                    ]
                 )
                 if _out
                 else mo.md("No out.csv: the Episode exported no table."),
                 "Task": mo.vstack(
                     [
-                        mo.md(_note),
+                        mo.md(f"**{_h.get('task', '?')} · seed {_h.get('seed', '?')}**  \n{_note}"),
                         mo.md(_task["instruction"] or "_No instruction available._"),
+                        mo.md(
+                            f"Task digest `{_h.get('digest') or '—'}` · package `{_h.get('version') or '—'}` · "
+                            f"image `{_h.get('build') or _h.get('golden') or '—'}`  \n"
+                            f"{_M} actions · limit {_h.get('max_steps', '?')} steps · {len(ep['frames'])} frames"
+                        ),
                         mo.accordion(
                             {f: document(src, i) for i, f in enumerate(_task["files"])},
                             
@@ -478,7 +618,7 @@ def _(ep, src):
 
 
 @app.cell
-def _(ep, rail, side, src, step):
+def _(ep, moves, play, rail, side, src, step, tick):
     if not ep:
         replay_view = mo.callout(
             mo.md("Select an Episode in **Traces** to replay it."), kind="info"
@@ -489,7 +629,7 @@ def _(ep, rail, side, src, step):
         _root = Path(src["frames"])
         if _a is None:
             _title = mo.md(
-                f"**Start** · the screen the agent saw first · {len(_acts)} actions"
+                f"**Start** · the screen the agent saw first · {len(_acts)} actions · `shots/0001.png`"
             )
             _shot = frame(_root, "shots/0001.png")
         else:
@@ -503,7 +643,7 @@ def _(ep, rail, side, src, step):
                     if _a["ok"] is False
                     else "no result"
                 )
-                + f" · t = {_a['t']} s"
+                + f" · t = {_a['t']} s · `{(_a['before'] if _before else _a['after']) or 'no image'}`"
                 + (" · zoom returns a crop" if _a["crop"] else "")
             )
             _shot = frame(
@@ -515,16 +655,27 @@ def _(ep, rail, side, src, step):
             if ep["sources"]["frames_from"] == "local"
             else f"{len(ep['frames'])} of {len(_acts) + 1} frames in this copy"
         )
+        _r = ep["reward"]
+        _label = (
+            f"masked: {_r['masked']}" if "masked" in _r
+            else f"{_r['label']} · {num(_r.get('reward'))}" if _r.get("label")
+            else "not graded"
+        )
         replay_view = mo.vstack(
             [
                 mo.md(
                     f"### {html.escape(ep['name'])}  \n{ep['header'].get('task')} · seed {ep['header'].get('seed')} · "
-                    f"{ep['model'] or ep['header'].get('policy', 'agent')} · {_frames} · "
-                    f"stopped: {(ep['end'] or {}).get('reason', 'still running')}"
+                    f"{ep['model'] or ep['header'].get('policy', 'agent')} · `{ep['header'].get('version') or '—'}` · {_frames} · "
+                    f"**{_label}** · stopped: {(ep['end'] or {}).get('reason', 'still running')}"
+                    + (" · _partial last line skipped_" if ep.get("partial_line") else "")
                 ),
                 mo.hstack([step, side], widths=[6, 1], align="center"),
+                mo.hstack([play, tick if tick is not None else mo.md(""), moves], justify="start", align="center"),
                 _title,
-                mo.hstack([_shot, rail], widths=[3, 2], align="start"),
+                mo.Html(  # a grid, not hstack: the list must not squeeze the screen
+                    '<div style="display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:1rem;align-items:start">'
+                    f"<div>{_shot.text}</div><div>{rail}</div></div>"
+                ),
             ]
         )
     return (replay_view,)

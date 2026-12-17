@@ -288,6 +288,16 @@ def test_marker_draws_where_the_action_acted():
     assert marker({"name": "type", "args": {"text": "x"}}, 1024, 768) == ""
 
 
+def test_previous_and_next_frame_skip_frames_the_copy_does_not_hold():
+    from backofficemac.viewer.app import next_kept
+
+    act = lambda kept: {"after_kept": kept}  # noqa: E731
+    ep = {"frames": ["shots/0001.png"], "actions": [act(False), act(True), act(False), act(True)]}
+    assert [next_kept(ep, 0, 1), next_kept(ep, 2, 1), next_kept(ep, 4, 1)] == [2, 4, None]
+    assert [next_kept(ep, 4, -1), next_kept(ep, 2, -1)] == [2, 0]
+    assert next_kept({"frames": [], "actions": [act(False)]}, 1, -1) is None
+
+
 def test_the_notebook_runs_every_cell(tmp_path):
     code = (
         "import sys\n"
@@ -296,7 +306,7 @@ def test_the_notebook_runs_every_cell(tmp_path):
         "from backofficemac.viewer.app import app\n"
         "_, defs = app.run()\n"
         "assert defs['ep']['name'] == 'invoice_hard-1-89452f33', defs['ep']\n"
-        "assert len(defs['ep']['actions']) == 100 and defs['nav'].value == 'Replay'\n"
+        "assert len(defs['ep']['actions']) == 100 and defs['nav'].value == 'Replay'\nassert defs['step'].value == 0 and defs['side'].value == 'After' and defs['tick'] is None\n"
         "print('ok')\n"
     )
     out = subprocess.run(
