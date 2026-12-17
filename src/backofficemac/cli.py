@@ -172,6 +172,26 @@ def evaluate_self(trend: bool, why: str | None, full: bool = False) -> None:
             print(asyncio.run(grader.grade(rlm, rlm.store.overview())).report())
 
 
+def view(path: Path | None, no_open: bool, port: int) -> None:
+    import webbrowser
+
+    from .viewer import records, server
+
+    path = path or Path(load_config()["episode"]["runs"]).expanduser()
+    folders = records.find([path])
+    if not folders:
+        raise SystemExit(f"no episode folders (with events.jsonl) at or under {path}")
+    httpd = server.make(folders, port)
+    url = f"http://127.0.0.1:{httpd.server_address[1]}/"
+    if len(folders) == 1:
+        url += f"#/e/{server.ident(folders[0])}"
+    print(f"{len(folders)} episode(s) from {path}\n{url}\nCtrl-C to stop", flush=True)
+    if not no_open:
+        webbrowser.open(url)
+    with contextlib.suppress(KeyboardInterrupt):
+        httpd.serve_forever()
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="bom")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -198,6 +218,10 @@ def main(argv: list[str] | None = None) -> None:
     rp = sub.add_parser("report", help="summarize episode folders as JSON")
     rp.add_argument("dirs", nargs="+", type=Path, metavar="RUN_DIR")
     rp.add_argument("-o", "--out", type=Path)
+    vw = sub.add_parser("view", help="look at episodes in the browser (read-only, this Mac only)")
+    vw.add_argument("path", nargs="?", type=Path, help="an episode folder, or a folder of them (default: the runs folder)")
+    vw.add_argument("--no-open", action="store_true", help="print the address without opening the browser")
+    vw.add_argument("--port", type=int, default=0, help="default: any free port")
     a = p.parse_args(argv)
 
     if a.cmd == "make":
@@ -244,6 +268,8 @@ def main(argv: list[str] | None = None) -> None:
             a.out.write_text(out + "\n")
         else:
             print(out)
+    elif a.cmd == "view":
+        view(a.path, a.no_open, a.port)
     elif a.cmd == "mcp":
         from .mcp import serve
 
