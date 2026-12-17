@@ -14,7 +14,7 @@ In the examples below, lines starting with `$` are what you type and lines start
 | [`bom make`](#bom-make) | See a task's files and answer key without a virtual Mac |
 | [`bom serve`](#bom-serve) | Serve tasks to a training harness over OpenEnv |
 | [`bom mcp`](#bom-mcp) | Serve tasks to a coding agent over MCP |
-| [`bom view`](#bom-view) | Replay episodes in your browser |
+| [`bom view`](#bom-view) | Browse and replay episodes in your browser |
 | [`bom report`](#bom-report) | Summarize a set of episodes as JSON |
 | [`bom prune`](#bom-prune) | Delete leftover virtual Macs |
 
@@ -123,27 +123,52 @@ Setup for each kind of agent: [Connect Your Agent](/manual/connect#a-coding-agen
 
 ## bom view
 
-Replay any episode in your browser, screenshot by screenshot, with the checks it passed and failed.
+Browse every episode in one app on your Mac: the overview of a run, each attempt, a step-by-step replay with its checks, the settings it ran with, and its log.
 
 ```console
 $ bom view
-100 episode(s) from /Users/you/BackOfficeMac/runs
-http://127.0.0.1:8766/
-Ctrl-C to stop
 
-// It opens that address in your browser. The port is any free one
+        Running app.py ⚡
 
-$ bom view ~/BackOfficeMac/runs/invoice-0-a01500ed
-1 episode(s) from /Users/you/BackOfficeMac/runs/invoice-0-a01500ed
-http://127.0.0.1:8767/#/e/5d5c7431925c
-Ctrl-C to stop
+        ➜  URL: http://localhost:2718
+
+// It opens that address in your browser. Ctrl-C stops it
 ```
 
-Point it at one episode folder to open that episode straight away. It only reads your episode folders, and only your Mac can open the page. Ctrl-C stops it.
+The app has five tabs:
+
+| Tab | What it shows |
+| --- | --- |
+| Overview | How many episodes scored, the mean reward, and groups by task, seed, policy and model |
+| Traces | Every episode, which you can filter and sort |
+| Replay | One episode, action by action: the screenshot with where it clicked, and the checks with the rows before and after |
+| Config | The versions and limits the episodes ran with |
+| Logs | Every event in order, with errors marked |
+
+Point it at one episode folder to open it straight on Replay, or at any folder of episodes:
+
+```console
+$ bom view ~/BackOfficeMac/runs/invoice-0-a01500ed
+```
+
+`bom view` only reads your episode folders, and only your Mac can open the page. It needs the viewer extra: if it's missing, `bom view` says so.
+
+To ask your own questions of the data, open a copy of the app as a notebook and add cells:
+
+```console
+$ bom view --edit
+notebook: /Users/you/bom_view.py
+
+        Edit bom_view.py in your browser 📝
+
+        ➜  URL: http://localhost:2718?access_token=…
+```
+
+The copy is `bom_view.py` in the folder you ran it from. The app that ships with `bom` stays unchanged.
 
 ```console
 $ bom view --help
-usage: bom view [-h] [--no-open] [--port PORT] [path]
+usage: bom view [-h] [--no-open] [--port PORT] [--edit] [path]
 
 positional arguments:
   path         an episode folder, or a folder of them (default: the runs
@@ -152,7 +177,8 @@ positional arguments:
 options:
   -h, --help   show this help message and exit
   --no-open    print the address without opening the browser
-  --port PORT  default: any free port
+  --port PORT  default: 2718, or the next free port
+  --edit       open a copy (./bom_view.py) as a notebook to add your own cells
 ```
 
 ## bom report
