@@ -1,16 +1,12 @@
-"""bom view: the reader pairs actions with frames without guessing, serves only what it may, and never
+"""bom view: the reader pairs actions with frames without guessing, gives only what it may, and never
 writes to an Episode folder."""
 
 import hashlib
 import json
-import threading
-import urllib.error
-import urllib.request
 from pathlib import Path
 
-import pytest
 
-from backofficemac.viewer import records, server
+from backofficemac.viewer import records
 
 SEED1 = (
     Path(__file__).parents[1]
@@ -233,65 +229,3 @@ def test_asset_allows_only_shots_inside_the_folder(tmp_path):
         "/etc/passwd",
     ):
         assert records.asset(f, bad) is None, bad
-
-
-@pytest.fixture
-def site(tmp_path):
-    f = write(
-        tmp_path / "ep",
-        [
-            start(),
-            call("type", text="<script>alert(1)</script>"),
-            result("shots/0002.png"),
-        ],
-        shots=["0001.png", "0002.png"],
-    )
-    (f / "instance" / "guest" / "Documents").mkdir(parents=True)
-    (f / "instance" / "guest" / "Documents" / "INV-1.pdf").write_bytes(b"%PDF-1.4")
-    (f / "instance" / "guest" / "Documents" / "note.html").write_text("<script>alert(1)</script>")
-    (f / "instance" / "answer.json").write_text("{}")
-    httpd = server.make([f.resolve()], cache=tmp_path / "cache")
-    threading.Thread(target=httpd.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{httpd.server_address[1]}", server.ident(f.resolve())
-    httpd.shutdown()
-
-
-def get(url, host=None):
-    req = urllib.request.Request(url, headers={"Host": host} if host else {})
-    try:
-        with urllib.request.urlopen(req) as r:
-            return r.status, r.read()
-    except urllib.error.HTTPError as e:
-        return e.code, e.read()
-
-
-def test_server_serves_episode_frames_and_static_files_only(site):
-    base, eid = site
-    status, body = get(f"{base}/api/episode/{eid}")
-    assert (
-        status == 200
-        and json.loads(body)["actions"][0]["args"]["text"]
-        == "<script>alert(1)</script>"
-    )
-    assert get(f"{base}/api/frame/{eid}/0002")[1] == PNG
-    assert get(f"{base}/")[0] == 200 and get(f"{base}/static/app.js")[0] == 200
-    assert len(json.loads(get(f"{base}/api/episodes")[1])) == 1
-    assert get(f"{base}/api/doc/{eid}/0") == (200, b"%PDF-1.4")
-    with urllib.request.urlopen(f"{base}/api/doc/{eid}/1") as r:  # never served as a page
-        assert r.headers["Content-Type"].startswith("text/plain")
-    for path in (
-        f"/api/doc/{eid}/2",
-        f"/api/doc/{eid}/-1",
-        f"/api/doc/{eid}/..%2F..%2Fanswer.json",
-        f"/api/frame/{eid}/..%2Finstance%2Fanswer",
-        f"/api/frame/{eid}/0009",
-        "/api/episode/nope",
-        "/static/../records.py",
-        "/static/records.py",
-    ):
-        assert get(base + path)[0] == 404, path
-
-
-def test_server_refuses_other_hosts(site):
-    base, eid = site
-    assert get(f"{base}/api/episode/{eid}", host="evil.example")[0] == 403

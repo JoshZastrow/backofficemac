@@ -173,32 +173,42 @@ def evaluate_self(trend: bool, why: str | None, full: bool = False) -> None:
             print(asyncio.run(grader.grade(rlm, rlm.store.overview())).report())
 
 
-def view(path: Path | None, no_open: bool, port: int) -> None:
-    import webbrowser
+def view(path: Path | None, no_open: bool, port: int | None, edit: bool) -> None:
+    """Run the viewer (viewer/app.py, a marimo app) on this Mac only. --edit opens a copy as a notebook."""
+    import importlib.util
+    import sys
 
-    from .viewer import records, server
+    if not importlib.util.find_spec("marimo"):
+        raise SystemExit("bom view needs the viewer extra: pip install 'backofficemac[view]'")
+    from .viewer import records
 
     runs = Path(load_config()["episode"]["runs"]).expanduser()
-    path = path or runs
-    folders = records.find([path])
-    if not folders:
+    path = (path or runs).expanduser().resolve()
+    if not records.find([path]):
         raise SystemExit(f"no episode folders (with events.jsonl) at or under {path}")
+    app = Path(__file__).parent / "viewer" / "app.py"
+    if edit:  # your own copy to add cells to; the packaged app is never edited
+        app = Path("bom_view.py").resolve()
+        if not app.exists():
+            shutil.copyfile(Path(__file__).parent / "viewer" / "app.py", app)
+        print(f"notebook: {app}", flush=True)
     cache = Path(tempfile.mkdtemp(prefix="bom-view-"))  # inputs made again for trimmed copies
-    httpd = server.make(folders, port, runs, cache)
-    url = f"http://127.0.0.1:{httpd.server_address[1]}/"
-    if len(folders) == 1:
-        url += f"#/e/{server.ident(folders[0])}"
-    print(f"{len(folders)} episode(s) from {path}\n{url}\nCtrl-C to stop", flush=True)
-    if not no_open:
-        webbrowser.open(url)
+    cmd = [sys.executable, "-m", "marimo", "edit" if edit else "run", str(app), "--host", "127.0.0.1",
+           *(["--port", str(port)] if port else []), *(["--headless"] if no_open else []),
+           "--", "--path", str(path), "--runs", str(runs), "--cache", str(cache)]
+    child = subprocess.Popen(cmd)
+
     def stop(*_):
         raise KeyboardInterrupt
 
-    signal.signal(signal.SIGTERM, stop)  # a kill cleans up like Ctrl-C
+    signal.signal(signal.SIGTERM, stop)  # a kill stops marimo and cleans up like Ctrl-C
     try:
         with contextlib.suppress(KeyboardInterrupt):
-            httpd.serve_forever()
+            child.wait()
     finally:
+        if child.poll() is None:
+            child.terminate()
+            child.wait(timeout=10)
         shutil.rmtree(cache, ignore_errors=True)
 
 
@@ -231,7 +241,8 @@ def main(argv: list[str] | None = None) -> None:
     vw = sub.add_parser("view", help="look at episodes in the browser (read-only, this Mac only)")
     vw.add_argument("path", nargs="?", type=Path, help="an episode folder, or a folder of them (default: the runs folder)")
     vw.add_argument("--no-open", action="store_true", help="print the address without opening the browser")
-    vw.add_argument("--port", type=int, default=0, help="default: any free port")
+    vw.add_argument("--port", type=int, help="default: 2718, or the next free port")
+    vw.add_argument("--edit", action="store_true", help="open a copy (./bom_view.py) as a notebook to add your own cells")
     a = p.parse_args(argv)
 
     if a.cmd == "make":
@@ -279,7 +290,7 @@ def main(argv: list[str] | None = None) -> None:
         else:
             print(out)
     elif a.cmd == "view":
-        view(a.path, a.no_open, a.port)
+        view(a.path, a.no_open, a.port, a.edit)
     elif a.cmd == "mcp":
         from .mcp import serve
 
