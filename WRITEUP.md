@@ -7,9 +7,9 @@
 I designed the tasks and graders to provide a reliable learning signal, with four considerations in mind.
 - **Reward variance.** A frontier agent scored 1.0 on all 18 base task rollouts, leaving no learning signal for GRPO. I built invoice_hard to increase difficulty.
 - **Task difficulty.** I increased the reasoning required to reconcile invoices while keeping the document count roughly the same.
-- **Reward hacking.** I tested shortcuts across 1,000 seeds and revised the graders to penalize incorrect changes and reduce unintended rewards.
+- **Reward hacking.** I tested the graders against known shortcuts and closed the ones that paid. Across 1,000 fund_update seeds, leaving every flag blank scored 0.80. A wrong flag now counts as a wrong change, which drops that score to 0.60. Added and duplicate rows now cost reward too.
 - **Reward reliability.** I masked infrastructure failures and kept answer keys outside the VM.
-The first invoice_hard rollouts exposed a problem. Every scored rollout hit the step limit, making it difficult to assess reasoning ability. I increased the limit to 200 and stopped counting wait as a step. I'd evaluate the impact of these changes next
+The first invoice_hard rollouts exposed a problem. Every scored rollout hit the step limit, making it difficult to assess reasoning ability. I increased the limit to 200 and stopped counting wait as a step. I'd evaluate the impact of these changes next.
 
 ## 1. Customer Needs and Assumptions
 
