@@ -18,7 +18,7 @@ Sources: TaskMaster's runtime spec §8 (*The Art of Unix Programming* §3.1) and
 
 ## Words
 
-**Task** is a template (`invoice`). **Instance** is a task plus a seed. **Episode** is one run of an instance. **Run** is a set of Episodes. **Submission** is the evidence `collect` takes from the VM. **Grade** is what `judge` returns. **Masked** means not scored and excluded from training, which is never the same as 0.
+**Task** is a template (`invoice`). **Instance** is a task plus a seed. **Episode** is one run of an instance. **Run** is a set of Episodes. **Submission** is the evidence `collect` takes from the VM. **Grade** is what `judge` returns. **Masked** means not scored and excluded from training, which is never the same as 0. **Rubric** is the set of weighted criteria judge uses to turn a Submission into a Grade.
 
 ## Commands
 
