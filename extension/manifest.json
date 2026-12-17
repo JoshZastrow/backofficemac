@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "backofficemac",
   "display_name": "Back Office Mac",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Back-office tasks in a fresh virtual Mac, graded when you submit.",
   "author": {"name": "Josh Zastrow", "url": "https://github.com/JoshZastrow"},
   "homepage": "https://backofficemac.mintlify.site",

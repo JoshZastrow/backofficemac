@@ -1,7 +1,7 @@
 <h1 align="center">Back Office Mac</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.0-2563EB?style=flat" alt="Version 0.2.0" />
+  <img src="https://img.shields.io/badge/version-0.3.0-2563EB?style=flat" alt="Version 0.3.0" />
   <img src="https://img.shields.io/badge/OpenEnv-reset%20%C2%B7%20step-2563EB?style=flat" alt="OpenEnv reset and step" />
   <img src="https://img.shields.io/badge/MCP-server-2563EB?style=flat" alt="MCP server" />
   <img src="https://img.shields.io/badge/Python-3.12%20%7C%203.13-2563EB?style=flat" alt="Python 3.12 or 3.13" />

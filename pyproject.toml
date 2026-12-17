@@ -1,6 +1,6 @@
 [project]
 name = "backofficemac"
-version = "0.2.0"
+version = "0.3.0"
 description = "macOS computer-use RL environments (OpenEnv + Cua Lume)"
 readme = "README.md"
 authors = [
