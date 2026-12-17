@@ -63,6 +63,13 @@ tbody tr:hover{background:#1c1d1f}
 dialog{border:1px solid var(--l);border-radius:8px;background:var(--p);color:var(--fg);padding:10px;max-width:95vw}
 dialog::backdrop{background:#000d}
 dialog img{max-width:89vw;max-height:85vh;display:block}
+dialog .doc{width:min(1100px,89vw);height:82vh;border:0;border-radius:4px;background:#fff;display:block}
+dialog pre.doc{background:#101112;color:var(--fg);padding:16px;overflow:auto;white-space:pre-wrap;margin:0}
+.fields{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:3px 10px;margin:10px 0 4px;font-size:12px;overflow-wrap:anywhere}
+.fields .h{color:var(--m)}
+.fields .chg{color:var(--y);font-weight:600}
+.docs{gap:6px;margin:6px 0 4px;display:flex;flex-wrap:wrap}
+.doclink{font-size:12px!important;padding:4px 8px!important;margin:0!important}
 @media(max-width:959px){
   .workspace{display:flex;height:auto;flex-direction:column-reverse}
   .stage{height:clamp(425px,75vh,780px);padding:10px}

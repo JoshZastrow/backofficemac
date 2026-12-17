@@ -20,6 +20,7 @@ import contextlib
 import csv
 import json
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -177,19 +178,28 @@ def view(path: Path | None, no_open: bool, port: int) -> None:
 
     from .viewer import records, server
 
-    path = path or Path(load_config()["episode"]["runs"]).expanduser()
+    runs = Path(load_config()["episode"]["runs"]).expanduser()
+    path = path or runs
     folders = records.find([path])
     if not folders:
         raise SystemExit(f"no episode folders (with events.jsonl) at or under {path}")
-    httpd = server.make(folders, port)
+    cache = Path(tempfile.mkdtemp(prefix="bom-view-"))  # inputs made again for trimmed copies
+    httpd = server.make(folders, port, runs, cache)
     url = f"http://127.0.0.1:{httpd.server_address[1]}/"
     if len(folders) == 1:
         url += f"#/e/{server.ident(folders[0])}"
     print(f"{len(folders)} episode(s) from {path}\n{url}\nCtrl-C to stop", flush=True)
     if not no_open:
         webbrowser.open(url)
-    with contextlib.suppress(KeyboardInterrupt):
-        httpd.serve_forever()
+    def stop(*_):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, stop)  # a kill cleans up like Ctrl-C
+    try:
+        with contextlib.suppress(KeyboardInterrupt):
+            httpd.serve_forever()
+    finally:
+        shutil.rmtree(cache, ignore_errors=True)
 
 
 def main(argv: list[str] | None = None) -> None:

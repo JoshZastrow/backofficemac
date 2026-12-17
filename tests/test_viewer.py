@@ -99,8 +99,9 @@ def test_seed1_pairs_every_action_and_names_its_gaps():
         False,
     )  # named, not retained
     assert e["reward"]["label"] == "partial" and e["end"]["reason"] == "max_steps"
-    assert e["rows"]["fix missing INV-8364"] is None  # absent from out.csv
-    assert e["task"] == {"instruction": None, "files": [], "retained": False}
+    assert e["evidence"]["fix missing INV-8364"] == {"key": "INV-8364", "start": None, "out": None, "docs": []}
+    assert e["task"] == {"instruction": None, "files": [], "start": None}  # trimmed: no instance/
+    assert e["sources"]["inputs_from"] == "not retained"
     assert e["model"] == "claude-opus-5-5"
     assert digests(SEED1) == before  # read-only
 
@@ -148,24 +149,54 @@ def test_half_written_last_line_is_skipped_and_flagged(tmp_path):
     assert e["partial_line"] and len(e["actions"]) == 1 and e["end"] is None
 
 
-def test_rows_are_located_by_key_or_reported_missing_or_ambiguous(tmp_path):
-    csv = "Invoice #,Vendor\nINV-1,A\nINV-2,B\nINV-2,C\n"
-    checks = [
-        {"name": "fix vendor INV-1", "ok": True},
-        {"name": "fix missing INV-9", "ok": False},
-        {"name": "fix amount INV-2", "ok": False},
-    ]
-    f = write(
-        tmp_path / "ep",
-        [start()],
-        reward={"reward": 0.5, "label": "partial", "checks": checks},
-        csv=csv,
-    )
-    assert records.load(f)["rows"] == {
-        "fix vendor INV-1": 0,
-        "fix missing INV-9": None,
-        "fix amount INV-2": "ambiguous",
+def test_each_check_gets_its_starting_row_exported_row_and_documents(tmp_path):
+    out = "Invoice #,Vendor\nINV-1,A\nINV-2,B\nINV-2,C\n"
+    checks = [{"name": "fix vendor INV-1", "ok": True}, {"name": "fix missing INV-9", "ok": False},
+              {"name": "fix amount INV-2", "ok": False}, {"name": "Q3 Bluewater Fund II", "ok": False}]
+    f = write(tmp_path / "ep", [start()], reward={"reward": 0.5, "label": "partial", "checks": checks}, csv=out)
+    guest = f / "instance" / "guest" / "Documents"
+    (guest / "Invoices").mkdir(parents=True)
+    (guest / "Ledger.csv").write_text("Invoice #,Vendor\nINV-1,Z\nINV-2,B\nBluewater Fund II,x\n")
+    for doc in ("Invoices/INV-1.pdf", "Invoices/INV-9.pdf", "Invoices/CN-7.pdf", "01 Bluewater Fund II - Q3.txt"):
+        (guest / doc).write_text("x")
+    e = records.load(f)
+    files = e["task"]["files"]
+    assert e["task"]["start"]["file"] == "Documents/Ledger.csv"
+    assert e["evidence"] == {
+        "fix vendor INV-1": {"key": "INV-1", "start": 0, "out": 0, "docs": [files.index("Documents/Invoices/INV-1.pdf")]},
+        "fix missing INV-9": {"key": "INV-9", "start": None, "out": None, "docs": [files.index("Documents/Invoices/INV-9.pdf")]},
+        "fix amount INV-2": {"key": "INV-2", "start": 1, "out": "ambiguous", "docs": []},
+        "Q3 Bluewater Fund II": {"key": "Bluewater Fund II", "start": 2, "out": None,
+                                 "docs": [files.index("Documents/01 Bluewater Fund II - Q3.txt")]},
     }
+
+
+def test_a_trimmed_copy_reads_frames_and_inputs_from_its_full_record(tmp_path):
+    events = [start(), call("left_click", coordinate=[1, 2]), result("shots/0002.png")]
+    trimmed = write(tmp_path / "results" / "ep", events, shots=["0001.png"])
+    full = write(tmp_path / "runs" / "ep", events, shots=["0001.png", "0002.png"])
+    (full / "instance" / "guest").mkdir(parents=True)
+    (full / "instance" / "instruction.md").write_text("Do it.")
+    src = records.sources(trimmed, tmp_path / "runs")
+    assert (src["frames_from"], src["inputs_from"]) == ("local", "local")
+    e = records.load(trimmed, src)
+    assert e["frames"] == ["shots/0001.png", "shots/0002.png"] and e["actions"][0]["after_kept"]
+    assert e["task"]["instruction"] == "Do it."
+    (full / "events.jsonl").write_text((full / "events.jsonl").read_text() + "\n")  # not the same Episode
+    assert records.sources(trimmed, tmp_path / "runs")["frames_from"] == "here"
+
+
+def test_inputs_are_made_again_only_when_the_digest_matches(tmp_path):
+    src = records.sources(SEED1, None, tmp_path / "cache")
+    assert src["inputs_from"] == "regenerated"
+    e = records.load(SEED1, src)
+    assert e["task"]["instruction"].startswith("Reconcile the ledger")
+    assert "Documents/Invoices/INV-8364.pdf" in e["task"]["files"]
+    assert e["evidence"]["fix missing INV-8364"]["docs"] == [e["task"]["files"].index("Documents/Invoices/INV-8364.pdf")]
+    assert e["task"]["start"]["rows"]  # the ledger the agent started from
+    assert '"expected"' not in json.dumps(e) and "answer" not in json.dumps(e["task"])
+    fake = write(tmp_path / "fake", [start(task="invoice", seed=0, digest="not-this")])
+    assert "digest differs" in records.sources(fake, None, tmp_path / "cache")["inputs_from"]
 
 
 def test_answer_keys_are_never_read_and_guest_files_are_listed_by_name(tmp_path):
@@ -180,12 +211,11 @@ def test_answer_keys_are_never_read_and_guest_files_are_listed_by_name(tmp_path)
         json.dumps({"reward": 1, "label": "success", "checks": [], "extra": "KEY-123"})
     )
     e = records.load(f)
-    assert e["task"] == {
-        "instruction": "Do the task.",
-        "files": ["Documents/Ledger.csv"],
-        "retained": True,
-    }
+    assert (e["task"]["instruction"], e["task"]["files"]) == ("Do the task.", ["Documents/Ledger.csv"])
     assert "KEY-123" not in json.dumps(e)
+    src = records.sources(f)
+    assert records.document(src, 0) == (f / "instance/guest/Documents/Ledger.csv").resolve()
+    assert records.document(src, 1) is None and records.document(src, -1) is None
 
 
 def test_asset_allows_only_shots_inside_the_folder(tmp_path):
@@ -216,9 +246,11 @@ def site(tmp_path):
         ],
         shots=["0001.png", "0002.png"],
     )
-    (f / "instance").mkdir()
+    (f / "instance" / "guest" / "Documents").mkdir(parents=True)
+    (f / "instance" / "guest" / "Documents" / "INV-1.pdf").write_bytes(b"%PDF-1.4")
+    (f / "instance" / "guest" / "Documents" / "note.html").write_text("<script>alert(1)</script>")
     (f / "instance" / "answer.json").write_text("{}")
-    httpd = server.make([f.resolve()])
+    httpd = server.make([f.resolve()], cache=tmp_path / "cache")
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}", server.ident(f.resolve())
     httpd.shutdown()
@@ -244,7 +276,13 @@ def test_server_serves_episode_frames_and_static_files_only(site):
     assert get(f"{base}/api/frame/{eid}/0002")[1] == PNG
     assert get(f"{base}/")[0] == 200 and get(f"{base}/static/app.js")[0] == 200
     assert len(json.loads(get(f"{base}/api/episodes")[1])) == 1
+    assert get(f"{base}/api/doc/{eid}/0") == (200, b"%PDF-1.4")
+    with urllib.request.urlopen(f"{base}/api/doc/{eid}/1") as r:  # never served as a page
+        assert r.headers["Content-Type"].startswith("text/plain")
     for path in (
+        f"/api/doc/{eid}/2",
+        f"/api/doc/{eid}/-1",
+        f"/api/doc/{eid}/..%2F..%2Fanswer.json",
         f"/api/frame/{eid}/..%2Finstance%2Fanswer",
         f"/api/frame/{eid}/0009",
         "/api/episode/nope",

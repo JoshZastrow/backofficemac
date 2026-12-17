@@ -12,7 +12,7 @@ function el(tag, attrs = {}, ...kids) {
     else if (k === 'class') e.className = v
     else e.setAttribute(k, v === true ? '' : v)
   }
-  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k))
+  for (const k of kids.flat(Infinity)) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k))
   return e
 }
 const btn = (text, on, pressed, cls) => el('button', {class: cls, 'aria-pressed': pressed === undefined ? null : String(!!pressed), onclick: on}, text)
@@ -150,6 +150,31 @@ function magnify(img) {
   $('large').replaceChildren(el('img', {alt: 'Enlarged Mac screenshot', src: img.src}))
   $('zoom').showModal()
 }
+async function openDoc(i) {  // a task input: PDFs in the browser's viewer, anything else as plain text
+  const name = S.ep.task.files[i], url = '/api/doc/' + S.id + '/' + i
+  const title = el('div', {class: 'eyebrow'}, 'Task input · ' + name)
+  if (name.endsWith('.pdf')) $('large').replaceChildren(title, el('iframe', {class: 'doc', src: url, title: name}))
+  else $('large').replaceChildren(title, el('pre', {class: 'doc'}, await (await fetch(url)).text()))
+  $('zoom').showModal()
+}
+const docButton = i => btn('▤ ' + S.ep.task.files[i].split('/').pop(), () => openDoc(i), undefined, 'outline doclink')
+
+function fields(ev) {  // the record's starting row beside its exported row, changed cells marked
+  const e = S.ep, start = e.task.start, out = e.output
+  const cols = (out || start || {columns: []}).columns
+  const pick = (t, i) => t && Number.isInteger(i) ? t.rows[i] : null
+  const a = pick(start, ev.start), b = pick(out, ev.out)
+  const why = (t, i, missing) => !t ? 'not available' : i === 'ambiguous' ? 'several rows match' : i === null ? missing : null
+  const aw = why(start, ev.start, 'not in the starting table'), bw = why(out, ev.out, 'row missing from export')
+  return el('div', {class: 'fields'},
+    el('span', {class: 'h'}, ''), el('span', {class: 'h'}, 'Start'), el('span', {class: 'h'}, 'Export'),
+    aw || bw ? [el('span', {}, ''), el('span', {class: aw ? 'gray' : ''}, aw || ''), el('span', {class: bw ? 'red' : ''}, bw || '')] : null,
+    !a && !b ? null : cols.map((c, k) => {
+      const x = a ? a[k] ?? '' : '', y = b ? b[k] ?? '' : '', changed = a && b && x !== y
+      return [el('span', {class: 'h'}, c), el('span', {class: changed ? 'chg' : ''}, a ? x || '∅' : '—'),
+        el('span', {class: changed ? 'chg' : ''}, b ? y || '∅' : '—')]
+    }))
+}
 
 function rail() {
   const e = S.ep, checks = e.reward.checks || []
@@ -165,30 +190,40 @@ function rail() {
     if (!checks.length) return el('div', {class: 'note'}, e.reward.masked ? 'Masked: ' + e.reward.masked + '. Not scored.' : 'No grade recorded.')
     const sorted = checks.slice().sort((p, q) => p.ok - q.ok)
     return [el('div', {class: 'eyebrow'}, `${checks.filter(c => c.ok).length} of ${checks.length} checks passed`),
-      ...sorted.map(c => el('div', {class: 'check'}, el('span', {class: c.ok ? 'green' : 'red'}, c.ok ? '✓ Pass' : '× Fail'),
-        el('p', {}, el('strong', {}, c.name)), c.detail ? el('small', {}, c.detail) : null, el('br'),
-        e.output ? btn('Export row', () => { S.tab = 'Output'; S.row = c.name; draw() }, undefined, 'outline') : null)),
-      el('div', {class: 'note'}, btn('Last action', () => { S.before = false; seek(e.actions.length) }, undefined, 'outline'))]
+      ...sorted.map(c => {
+        const ev = e.evidence[c.name] || {key: '', start: null, out: null, docs: []}
+        return el('div', {class: 'check', 'aria-current': String(S.row === c.name)},
+          el('span', {class: c.ok ? 'green' : 'red'}, c.ok ? '✓ Pass' : '× Fail'),
+          el('p', {}, el('strong', {}, c.name)), c.detail ? el('small', {}, 'Grader: ' + c.detail) : null,
+          fields(ev),
+          ev.docs.length ? el('div', {class: 'row docs'}, ev.docs.map(docButton)) : null,
+          e.output && Number.isInteger(ev.out) ? btn('Find in export', () => { S.tab = 'Output'; S.row = c.name; draw() }, undefined, 'outline') : null)
+      }),
+      el('div', {class: 'note'}, 'Start is the table copied into the VM; Export is what the grader read (out.csv). ',
+        'Changed cells are marked. ', btn('Last action', () => { S.before = false; seek(e.actions.length) }, undefined, 'outline'))]
   }
   if (S.tab === 'Output') {
     if (!e.output) return el('div', {class: 'note'}, 'No exported table (out.csv) in this folder.')
-    const absent = checks.filter(c => !c.ok && e.rows[c.name] === null)
-    const want = S.row && e.rows[S.row]
+    const absent = checks.filter(c => !c.ok && (e.evidence[c.name] || {}).out === null)
+    const want = S.row && (e.evidence[S.row] || {}).out
     const cards = e.output.rows.map((r, i) => el('div', {class: 'check', 'aria-current': String(want === i), id: 'row' + i},
       el('strong', {}, r[0]), el('p', {}, r[1] ?? ''), el('small', {}, r.slice(2).join(' · '))))
     return [el('div', {class: 'eyebrow'}, `out.csv · ${e.output.rows.length} rows · ${e.output.columns.join(', ')}`),
-      ...absent.map(c => el('div', {class: 'check red', 'aria-current': String(S.row === c.name)}, c.name.split(' ').pop() + ' · Row missing from export')),
-      S.row && want === 'ambiguous' ? el('div', {class: 'check gold'}, 'Several rows match ' + S.row.split(' ').pop()) : null, ...cards]
+      ...absent.map(c => el('div', {class: 'check red', 'aria-current': String(S.row === c.name)}, e.evidence[c.name].key + ' · Row missing from export')),
+      S.row && want === 'ambiguous' ? el('div', {class: 'check gold'}, 'Several rows match ' + e.evidence[S.row].key) : null, ...cards]
   }
-  const h = e.header, t = e.task
+  const h = e.header, t = e.task, from = e.sources.inputs_from
+  const origin = {here: null, local: 'From the full record of this episode in the runs folder.',
+    regenerated: 'Made again from the task and seed. The digest matches the one this episode logged, so these are the inputs the agent had.'}
   return el('div', {class: 'note'}, el('div', {class: 'eyebrow'}, 'Task instance'),
     el('strong', {}, `${h.task ?? '?'} · Seed ${h.seed ?? '?'}`),
-    t.instruction !== null ? el('p', {class: 'instruction'}, unwrap(t.instruction)) : el('p', {}, t.retained ? 'No instruction.md in instance/.' : 'Inputs not retained in this copy: instance/ is missing.'),
-    t.files.length ? [el('small', {}, 'Files copied into the VM'), el('ul', {}, t.files.map(f => el('li', {class: 'mono'}, f)))] : null,
+    from in origin ? (origin[from] && el('p', {class: 'gray'}, origin[from])) : el('p', {class: 'gold'}, 'Inputs not available: ' + from + '.'),
+    t.instruction !== null ? el('p', {class: 'instruction'}, unwrap(t.instruction)) : null,
+    t.files.length ? [el('small', {}, 'Files copied into the VM'), el('div', {class: 'docs'}, t.files.map((_, i) => docButton(i)))] : null,
     el('small', {}, 'Task digest'), el('br'), el('code', {}, h.digest ?? '—'), el('br'),
     el('small', {}, 'Package version'), el('br'), el('code', {}, h.version ?? '—'), el('br'),
     el('small', {}, 'Image'), el('br'), el('code', {}, h.build ?? h.golden ?? '—'), el('br'),
-    el('small', {}, `${e.actions.length} actions · limit ${h.max_steps ?? '?'} steps · ${e.frames.length} retained frames`))
+    el('small', {}, `${e.actions.length} actions · limit ${h.max_steps ?? '?'} steps · ${e.frames.length} frames`))
 }
 
 function draw() {
@@ -196,7 +231,10 @@ function draw() {
   nav('Traces'); $('where').textContent = e.name
   const top = el('div', {class: 'bar'}, el('b', {}, h.task ?? e.name), el('small', {}, 'Seed ' + (h.seed ?? '?')),
     h.version ? el('span', {class: 'chip', title: 'Package version'}, h.version) : null,
-    e.partial_line ? el('span', {class: 'chip'}, 'Partial last line skipped') : null, el('span', {class: 'push'}),
+    e.partial_line ? el('span', {class: 'chip'}, 'Partial last line skipped') : null,
+    e.sources.frames_from === 'local' ? el('span', {class: 'chip', title: e.sources.twin}, 'Full record from the runs folder')
+      : e.frames.length <= e.actions.length ? el('span', {class: 'chip'}, `Trimmed copy: ${e.frames.length} of ${e.actions.length + 1} frames`) : null,
+    el('span', {class: 'push'}),
     label({label: e.reward.masked ? 'masked' : e.reward.label, reward: e.reward.reward}),
     el('small', {title: 'Stop reason'}, e.end ? e.end.reason : 'open · no end event'))
   const railnav = el('div', {class: 'railnav'}, ['Actions', 'Checks', 'Output', 'Task'].map(t => btn(t, () => { S.tab = t; draw() }, t === S.tab)))
@@ -204,7 +242,7 @@ function draw() {
   const M = e.actions.length
   const stage = el('div', {class: 'stage'},
     el('div', {class: 'head'}, btn('Before', () => { S.before = true; draw() }, S.before, null), btn('After', () => { S.before = false; draw() }, !S.before),
-      el('small', {class: 'push'}, `${e.frames.length} retained frames · ${f.path || 'no image'}`)),
+      el('small', {class: 'push'}, `${e.frames.length} frames · ${f.path || 'no image'}`)),
     frame(),
     el('div', {class: 'caption'}, el('b', {}, a ? `Action ${S.n} of ${M} · ${verb(a.name)}` : 'Start · Starting screen'), '   ', args(a),
       a && a.crop ? '   (a zoom: the result is a crop of the screen)' : ''),
