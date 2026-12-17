@@ -78,7 +78,7 @@ I’d build one golden image per environment specification, push it to a registr
 
 Episodes can take several minutes and account for most of the lifecycle. Branching from a failed step could shorten episodes while keeping the difficulty high.
 
-Across 42 agent episodes, the VM was in use 42% of the time. To make better use of each slot, I’d suspend the VM while the model is thinking and run another episode in the meantime.
+Across 38 scored agent episodes, the VM spent anywhere from 26% to 52% of each episode carrying out actions; the rest of the time it waited for the model. To make better use of each slot, I’d suspend the VM while the model is thinking and run another episode in the meantime.
 
 ## 5. Limitations and Next Steps
 
