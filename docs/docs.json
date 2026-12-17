@@ -33,7 +33,8 @@
             "pages": [
               "manual/connect",
               "manual/records",
-              "manual/sandbox"
+              "manual/sandbox",
+              "manual/cli"
             ]
           }
         ]

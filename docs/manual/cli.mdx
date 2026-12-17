@@ -1,0 +1,212 @@
+---
+title: "CLI Reference"
+description: "Every bom command, what you type and what you get back."
+---
+
+`bom` is the command line for Back Office Mac. It installs the virtual Mac, runs tasks, serves your agent and reads back what happened.
+
+In the examples below, lines starting with `$` are what you type and lines starting with `//` are notes. Everything else is what `bom` prints.
+
+| Command | What it's for |
+| --- | --- |
+| [`bom install`](#bom-install) | Set up the virtual Mac, or finish an install that stopped |
+| [`bom episode`](#bom-episode) | Run one task with a built-in policy to test the grader |
+| [`bom make`](#bom-make) | See a task's files and answer key without a virtual Mac |
+| [`bom serve`](#bom-serve) | Serve tasks to a training harness over OpenEnv |
+| [`bom mcp`](#bom-mcp) | Serve tasks to a coding agent over MCP |
+| [`bom view`](#bom-view) | Replay episodes in your browser |
+| [`bom report`](#bom-report) | Summarize a set of episodes as JSON |
+| [`bom prune`](#bom-prune) | Delete leftover virtual Macs |
+
+## bom install
+
+Set up everything the tasks need, and pick up where you left off if it stopped.
+
+```console
+$ bom install
+
+// Already set up? Each finished step is skipped
+Back Office Mac is ready. Start the agent server with: bom serve
+```
+
+The first run downloads macOS (about 24 GB) and asks you to click through a few prompts in the virtual Mac's window. [Quick Start](/manual/quickstart#install) walks you through it.
+
+## bom episode
+
+Run one task from start to finish with a built-in policy, and see the reward it earns.
+
+```console
+$ bom episode invoice 0 --policy oracle
+/Users/you/BackOfficeMac/runs/invoice-0-a01500ed/reward.json 1.0 teardown_s=7.2 wall_s=64.6
+
+$ bom episode invoice 0 --policy partial
+/Users/you/BackOfficeMac/runs/invoice-0-58b17288/reward.json 0.3333333333333333 teardown_s=7.3 wall_s=74.8
+
+$ bom episode invoice 0 --policy noop
+/Users/you/BackOfficeMac/runs/invoice-0-b80a5a34/reward.json 0.0 teardown_s=7.2 wall_s=51.8
+
+$ bom episode invoice 0 --policy tamper
+/Users/you/BackOfficeMac/runs/invoice-0-528ab8bf/reward.json 0.0 teardown_s=7.5 wall_s=54.7
+```
+
+Each takes about a minute. The line it prints shows the episode's record, the reward, and how many seconds teardown and the whole episode took. The four policies prove the grader pays for the right answer and nothing else:
+
+| Policy | What it does | Reward |
+| --- | --- | --- |
+| `oracle` | Fills in the right answer | `1.0` |
+| `partial` | Makes half of the needed fixes | between 0 and 1 |
+| `noop` | Changes nothing (the default) | `0.0` |
+| `tamper` | Fixes everything, then edits a file it must not touch | `0.0`, labeled `tampered` |
+
+Swap `invoice` for `invoice_hard` or `fund_update`, and `0` for any seed. Why a reward came out as it did: [Episode Records](/manual/records).
+
+## bom make
+
+Build a task's files on your Mac, with no virtual Mac, so you can read what the agent gets and what the grader expects.
+
+```console
+$ bom make invoice 1 /tmp/i
+/tmp/i
+
+$ ls /tmp/i
+answer.json	guest		instruction.md	meta.json
+
+$ head -1 /tmp/i/instruction.md
+Reconcile the ledger against the invoices.
+```
+
+`instruction.md` is what the agent is told, `guest/` holds the files copied into the virtual Mac, and `answer.json` is the answer key, which never enters the virtual Mac. The same task and seed always give the same files.
+
+## bom serve
+
+Serve the tasks over OpenEnv, so your training harness can reset, step and collect rewards.
+
+```console
+$ bom serve
+INFO:     Started server process [49060]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+
+// Your harness connects to http://127.0.0.1:8000. Ctrl-C stops the server
+```
+
+One server runs one episode at a time. Two options change where it listens:
+
+```console
+// A second server, for a second task at the same time
+$ bom serve --port 8001
+
+// Take harnesses from other machines. There is no sign-in, so use a trusted network only
+$ bom serve --host 0.0.0.0
+```
+
+Code for your harness: [Connect Your Agent](/manual/connect#a-training-harness-over-openenv). Every call and field: [API Reference](/api-reference/introduction).
+
+## bom mcp
+
+Give a coding agent the same tasks as tools, over MCP.
+
+```console
+$ bom mcp
+
+// Prints nothing: it talks MCP over standard input and output.
+// You don't run it yourself. Your agent starts it from its MCP settings
+```
+
+Most agents take an entry like this one:
+
+```json
+{"mcpServers": {"backofficemac": {"command": "bom", "args": ["mcp"]}}}
+```
+
+Setup for each kind of agent: [Connect Your Agent](/manual/connect#a-coding-agent-over-mcp).
+
+## bom view
+
+Replay any episode in your browser, screenshot by screenshot, with the checks it passed and failed.
+
+```console
+$ bom view
+100 episode(s) from /Users/you/BackOfficeMac/runs
+http://127.0.0.1:8766/
+Ctrl-C to stop
+
+// It opens that address in your browser. The port is any free one
+
+$ bom view ~/BackOfficeMac/runs/invoice-0-a01500ed
+1 episode(s) from /Users/you/BackOfficeMac/runs/invoice-0-a01500ed
+http://127.0.0.1:8767/#/e/5d5c7431925c
+Ctrl-C to stop
+```
+
+Point it at one episode folder to open that episode straight away. It only reads your episode folders, and only your Mac can open the page. Ctrl-C stops it.
+
+```console
+$ bom view --help
+usage: bom view [-h] [--no-open] [--port PORT] [path]
+
+positional arguments:
+  path         an episode folder, or a folder of them (default: the runs
+               folder)
+
+options:
+  -h, --help   show this help message and exit
+  --no-open    print the address without opening the browser
+  --port PORT  default: any free port
+```
+
+## bom report
+
+Turn a set of episodes into one JSON summary: results per policy, the checks that failed most, masked attempts and timings.
+
+```console
+$ bom report ~/BackOfficeMac/runs/fund_update-2-88f44c52
+{
+  "commit": "",
+  "golden": "build 2 @ 2026-12-15T19:03:50+00:00",
+  "episodes": 1,
+  "counts": {
+    "partial": {
+      "submitted partial": "1/1"
+    }
+  },
+  "failed_checks": {
+    "Q3 Summit Ridge Ventures III": 1,
+    "Flag Summit Ridge Ventures III": 1,
+    "Q3 Aldergrove Secondaries Fund": 1,
+    "Flag Aldergrove Secondaries Fund": 1
+  },
+  "failed_why": {},
+  "masked_share": 0.0,
+  "masked": {},
+// ... timings, instances and out_of_scope follow
+
+// Save it to a file instead
+$ bom report ~/BackOfficeMac/runs/* -o run.json
+```
+
+Every field: [Run summary](/manual/records#run-summary).
+
+## bom prune
+
+Delete virtual Macs left behind by an interrupted run, and free their disk and memory.
+
+```console
+$ bom prune
+bom-invoice-0-606cd145
+
+// It prints each virtual Mac it deleted. Your episode folders stay
+```
+
+`--all` also deletes the macOS image and the master copy of the virtual Mac, about 60 GB of disk. Run `bom install` to build them again.
+
+```console
+$ bom prune --all
+Delete every Back Office Mac VM, including the 24 GB macOS image? [y/N]
+```
+
+Add `-f` to skip the question.
+
+## Help for any command
+
+Every command takes `--help` and lists its options, as `bom view --help` shows above.
