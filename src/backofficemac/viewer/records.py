@@ -42,18 +42,31 @@ def find(paths: list[Path]) -> list[Path]:
     return sorted(found)
 
 
-def lines(path: Path) -> tuple[list[dict], bool]:
-    """The complete JSON lines of a JSONL file, and whether a half-written last line was left out."""
+def read(path: Path) -> tuple[list[dict], bool, int | None]:
+    """A JSONL file being written: the records before the first bad one, whether a half-written last line
+    (a split character included) was left for later, and the number of the first bad complete line."""
     if not path.is_file():
-        return [], False
+        return [], False, None
+    *complete, tail = path.read_bytes().split(b"\n")  # tail: the bytes after the last newline
     out, partial = [], False
-    for line in path.read_text().splitlines():
+    for i, line in enumerate(complete, 1):
         if line.strip():
             try:
-                out.append(json.loads(line))
-            except json.JSONDecodeError:
-                partial = True
-    return out, partial
+                out.append(json.loads(line.decode()))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                return out, False, i
+    if tail.strip():  # no newline yet: keep it only if it is already whole
+        try:
+            out.append(json.loads(tail.decode()))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            partial = True
+    return out, partial, None
+
+
+def lines(path: Path) -> tuple[list[dict], bool]:
+    """The complete JSON lines of a JSONL file, and whether a half-written or bad line was left out."""
+    out, partial, bad = read(path)
+    return out, partial or bad is not None
 
 
 def header(folder: Path) -> dict:
@@ -243,7 +256,7 @@ def evidence(
 def load(folder: Path, src: dict | None = None) -> dict:
     folder = Path(folder)
     src = src or sources(folder)
-    events, partial = lines(folder / "events.jsonl")
+    events, partial, bad = read(folder / "events.jsonl")
     head = next((e for e in events if e["kind"] == "episode_started"), None)
     end = next((e for e in events if e["kind"] == "ended"), None)
     reward = {}
@@ -254,8 +267,8 @@ def load(folder: Path, src: dict | None = None) -> dict:
                 for k, v in json.loads((folder / "reward.json").read_text()).items()
                 if k in REWARD_KEYS
             }
-        except json.JSONDecodeError:
-            partial = True
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            reward = {"pending": True}  # half-written: the grade is not in yet, and it is never 0
     out = table(folder / "out.csv")
     inputs = src["inputs"]
     files = guest_files(inputs)
@@ -288,6 +301,7 @@ def load(folder: Path, src: dict | None = None) -> dict:
             "reason": end["data"]["reason"],
             "at": end["at"],
             "error": end["data"].get("submission", {}).get("error", ""),
+            "collect_s": end["data"].get("collect_s"),
         }
         if end
         else None,
@@ -303,4 +317,58 @@ def load(folder: Path, src: dict | None = None) -> dict:
         },
         "model": model,
         "partial_line": partial,
+        "bad_line": bad,
     }
+
+
+def phase(ep: dict) -> str:
+    """open (no end yet), grade pending (ended, no whole grade), complete, or source error."""
+    if ep["bad_line"] is not None:
+        return "source error"
+    r, digest = ep["reward"], ep["header"].get("digest")
+    if r.get("digest") and digest and r["digest"] != digest:
+        return "source error"
+    if not ep["end"]:
+        return "open"
+    return "complete" if "reward" in r or "masked" in r else "grade pending"
+
+
+def transcript(folder: Path, ep: dict) -> list[dict] | None:
+    """The agent's transcript in order, each call linked to its action when its result names one frame
+    that exactly one action of the same name returned. None when the Episode has no transcript."""
+    entries, _ = lines(Path(folder) / "transcript.jsonl")
+    if not entries:
+        return None
+    by_shot = {}
+    for a in ep["actions"]:
+        by_shot.setdefault(a["after"], []).append(a)
+    out = []
+    for i, t in enumerate(entries):
+        n = None
+        if t.get("kind") == "call":
+            shots = re.findall(r"shots/\d{4}\.png", str(t.get("result", "")))
+            match = by_shot.get(shots[0], []) if len(shots) == 1 else []
+            if len(match) == 1 and match[0]["name"] == t.get("name"):
+                n = match[0]["n"]
+        out.append({"i": i, "kind": t.get("kind"), "n": n, **{k: t[k] for k in ("name", "args", "result", "text",
+                    "model", "turns", "cost_usd", "error") if k in t}})
+    return out
+
+
+def timeline(ep: dict) -> tuple[list[dict], bool]:
+    """Points to draw against elapsed time: each call, its result or error, the end and collection.
+    Each point names the action to show. Also whether the clock ran backwards."""
+    pts = []
+    for a in ep["actions"]:
+        pts.append({"n": a["n"], "t": a["t"], "kind": "call", "what": f"{a['n']} {a['name']}"})
+        if a.get("result_t") is not None:
+            pts.append({"n": a["n"], "t": a["result_t"], "kind": "error" if a["ok"] is False else "result",
+                        "what": f"{a['n']} {a['name']}" + (" ✗" if a["ok"] is False else "")})
+    last = len(ep["actions"])
+    if ep["end"] and ep["started_at"] is not None:
+        t = round(ep["end"]["at"] - ep["started_at"], 3)
+        if ep["end"].get("collect_s"):
+            pts.append({"n": last, "t": round(t - ep["end"]["collect_s"], 3), "kind": "collect", "what": "collect"})
+        pts.append({"n": last, "t": t, "kind": "end", "what": "end: " + ep["end"]["reason"]})
+    times = [a["t"] for a in ep["actions"]]
+    return pts, any(b < a for a, b in zip(times, times[1:]))

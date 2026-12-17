@@ -304,6 +304,38 @@ def config(rs: list[dict]) -> dict:
     return out
 
 
+def metrics(rs: list[dict]) -> dict:
+    """bom report's numbers for the selected Episodes, with what each one counts and leaves out.
+
+    Rewards and pass@k use scored Episodes only; phase times, throughput and cost each count the Episodes
+    that have that measurement. Folders whose files cannot be read yet (open, unreadable) are left out of
+    report() and counted as excluded."""
+    from ..report import report
+
+    usable = [r for r in rs if r["label"] not in ("open", "unreadable")]
+    rep = report([Path(r["path"]) for r in usable]) if usable else None
+    scored = [r["reward"] for r in rs if r["reward"] is not None]
+    bins = {"zero": sum(x == 0 for x in scored), "partial": sum(0 < x < 1 for x in scored),
+            "one": sum(x == 1 for x in scored)}
+    conc = rep["concurrency"] if rep else {"groups": [], "episodes_per_hour": 0}
+    spans = sum(r["stop"] is not None for r in usable)
+    overlapped = sum(g["n"] for g in conc["groups"])
+    costs = [a["cost_usd"] for a in (rep["agents"].values() if rep else []) if a["cost_usd"] is not None]
+    return {
+        "scope": {"selected": len(rs), "read": len(usable), "excluded": len(rs) - len(usable)},
+        "rewards": {"scored": len(scored), **stats(scored), "bins": bins},
+        "pass_at_k": [{"group": k, "n": v["n"], "c": v["c"],
+                       "pass@k": {int(x.split("@")[1]): v[x] for x in v if x.startswith("pass@")}}
+                      for k, v in (rep["pass_at_k"] if rep else {}).items()],
+        "phases": [{"phase": k, "n": v["n"], "p50_s": v["p50"], "p95_s": v["p95"]}
+                   for k, v in (rep["timings"] if rep else {}).items()],
+        "throughput": {"episodes": overlapped, "busy_s": round(sum(g["span_s"] for g in conc["groups"]), 1),
+                       "per_hour": conc["episodes_per_hour"] if overlapped else None,
+                       "isolated": spans - overlapped},
+        "cost": {"usd": round(sum(costs), 4), "known": len(costs), "selected": len(rs)},
+    }
+
+
 def _brief(kind: str, d: dict) -> str:
     if kind == "tool_call":
         a = d.get("args") or {}

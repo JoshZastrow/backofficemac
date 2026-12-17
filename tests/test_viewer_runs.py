@@ -307,9 +307,57 @@ def test_the_notebook_runs_every_cell(tmp_path):
         "_, defs = app.run()\n"
         "assert defs['ep']['name'] == 'invoice_hard-1-89452f33', defs['ep']\n"
         "assert len(defs['ep']['actions']) == 100 and defs['nav'].value == 'Replay'\nassert defs['step'].value == 0 and defs['side'].value == 'After' and defs['tick'] is None\n"
+        "assert defs['rail'] is not None and defs['phase'] == 'complete' and defs['replay_view'] is not None\n"
         "print('ok')\n"
     )
     out = subprocess.run(
         [sys.executable, "-c", code], capture_output=True, text=True, timeout=300
     )
     assert out.returncode == 0 and out.stdout.strip().endswith("ok"), out.stderr[-2000:]
+
+
+def test_metrics_give_bom_reports_numbers_with_what_each_counts():
+    m = runs.metrics(runs.rows([RUN]))
+    assert m["scope"] == {"selected": 9, "read": 9, "excluded": 0}
+    assert m["rewards"]["scored"] == 7 and m["rewards"]["bins"] == {"zero": 6, "partial": 1, "one": 0}
+    assert {p["phase"]: (p["n"], p["p50_s"], p["p95_s"]) for p in m["phases"]} == {
+        "provision_s": (9, 48.747, 75.219), "setup_s": (9, 31.537, 46.617),
+        "agent_s": (9, 342.202, 558.656), "collect_s": (7, 6.412, 9.04)}
+    assert m["throughput"] == {"episodes": 7, "busy_s": 1550.2, "per_hour": 16.3, "isolated": 2}
+    assert m["cost"] == {"usd": 6.0932, "known": 7, "selected": 9}
+    seed1 = next(g for g in m["pass_at_k"] if g["group"] == "invoice_hard 1")
+    assert (seed1["n"], seed1["c"], seed1["pass@k"]) == (3, 0, {1: 0.0, 2: 0.0, 3: 0.0})  # k never above n
+
+
+def test_metrics_of_a_selection_with_no_scores_or_no_overlap_say_so():
+    rs = runs.rows([RUN])
+    masked = runs.metrics([r for r in rs if r["reward"] is None])
+    assert masked["rewards"]["scored"] == 0 and masked["rewards"]["mean"] is None and masked["pass_at_k"] == []
+    assert masked["cost"] == {"usd": 0, "known": 0, "selected": 2}  # no cost known is not $0 known
+    alone = runs.metrics([r for r in rs if r["name"] == "invoice_hard-1-89452f33"])
+    assert alone["throughput"]["per_hour"] is None and alone["throughput"]["isolated"] == 1
+    assert runs.metrics([])["scope"] == {"selected": 0, "read": 0, "excluded": 0}
+
+
+def run_notebook(tmp_path, args, checks):
+    code = (
+        "import sys\n"
+        f"sys.argv = ['app', '--', *{args!r}, '--runs', {str(tmp_path / 'none')!r}, '--cache', {str(tmp_path / 'c')!r}]\n"
+        "from backofficemac.viewer.app import app\n"
+        "_, defs = app.run()\n" + checks + "print('ok')\n"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=300)
+    assert out.returncode == 0 and out.stdout.strip().endswith("ok"), out.stderr[-2000:]
+
+
+def test_the_notebook_opens_a_pair_on_compare(tmp_path):
+    run_notebook(tmp_path, ["--path", str(SEED1), "--compare", str(RUN / "invoice_hard-1-cb2fcea1")],
+                 "assert defs['nav'].value == 'Compare' and defs['why'] is None\n"
+                 "assert defs['ep_b']['name'] == 'invoice_hard-1-cb2fcea1' and defs['cstep'].value == 0\n"
+                 "assert defs['live'] is None and defs['follow'].value is False and defs['compare_view'] is not None\n")
+
+
+def test_the_notebook_shows_the_report_and_metrics_of_a_run(tmp_path):
+    run_notebook(tmp_path, ["--path", str(RUN)],
+                 "assert defs['nav'].value == 'Overview' and defs['verdict']['totals'] == {'Verified': 4}\n"
+                 "assert defs['ep'] is None and defs['metrics_view'] is not None and defs['report_view'] is not None\n")

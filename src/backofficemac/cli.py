@@ -173,17 +173,28 @@ def evaluate_self(trend: bool, why: str | None, full: bool = False) -> None:
             print(asyncio.run(grader.grade(rlm, rlm.store.overview())).report())
 
 
-def view(path: Path | None, no_open: bool, port: int | None, edit: bool) -> None:
-    """Run the viewer (viewer/app.py, a marimo app) on this Mac only. --edit opens a copy as a notebook."""
+def view(paths: list[Path], no_open: bool, port: int | None, edit: bool) -> None:
+    """Run the viewer (viewer/app.py, a marimo app) on this Mac only. --edit opens a copy as a notebook.
+    Two Episode folders of the same task inputs open side by side; any other pair exits with code 2."""
     import importlib.util
     import sys
 
     if not importlib.util.find_spec("marimo"):
         raise SystemExit("bom view needs the viewer extra: run the install script again, or pip install 'backofficemac[view]'")
-    from .viewer import records
+    from .viewer import compare, records
 
     runs = Path(load_config()["episode"]["runs"]).expanduser()
-    path = (path or runs).expanduser().resolve()
+    if len(paths) > 2:
+        raise SystemExit("bom view takes one folder, or two Episode folders to compare")
+    path = (paths[0] if paths else runs).expanduser().resolve()
+    other = paths[1].expanduser().resolve() if len(paths) == 2 else None
+    if other:
+        eps = [{"name": str(p), "started_at": None, "header": records.header(p)} for p in (path, other)]
+        why = next((f"{p} is not an Episode folder" for p in (path, other) if not (p / "events.jsonl").is_file()),
+                   None) or compare.pair(*eps)
+        if why:
+            print(f"bom view: cannot compare: {why}", file=sys.stderr)
+            raise SystemExit(2)
     if not records.find([path]):
         raise SystemExit(f"no episode folders (with events.jsonl) at or under {path}")
     app = Path(__file__).parent / "viewer" / "app.py"
@@ -195,7 +206,8 @@ def view(path: Path | None, no_open: bool, port: int | None, edit: bool) -> None
     cache = Path(tempfile.mkdtemp(prefix="bom-view-"))  # inputs made again for trimmed copies
     cmd = [sys.executable, "-m", "marimo", "edit" if edit else "run", str(app), "--host", "127.0.0.1",
            *(["--port", str(port)] if port else []), *(["--headless"] if no_open else []),
-           "--", "--path", str(path), "--runs", str(runs), "--cache", str(cache)]
+           "--", "--path", str(path), *(["--compare", str(other)] if other else []), "--runs", str(runs),
+           "--cache", str(cache)]
     child = subprocess.Popen(cmd)
 
     def stop(*_):
@@ -239,7 +251,9 @@ def main(argv: list[str] | None = None) -> None:
     rp.add_argument("dirs", nargs="+", type=Path, metavar="RUN_DIR")
     rp.add_argument("-o", "--out", type=Path)
     vw = sub.add_parser("view", help="look at episodes in the browser (read-only, this Mac only)")
-    vw.add_argument("path", nargs="?", type=Path, help="an episode folder, or a folder of them (default: the runs folder)")
+    vw.add_argument("path", nargs="*", type=Path,
+                    help="an episode folder, or a folder of them (default: the runs folder); "
+                         "two episode folders of one instance open side by side")
     vw.add_argument("--no-open", action="store_true", help="print the address without opening the browser")
     vw.add_argument("--port", type=int, help="default: 2718, or the next free port")
     vw.add_argument("--edit", action="store_true", help="open a copy (./bom_view.py) as a notebook to add your own cells")

@@ -1,0 +1,26 @@
+{
+  "schema": "bom.citations/1",
+  "run": "2026-12-16-invoice-hard-agents",
+  "episode": "invoice_hard-1-89452f33",
+  "digest": "7319c128b6f1e0c3d526ce43543ca92826b445db585f01a501ceb22d08d5a94a",
+  "citations": [
+    {
+      "id": "1", "kind": "call", "seq": 199,
+      "name": "type", "field": "data.args.text", "contains": "INV-8364"
+    },
+    {
+      "id": "2", "kind": "frame", "seq": 200,
+      "shot": "shots/0100.png",
+      "sha256": "323000ce95bd5f19430f123f32e3b177d95211462cff43d11d32f858fb878989"
+    },
+    {
+      "id": "3", "kind": "export", "column": "Invoice #",
+      "predicate": "absent", "value": "INV-8364",
+      "sha256": "c91ceeac36030e329c6c28c26176d0d358b6fd2837f1f200c983e42493bc7df1"
+    },
+    {
+      "id": "4", "kind": "check", "name": "fix missing INV-8364",
+      "ok": false, "detail": "row missing", "reward": 0.6666666666666666
+    }
+  ]
+}
