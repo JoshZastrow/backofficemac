@@ -179,7 +179,7 @@ def view(path: Path | None, no_open: bool, port: int | None, edit: bool) -> None
     import sys
 
     if not importlib.util.find_spec("marimo"):
-        raise SystemExit("bom view needs the viewer extra: pip install 'backofficemac[view]'")
+        raise SystemExit("bom view needs the viewer extra: run the install script again, or pip install 'backofficemac[view]'")
     from .viewer import records
 
     runs = Path(load_config()["episode"]["runs"]).expanduser()

@@ -42,7 +42,7 @@ Engineering names. Customer-facing text says "the sandbox", "the VM" and "CUA" i
 | Environment protocol | OpenEnv 1.x (`MCPEnvironment`, `create_app`) | WebSocket `reset` / `step`, served on `127.0.0.1:8000` (`bom serve --host --port`) | `env.py`, `server.py` |
 | Tool schemas | FastMCP (through OpenEnv) | `@mcp.tool` functions on `MacEnv` | `env.py` |
 | Email (fund_update) | none: email files | `make` writes each email (RFC 822, saved as `.txt`) to `guest/Documents/Mail/`, and the agent reads them with Quick Look or TextEdit. Mail on macOS 26 won't stay open without an account, and adding one needs a typed password (ADR0025) | `tasks/fund_update.py` |
-| Install | Homebrew, uv | `install.sh`: `uv tool install git+https://github.com/JoshZastrow/backofficemac@$BOM_REF` (a release tag, default `v0.2.0`) | `install.sh` |
+| Install | Homebrew, uv | `install.sh`: `uv tool install "backofficemac[view] @ git+https://github.com/JoshZastrow/backofficemac@$BOM_REF"` (a release tag, default `v0.2.0`; the `view` extra adds marimo for `bom view`) | `install.sh` |
 | Docs site | Mintlify | `docs/docs.json`, monorepo path `/docs` | `docs/` |
 | MCP for coding agents | FastMCP stdio server (`bom mcp`); Claude Desktop extension as an MCPB bundle (`extension/`) | `start_task` + the environment's own tools, each run through `MacEnv.step_async` | `mcp.py` |
 | Repo self-grading (not the environment) | Anthropic API, `claude-opus-5-5` | `anthropic` SDK, a runtime dependency so `bom evaluate self` runs on an install | `rubrics/judge.py` |
