@@ -114,9 +114,11 @@ Rules:
 
 ### 6.4 Config
 
-- Counts of each of: `tasks`, `policies`, `models`, `versions`, `builds` and `limits` (`"max_steps 100, deadline_s 1200"`).
-- `instances`: task, seed, digest and n.
-- `mixed`: one boolean each for versions, builds and limits.
+Config answers one question: inside each group (same task inputs, policy and model, the Episodes you compare), did every Episode run on the same version, build and limits? A difference between groups does not matter; a difference inside a group can change a score for reasons other than the agent.
+
+- `groups`: each group of two or more Episodes, with `n` and, for each of `version`, `build` and `limits` (`"100 steps, 1200 s"`), each value's Episode count and the count with no value. `mixed` lists the settings with more than one value. Mixed groups come first.
+- `single`: the number of groups with one Episode. They have nothing to compare, so they are only counted.
+- `mixed`, `missing`, `distinct`: per setting, the mixed groups, the Episodes with no value and the values across all Episodes.
 
 ### 6.5 Logs (one episode)
 
@@ -158,7 +160,7 @@ Sorts (`runs.sort`): `stream` (the default: `started_at`, newest first), `reward
    - One box for each archived `run.json`: "9 archived, 9 present", with a warning when only a subset is present.
 5. **Traces:** a table, newest first, with search and column sort: episode · kind · task · seed · group · model · actions · agent time · stop (`open` while running) · label · reward. Selecting one row opens it in Replay and Logs.
 6. **Replay:** see 8a.
-7. **Config:** a warning when versions, builds or limits are mixed; count tables for versions, builds, limits, tasks, policies and models; and a table of instances (task, seed, digest).
+7. **Config:** one verdict (⚠ *k of n groups mixed settings inside the group*, or ✓ *Comparable*); one line with the values across all Episodes and what was not recorded; one table with a row per group and a column per setting. A cell shows the one value, **⚠ N versions** on a tinted background, or **not recorded** in gray. Selecting a group lists its Episodes with their settings.
 8. **Logs:** "N events · stopped: <reason>", then a table: seq · t (s) · kind · action · result (✓ or ✗ error) · summary. The action number is the number to choose on Replay's slider.
 9. **Accessibility:** every status has text and a symbol (✓, ✗, ⚠, ✎), not color only.
 
@@ -189,7 +191,7 @@ The marimo Replay must do everything the gates 1–2 page did.
 6. **Replay.** Select that Episode and open **Replay**. It shows the first screen, 100 actions, and "Full record from the runs folder".
 7. **Step.** Select the slider and push →. Action 1 is `left_click [865, 737]`, with a dot at that point.
 8. **Check.** In Checks, `fix credit INV-5179` shows Amount 7256.87 → 6531.19 ✎. `fix missing INV-8364` says "not in the starting table; row missing from the export"; open **INV-8364.pdf** to read the scanned invoice.
-9. **Config.** Open Config. It warns of mixed versions and shows one limit: max_steps 100, deadline_s 1200.
+9. **Config.** Open Config. It flags seed 1's group with **⚠ 3 versions** and shows one limit: 100 steps, 1200 s.
 10. **Logs.** Open Logs. Seq 48 is "✗ error" for action 24.
 11. **Ask a new question.** Run `bom view results/2026-12-16-invoice-hard-agents --edit`, press Run all, and add a cell, for example `[r["agent_s"] for r in shown]`.
 
@@ -223,7 +225,7 @@ Facts checked against the run files on 2026-12-16:
 | `test_traces_sorts` | stream, reward ↑ and ↓ (no reward last), total time ↓, group; an unknown sort fails |
 | `test_open_episode_has_no_stop_and_a_last_event_time` | no `ended` gives stop null, label `open`, and the last event time |
 | `test_archived_run_json_is_reported_apart_for_a_subset` | 3 of 9 folders with `run.json` give `subset` and 9 archived, 3 present |
-| `test_config_counts_versions_builds_and_limits` | seed 1: 3 versions, mixed versions only, 1 limit, 1 model |
+| `test_config_flags_settings_that_differ_inside_a_group` | seed 1: one group of 3, mixed versions only, 1 limit; flagged groups first |
 | `test_logs_number_actions_and_mark_errors` | seed 1: 202 events; seq 48 is the only error, action 24, the same as seq 47's call; `ended` is last |
 | `test_row_cache_reads_a_folder_again_only_when_it_changes` | a second call reads no file; after a line is added, the row is read again |
 | `test_filter_values_are_never_paths` | `run=../..` matches no row |

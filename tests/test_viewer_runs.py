@@ -229,15 +229,15 @@ def test_archived_run_json_is_reported_apart_for_a_subset(tmp_path):
     assert (a["episodes"], a["present"], a["subset"]) == (9, 3, True)
 
 
-def test_config_counts_versions_builds_and_limits():
+def test_config_flags_settings_that_differ_inside_a_group():
     c = runs.config(runs.select(runs.rows([RUN]), {"seed": ["1"]}))
-    assert len(c["versions"]) == 3 and c["mixed"] == {
-        "versions": True,
-        "builds": False,
-        "limits": False,
-    }
-    assert c["limits"] == {"max_steps 100, deadline_s 1200": 3}
-    assert c["models"] == {"claude-opus-5-5": 3}
+    (g,) = c["groups"]  # seed 1: one group, three attempts
+    assert g["n"] == 3 and g["mixed"] == ["version"] and len(g["cells"]["version"]["values"]) == 3
+    assert g["cells"]["limits"] == {"values": {"100 steps, 1200 s": 3}, "missing": 0}
+    assert c["mixed"] == {"version": 1, "build": 0, "limits": 0}
+    whole = runs.config(runs.rows([RUN]))
+    assert [x["mixed"] for x in whole["groups"]][0] == ["version"]  # flagged groups first
+    assert whole["missing"] == {"version": 0, "build": 0, "limits": 0} and whole["distinct"]["build"] == 1
 
 
 def test_logs_number_actions_and_mark_errors():

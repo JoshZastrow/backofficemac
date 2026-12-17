@@ -275,33 +275,39 @@ def overview(rs: list[dict]) -> dict:
     }
 
 
-def config(rs: list[dict]) -> dict:
-    def count(f):
-        return dict(Counter(f(r) for r in rs if f(r) is not None).most_common())
+SETTINGS = ("version", "build", "limits")  # what can change a score besides the agent
 
-    out = {
-        "tasks": count(lambda r: r["task"]),
-        "policies": count(lambda r: r["policy"]),
-        "models": count(lambda r: r["model"]),
-        "versions": count(lambda r: r["version"]),
-        "builds": count(lambda r: r["build"]),
-        "limits": count(
-            lambda r: (
-                f"max_steps {r['max_steps']}, deadline_s {r['deadline_s']}"
-                if r["max_steps"]
-                else None
-            )
-        ),
-        "instances": [
-            {"task": t, "seed": s, "digest": d, "n": n}
-            for (t, s, d), n in sorted(
-                Counter((r["task"], r["seed"], r["digest"]) for r in rs).items(),
-                key=str,
-            )
-        ],
+
+def setting(r: dict, k: str):
+    if k == "limits":
+        return f"{r['max_steps']} steps, {r['deadline_s']} s" if r["max_steps"] else None
+    return r[k]
+
+
+def config(rs: list[dict]) -> dict:
+    """Did the Episodes of each group (same task inputs, policy and model: the ones you compare) run on the
+    same version, build and limits? Per group and setting: each value's Episode count and how many have none.
+    A group of one Episode has nothing to compare with, so it is only counted (`single`)."""
+    by: dict[str, list[dict]] = {}
+    for r in rs:
+        by.setdefault(r["group"], []).append(r)
+    groups = []
+    for gid, g in by.items():
+        cells = {k: {"values": dict(Counter(v for r in g if (v := setting(r, k)) is not None).most_common()),
+                     "missing": sum(setting(r, k) is None for r in g)} for k in SETTINGS}
+        f = g[0]
+        groups.append({"id": gid, "task": f["task"], "seed": f["seed"], "policy": f["policy"], "model": f["model"],
+                       "n": len(g), "cells": cells, "mixed": [k for k in SETTINGS if len(cells[k]["values"]) > 1]})
+    single = sum(g["n"] == 1 for g in groups)
+    groups = sorted((g for g in groups if g["n"] > 1),
+                    key=lambda g: (not g["mixed"], str(g["task"]), str(g["seed"]), str(g["policy"])))
+    return {
+        "groups": groups,
+        "single": single,
+        "mixed": {k: sum(k in g["mixed"] for g in groups) for k in SETTINGS},
+        "missing": {k: sum(setting(r, k) is None for r in rs) for k in SETTINGS},
+        "distinct": {k: len({setting(r, k) for r in rs} - {None}) for k in SETTINGS},
     }
-    out["mixed"] = {k: len(out[k]) > 1 for k in ("versions", "builds", "limits")}
-    return out
 
 
 def metrics(rs: list[dict]) -> dict:

@@ -286,6 +286,12 @@ def thumb(root: Path, shot: str, cache: Path) -> Path | None:
 
 
 @app.function
+def short(value: str) -> str:
+    """A setting as people read it: an image build stamp keeps its date only."""
+    return re.sub(r"T\d\d:\d\d:\d\d(\+00:00|Z)?", "", str(value)).replace(" @ ", ", ")
+
+
+@app.function
 def safe_md(text: str) -> str:
     """A finding as markdown with raw HTML shown as text and links and images reduced to their words."""
     text = html.escape(text, quote=False)
@@ -1031,21 +1037,66 @@ def _(shown):
 
 @app.cell
 def _(shown):
-    _c = runs.config(shown)
+    # One row per group (same task inputs, policy and model: the Episodes you compare). A setting that differs
+    # inside a group can change a score for reasons other than the agent.
+    cfg = runs.config(shown)
+    _names = {"version": "versions", "build": "builds", "limits": "limits"}
 
-    def _counts(title, d):
-        return mo.ui.table([{title: k, "episodes": n} for k, n in d.items()] or [{title: "—", "episodes": 0}],
-                           selection=None, show_download=False, show_data_types=False, pagination=False)
+    def _cell(k, c):
+        vals, miss = c["values"], c["missing"]
+        if not vals:
+            return "not recorded"
+        text = f"⚠ {len(vals)} {_names[k]}" if len(vals) > 1 else short(next(iter(vals)))
+        return text + (f" · {miss} not recorded" if miss else "")
 
-    _mixed = [k for k, v in _c["mixed"].items() if v]
+    def _style(_row, col, value):
+        if col in runs.SETTINGS and str(value).startswith("⚠"):
+            return {"backgroundColor": "#FDF1D6", "fontWeight": "600"}
+        if col in runs.SETTINGS and value == "not recorded":
+            return {"color": "#6B7280", "fontStyle": "italic"}
+        return {}
+
+    config_table = None if not cfg["groups"] else mo.ui.table(
+        [{"gid": g["id"], "group": f"{g['task']} · seed {g['seed']}", "policy / model": f"{g['policy']} / {g['model'] or '—'}",
+          "Episodes": g["n"], **{k: _cell(k, g["cells"][k]) for k in runs.SETTINGS}} for g in cfg["groups"]],
+        selection="single", hidden_columns=["gid"], style_cell=_style, show_data_types=False, show_download=False,
+        page_size=20, wrapped_columns=list(runs.SETTINGS),
+        label="Each group: the Episodes you compare with each other. ⚠ marks a setting that differs inside the group. "
+              "Select a group to see which Episode ran on what.")
+    return cfg, config_table
+
+
+@app.cell
+def _(cfg, config_table, shown):
+    _G, _mx = len(cfg["groups"]), cfg["mixed"]
+    _flagged = sum(bool(g["mixed"]) for g in cfg["groups"])
+    _which = ", ".join(f"{k}s in {n}" if k != "limits" else f"limits in {n}" for k, n in _mx.items() if n)
+    _missing = ", ".join(f"{k} for {n}" for k, n in cfg["missing"].items() if n)
+    _verdict = (mo.md("No group here has two or more Episodes to compare.") if not _G else mo.callout(mo.md(f"⚠ **{_flagged} of {_G} groups mixed settings inside the group** ({_which}). Their "
+                                 "attempts ran on different code, images or limits, so a score difference there may not "
+                                 "come from the agent."), kind="warn") if _flagged
+                else mo.callout(mo.md(f"✓ **Comparable.** In each of the {_G} groups, every Episode ran on one version, "
+                                      "build and limit."), kind="success"))
+    _span = " · ".join(f"{n} {dict(version='version', build='build', limits='limit setting')[k]}{'' if n == 1 else 's'}"
+                       for k, n in cfg["distinct"].items())
+    _sel = config_table.value[0]["gid"] if config_table is not None and config_table.value else None
+    if _sel:
+        _eps = [r for r in shown if r["group"] == _sel]
+        _detail = mo.ui.table(
+            [{"episode": r["name"], **{k: short(runs.setting(r, k) or "not recorded") for k in runs.SETTINGS},
+              "label": r["label"], "reward": num(r["reward"])} for r in _eps],
+            selection=None, show_data_types=False, show_download=False, pagination=False,
+            label=f"The {len(_eps)} Episodes of this group")
+    else:
+        _detail = mo.md("")
     config_view = mo.vstack([
-        mo.callout(mo.md(f"⚠ **Mixed {', '.join(_mixed)}:** these Episodes ran on different settings; compare them "
-                         "with care."), kind="warn") if _mixed else mo.md("✓ One version, build and limit."),
-        mo.hstack([_counts("version", _c["versions"]), _counts("build", _c["builds"]),
-                   _counts("limits", _c["limits"])], widths="equal", align="start"),
-        mo.hstack([_counts("task", _c["tasks"]), _counts("policy", _c["policies"]), _counts("model", _c["models"])],
-                  widths="equal", align="start"),
-        mo.ui.table(_c["instances"], selection=None, show_data_types=False, label="Instances (task, seed, digest)"),
+        _verdict,
+        mo.md(f"Across all {len(shown)} Episodes: {_span}."
+              + (f" Not recorded: {_missing} Episodes (older runs did not record it)." if _missing else "")
+              + (f" {cfg['single']} groups with one Episode are not listed: there is nothing to compare inside them."
+                 if cfg["single"] else "")),
+        config_table if config_table is not None else mo.md(""),
+        _detail,
     ], gap=1)
     return (config_view,)
 
