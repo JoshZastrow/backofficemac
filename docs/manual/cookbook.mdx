@@ -12,6 +12,7 @@ Each recipe is a goal and the commands that reach it. Start with [Quick Start](/
 | [Let a coding agent try a task](#let-a-coding-agent-try-a-task) | A first look at how an agent does |
 | [Run your harness on many seeds](#run-your-harness-on-many-seeds) | Training and fair measurement |
 | [Find out why a task scored what it did](#find-out-why-a-task-scored-what-it-did) | Debugging a policy |
+| [Write a report](#write-a-report) | A finding that someone else can check claim by claim |
 | [Summarize a set of runs](#summarize-a-set-of-runs) | Comparing runs and spotting setup problems |
 | [Run two tasks at once](#run-two-tasks-at-once) | Getting more out of one Mac |
 | [Clean up after an interrupted run](#clean-up-after-an-interrupted-run) | Freeing disk and memory |
@@ -82,6 +83,95 @@ Each attempt is a folder in `~/BackOfficeMac/runs/`. Open its `reward.json` and 
 ```
 
 `shots/` has a screenshot after every action, and `events.jsonl` has every action in order. Field by field: [Episode Records](/manual/records).
+
+## Write a report
+
+A report is a short written finding about one attempt. Each claim points to its evidence: an action, a screenshot, the exported table or a check. The **Report** tab of [`bom view`](/manual/viewer#check-a-written-finding) reads the attempt's folder again and marks each claim ✓ Verified, ✗ Changed or ⚠ Unavailable. Write one by hand, or ask a coding agent to write it.
+
+Put the two files of a report in a `reports` folder beside the attempt:
+
+```text
+~/BackOfficeMac/runs/
+  fund_update-0-853dfcc3/
+  reports/
+    tidewater-flag.md               # the finding
+    tidewater-flag.citations.json   # what each [1], [2], ... points to
+```
+
+### By hand
+
+1. Write the finding in `reports/tidewater-flag.md`. Start with a `# ` title, and put a marker after each claim. Use each number once, and don't put other numbers in square brackets.
+
+   ```markdown
+   # Tidewater Opportunities Fund is flagged for review
+
+   The agent typed REVIEW into the Flag column [1].
+   The next screen shows the Flag cell of the Tidewater row filled in [2].
+   The exported table has REVIEW in its Flag column [3].
+   The grader passed the Tidewater flag check, and the attempt scored 1.0 [4].
+   ```
+
+2. Find the evidence. Run these in the attempt's folder:
+
+   | You need | Command |
+   | --- | --- |
+   | The task digest | `jq -r 'select(.kind=="episode_started") \| .data.digest' events.jsonl` |
+   | An action: its `seq`, tool and arguments | `jq -c 'select(.kind=="tool_call") \| {seq, name: .data.name, args: .data.args}' events.jsonl` |
+   | The screenshot an action returned: the `seq` of the result and its `shot` | `jq -c 'select(.kind=="tool_result") \| {seq, shot: .data.shot}' events.jsonl` |
+   | The checks and the reward | `jq -c '{reward, checks}' reward.json` |
+   | A file's hash, for a screenshot or `out.csv` | `shasum -a 256 shots/0040.png out.csv` |
+
+   A screenshot comes from the result line right after its action. Here the agent typed REVIEW in event 77, and event 78 returned `shots/0040.png`.
+
+3. Write `reports/tidewater-flag.citations.json`. `run` is the name of the folder that holds `reports` (here `runs`), and `episode` is the attempt's folder:
+
+   ```json
+   {
+     "schema": "bom.citations/1",
+     "run": "runs",
+     "episode": "fund_update-0-853dfcc3",
+     "digest": "c5d531b396c188a2c58c6a9e6e789ad9910d1f39102c3d714e22ce5952abd235",
+     "citations": [
+       {"id": "1", "kind": "call", "seq": 77, "name": "type", "field": "data.args.text", "contains": "REVIEW"},
+       {"id": "2", "kind": "frame", "seq": 78, "shot": "shots/0040.png", "sha256": "7a36e29d2b6d3c3bd551662a74c0d13022f59a651c9bcaca43fad8b580d528cc"},
+       {"id": "3", "kind": "export", "column": "Flag", "predicate": "present", "value": "REVIEW", "sha256": "2464102203f1a49ebbfc484bc7ef2a5ec614fde80261234988e8b7bfe3fee1af"},
+       {"id": "4", "kind": "check", "name": "Flag Tidewater Opportunities Fund", "ok": true, "detail": "REVIEW", "reward": 1.0}
+     ]
+   }
+   ```
+
+   | Kind | It shows | Fields |
+   | --- | --- | --- |
+   | `call` | What the agent did | `seq`, `name` (the tool), `field` (a path into the line, such as `data.args.text`), `contains` (text in that value) |
+   | `frame` | What the screen looked like after an action | `seq` (of the result line), `shot`, `sha256` |
+   | `export` | A value that is, or is not, in the exported table | `column`, `value` (a whole cell), `predicate` (`present` or `absent`), `sha256` (of `out.csv`) |
+   | `check` | What the grader decided | `name`, `ok`, `detail`, and optionally `reward`, copied from `reward.json` |
+
+4. Open it: run `bom view ~/BackOfficeMac/runs` and select **Report**. Each marker shows its state, and **Open in Replay** goes to the evidence. A ✓ on a screenshot proves it's the same file. Look at the image to confirm what it shows.
+
+### With a coding agent
+
+Start a coding agent in `~/BackOfficeMac/runs`, then paste this prompt. Change the folder name and the question:
+
+```text
+Write a report about the attempt in the folder invoice_hard-1-cb2fcea1, which is in the current folder.
+
+Question: why did the check "fix missing INV-8364" fail?
+
+Rules:
+- Read only the attempt's folder. Don't open anything under instance/, or oracle.csv: they hold the answer key. Don't change any file in the attempt's folder.
+- Write two files in a reports folder in the current folder: reports/NAME.md and reports/NAME.citations.json. NAME is a short name in lowercase with dashes.
+- In the .md file, start with a "# " title. Put a marker after each claim about the attempt: [1], [2], and so on. Use each number once, and write no other numbers in square brackets. If you can't tell why something happened, say the cause is unknown.
+- Cite only what you read from the attempt's files. There are four kinds of citation:
+  - call: an action and its arguments, from a tool_call line of events.jsonl. Fields: seq, name (the tool), field (the path to the value, for example data.args.text), contains (text that the value contains).
+  - frame: the screenshot that an action returned, from the tool_result line after the call. Fields: seq (of the tool_result line), shot (its data.shot, for example shots/0040.png), sha256 (of that file). Look at the image before you cite what it shows.
+  - export: a value that is or is not in the exported table, out.csv. Fields: column (the header), value (the whole cell), predicate ("present" or "absent"), sha256 (of out.csv).
+  - check: a check in reward.json. Fields: name, ok, detail, and reward (the top-level reward). Copy them exactly.
+- The .citations.json file is: {"schema": "bom.citations/1", "run": the name of the current folder (runs, for ~/BackOfficeMac/runs), "episode": the attempt's folder name, "digest": the data.digest of the episode_started line in events.jsonl, "citations": [{"id": "1", "kind": ..., ...}, ...]}.
+- Read values with jq and shasum -a 256, and copy them exactly. Before you finish, read each value again from its file and compare it with what you wrote.
+```
+
+Then open it in `bom view` as in step 4. A report can't cite why an attempt ended (for example, at the action limit), or that the agent never did something. Write those in plain words without a marker, and check them yourself in **Replay**. The agent can be wrong: the Report tab marks every claim it can't back up, so read anything that isn't ✓ before you trust it.
 
 ## Summarize a set of runs
 

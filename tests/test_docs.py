@@ -110,3 +110,29 @@ def test_every_adr_names_its_evidence_and_the_named_tests_exist():
         assert evidence.strip(), row
         for name in re.findall(r"\b(test_\w+)\b", evidence):
             assert f"def {name}" in tests or (root / "tests" / f"{name}.py").is_file(), name
+
+
+def test_the_cookbook_report_example_checks_against_its_attempt(tmp_path):
+    """Write a report's example, as printed, beside the committed copy of its attempt. The call, export and
+    check citations verify; the trimmed copy does not keep shots/0040.png, so the frame is not retained."""
+    import shutil
+    import textwrap
+
+    from backofficemac.viewer import cite
+
+    page = (Path(__file__).parents[1] / "docs/manual/cookbook.mdx").read_text()
+    section = page.split("## Write a report")[1].split("### With a coding agent")[0]
+    block = lambda lang: textwrap.dedent(re.search(rf"( *)```{lang}\n(.*?)\n *```", section, re.S).group(0))
+    body = lambda lang: block(lang).split("\n", 1)[1].rsplit("\n", 1)[0]
+    runs = tmp_path / "runs"
+    shutil.copytree(Path(__file__).parents[1] / "results/2026-12-16-k3-agents/fund_update-0-853dfcc3",
+                    runs / "fund_update-0-853dfcc3")
+    (runs / "reports").mkdir()
+    (runs / "reports/tidewater-flag.md").write_text(body("markdown"))
+    (runs / "reports/tidewater-flag.citations.json").write_text(body("json"))
+    v = cite.verify(runs / "reports/tidewater-flag.md")
+    assert v["errors"] == [] and v["title"] == "Tidewater Opportunities Fund is flagged for review"
+    status = {c["id"]: (c["status"], c["reason"]) for c in v["citations"]}
+    assert {i: s for i, (s, _) in status.items()} == {"1": "Verified", "2": "Unavailable", "3": "Verified",
+                                                     "4": "Verified"}
+    assert status["2"][1] == "shots/0040.png is not retained in this folder"
